@@ -149,3 +149,23 @@ export async function unblockVenueDate(
 ): Promise<void> {
   await api.delete(`/venues/${venueId}/blocked-dates/${date}`);
 }
+
+/** Blocks every day from `startDate` to `endDate` (YYYY-MM-DD, inclusive). */
+export async function blockVenueDates(
+  venueId: Id,
+  startDate: string,
+  endDate: string,
+): Promise<void> {
+  await api.post(`/venues/${venueId}/blocked-dates`, { startDate, endDate });
+}
+
+/** Unblocks every day from `start` to `end` (YYYY-MM-DD, inclusive). */
+export async function unblockVenueDates(
+  venueId: Id,
+  start: string,
+  end: string,
+): Promise<void> {
+  await api.delete(`/venues/${venueId}/blocked-dates`, {
+    params: { start, end },
+  });
+}

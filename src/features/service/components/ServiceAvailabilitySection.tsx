@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useServiceAvailability } from "@/shared/hooks/useAvailability";
 import AvailabilityCalendar from "@/shared/components/ui/AvailabilityCalendar";
@@ -11,8 +12,9 @@ const NO_DATES: string[] = [];
 /**
  * A Provider's own read on their service's calendar — the
  * same booked-days data the citizen's booking page shows, reused here
- * read-only (nothing is ever "selected"). No manual-block concept for
- * services today, unlike a venue's `blockedDates` — this is demand only.
+ * read-only (nothing is ever "selected"). Booked days are red; days the
+ * Provider marked themselves off are gray. Days off are set for the person,
+ * not per service, on the creator calendar.
  */
 export function ServiceAvailabilitySection({
   serviceId,
@@ -25,6 +27,7 @@ export function ServiceAvailabilitySection({
     isError,
   } = useServiceAvailability(serviceId);
   const bookedDates = data?.bookedDates ?? NO_DATES;
+  const offDates = data?.blockedDates ?? NO_DATES;
 
   useEffect(() => {
     if (isError) toast.error("Could not load this service's calendar.");
@@ -41,8 +44,14 @@ export function ServiceAvailabilitySection({
         </h3>
         <p className="text-xs text-text-muted">
           Days you&apos;re already booked — on this or any of your other services,
-          since you can only be in one place a day. Updates automatically as
-          bookings come in.
+          since you can only be in one place a day — and your days off. Updates
+          automatically as bookings come in.{" "}
+          <Link
+            href="/creator-dashboard/calendar"
+            className="text-accent hover:underline"
+          >
+            Manage days off
+          </Link>
         </p>
       </div>
 
@@ -56,6 +65,7 @@ export function ServiceAvailabilitySection({
           values={[]}
           onChange={noop}
           bookedDates={bookedDates}
+          offDates={offDates}
           accent="orange"
         />
       )}

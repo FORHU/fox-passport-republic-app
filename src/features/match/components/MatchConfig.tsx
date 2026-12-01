@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
@@ -23,6 +23,7 @@ import { smartBack } from "@/shared/lib/navigation";
 import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { useFoxerUnavailableDates } from "@/shared/hooks/useAvailability";
 
 interface Foxer {
   id: string;
@@ -170,6 +171,23 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
       .catch(() => toast.error("Could not load foxer profile"))
       .finally(() => setIsLoadingFoxers(false));
   }, [foxerId]);
+
+  // Days this Foxer can't take, as a person: booked, or marked unavailable.
+  // Red and unpickable in the calendar; a preset that lands on one is flagged.
+  const { data: foxerUnavailability, isLoading: unavailabilityLoading } =
+    useFoxerUnavailableDates(foxerId ? String(foxerId) : undefined);
+  const unavailableDates = useMemo(
+    () => new Set<string>(foxerUnavailability?.dates ?? []),
+    [foxerUnavailability],
+  );
+  const rangeUnavailable = useMemo(() => {
+    if (!startDate) return false;
+    const last = endDate || startDate;
+    for (const day of unavailableDates) {
+      if (day >= startDate && day <= last) return true;
+    }
+    return false;
+  }, [startDate, endDate, unavailableDates]);
 
   const nextStep = () => setStep((prev) => Math.min(prev + 1, 4));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
@@ -560,6 +578,15 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                           setEndDate(d);
                           setDurationPreset("custom");
                         }}
+                        disabledDates={unavailableDates}
+                        loading={unavailabilityLoading}
+                        errors={
+                          rangeUnavailable
+                            ? {
+                                dates: `${foxer.name} isn't available on one of these days. Pick other dates.`,
+                              }
+                            : undefined
+                        }
                       />
                     </div>
                     <div>
@@ -718,7 +745,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
 
                 <div className="flex justify-center">
                   <button
-                    disabled={!startDate || !endDate}
+                    disabled={!startDate || !endDate || rangeUnavailable}
                     onClick={nextStep}
                     className="btn-neon px-10 py-3.5 rounded-full bg-accent text-black font-bold disabled:opacity-50 flex items-center gap-2"
                   >

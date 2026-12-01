@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useState, useEffect, type ReactNode } from "react";
+import React, { useState, useEffect, useMemo, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -141,10 +141,12 @@ export default function BookingConfigurationClient({
   const [guests, setGuests] = useState(2);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const { data: availability } = useTemplateAvailability(
-    templateId ?? undefined,
-  );
+  const { data: availability, isLoading: availabilityLoading } =
+    useTemplateAvailability(templateId ?? undefined);
   const bookedDates = availability?.bookedDates ?? NO_DATES;
+  // The package's booked days, its venue's taken or blocked days and the
+  // Event Foxer's days off: red and unpickable in the calendar.
+  const unavailableDates = useMemo(() => new Set(bookedDates), [bookedDates]);
   const [dateError, setDateError] = useState("");
 
   useEffect(() => {
@@ -349,6 +351,8 @@ export default function BookingConfigurationClient({
                         errors={dateError ? { dates: dateError } : undefined}
                         startLabel="Check-in"
                         endLabel="Checkout"
+                        disabledDates={unavailableDates}
+                        loading={availabilityLoading}
                       />
                       {bookedDates.length > 0 && (
                         <p className="text-[10px] text-white/30 mt-2 flex items-center gap-1">
@@ -356,7 +360,7 @@ export default function BookingConfigurationClient({
                             info
                           </span>
                           {bookedDates.length} date
-                          {bookedDates.length !== 1 ? "s" : ""} already booked —
+                          {bookedDates.length !== 1 ? "s" : ""} unavailable —
                           shown in red
                         </p>
                       )}

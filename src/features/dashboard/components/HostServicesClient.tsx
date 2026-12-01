@@ -145,6 +145,10 @@ export default function HostServicesClient({
                   ? "Manage your DJ sets, live music packages, photography/video coverage, and stage MC gigs."
                   : "Only shows records created by your account."}
               </p>
+              <p className="text-xs text-white/40 mt-1">
+                Paused or unavailable services are hidden from clients and
+                can&apos;t be booked. To take days off, use your Calendar.
+              </p>
             </div>
           </div>
 
