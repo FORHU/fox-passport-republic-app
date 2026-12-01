@@ -375,34 +375,20 @@ export default function PublicCitizenProfileView({
                   {renderBlockMenuButton?.(profile.id)}
                 </>
               )}
-              {/* Opens the passport page, like every other "My passport" link. */}
+              {/* The passport link sits in the tab row, as "Passport Hub". */}
               {isMe && (
-                <>
-                  <Link
-                    href="/user/passport"
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                <Link
+                  href="/user/settings"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                >
+                  <span
+                    className="material-symbols-outlined text-[16px]"
+                    aria-hidden="true"
                   >
-                    <span
-                      className="material-symbols-outlined text-[16px]"
-                      aria-hidden="true"
-                    >
-                      person
-                    </span>
-                    My Passport
-                  </Link>
-                  <Link
-                    href="/user/settings"
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[16px]"
-                      aria-hidden="true"
-                    >
-                      settings
-                    </span>
-                    Account settings
-                  </Link>
-                </>
+                    settings
+                  </span>
+                  Account settings
+                </Link>
               )}
             </div>
           </div>
@@ -508,6 +494,29 @@ export default function PublicCitizenProfileView({
               />
             )}
           </button>
+
+          {/* Not a tab: opens the whole passport (stamps, badges, milestones,
+              rewards, leaderboards, matches) on its own page, hence the ↗. */}
+          {isMe && (
+            <Link
+              href="/user/passport"
+              className="pb-3 flex shrink-0 items-center gap-2 text-zinc-400 hover:text-white transition-colors"
+            >
+              <span
+                className="material-symbols-outlined text-[18px]"
+                aria-hidden="true"
+              >
+                badge
+              </span>
+              Passport Hub
+              <span
+                className="material-symbols-outlined text-[16px]"
+                aria-hidden="true"
+              >
+                arrow_outward
+              </span>
+            </Link>
+          )}
 
           {hasOfferings && (
             <button
