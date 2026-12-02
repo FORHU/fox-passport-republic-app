@@ -1,7 +1,9 @@
 import api from "@/shared/lib/axios";
 import type {
   BookingEditRequest,
+  BookingGuest,
   BookingKind,
+  GuestInput,
 } from "@/features/booking/types/booking.types";
 
 // Host: scan citizen QR at event door.
@@ -87,18 +89,46 @@ export async function draftBooking(payload: {
   return resp.data?.data;
 }
 
-// 3. Add Attendees to Draft
+// 3. Guest list (api#542). Only the citizen who booked may change it; the
+// API refuses a locked list, an email already on it, and more guests than
+// the booking's guestCount, so these calls never need to check that first.
+
+/** Adds several guests at once: all of them, or none. */
 export async function appendAttendees(
   bookingId: string,
-  attendees: Array<{
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-  }>,
-) {
-  const resp = await api.put(`/bookings/${bookingId}/attendees`, { attendees });
+  attendees: GuestInput[],
+): Promise<BookingGuest[]> {
+  const resp = await api.put(`/bookings/${bookingId}/attendees`, {
+    attendees: attendees.map(toGuestBody),
+  });
   return resp.data?.data;
+}
+
+/** Adds one guest to a booking's guest list. */
+export async function addGuest(
+  bookingId: string,
+  guest: GuestInput,
+): Promise<BookingGuest> {
+  const resp = await api.post(
+    `/bookings/${bookingId}/attendees`,
+    toGuestBody(guest),
+  );
+  return resp.data?.data;
+}
+
+/** Removes a guest from the guest list they are on. */
+export async function removeGuest(attendeeId: string): Promise<void> {
+  await api.delete(`/bookings/attendees/${attendeeId}`);
+}
+
+// The API rejects an empty email string, so an email nobody typed is left out.
+function toGuestBody({ firstName, lastName, email }: GuestInput) {
+  const mail = email?.trim();
+  return {
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    ...(mail ? { email: mail } : {}),
+  };
 }
 
 // 4. Create Stripe Payment Intent
