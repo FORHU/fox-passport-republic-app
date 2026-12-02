@@ -21,6 +21,9 @@ import { BackButton } from "@/shared/components/ui/BackButton";
 import { MediaTile } from "@/shared/components/ui/MediaTile";
 import { isVideoUrl } from "@/shared/lib/media";
 import { ProfilePostViewer, type CitizenPost } from "./ProfilePostViewer";
+import FoxStamp, {
+  formatStampDate,
+} from "@/shared/components/FoxStamp/FoxStamp";
 
 /** A tile shows only media, so its label carries the text and the counts
  * that sighted mouse users see on hover. */
@@ -564,30 +567,29 @@ export default function PublicCitizenProfileView({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {stamps.map((stamp: CitizenStamp) => {
-                    const stampSeal =
-                      stamp.venue?.stampIconUrl ||
-                      stamp.imageUrl ||
-                      "https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=200&auto=format&fit=crop";
+                    // The fox stamp (app#457). Someone else's profile has no
+                    // date (see CitizenStamp), so its second line is the city.
+                    const stampPlace =
+                      stamp.locationName ??
+                      stamp.venue?.name ??
+                      "Private place";
+                    const stampDetail = stamp.eventDate
+                      ? formatStampDate(stamp.eventDate)
+                      : (stamp.locationCity ?? stamp.venue?.city);
 
                     return (
                       <div
                         key={stamp.id}
                         className="group relative rounded-2xl bg-zinc-950/70 border border-zinc-800/80 hover:border-gold-edge p-4 transition-all flex flex-col"
                       >
+                        <div className="flex justify-center mb-3 group-hover:scale-105 transition-transform">
+                          <FoxStamp
+                            placeName={stampPlace}
+                            detail={stampDetail}
+                            size={180}
+                          />
+                        </div>
                         <div className="flex items-center gap-3 mb-3">
-                          {/* Circular Stamp Seal */}
-                          <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-gold-edge p-0.5 bg-zinc-900 shadow-inner shrink-0 group-hover:scale-105 transition-transform">
-                            <img
-                              src={stampSeal}
-                              alt={
-                                stamp.venue?.name ??
-                                stamp.eventName ??
-                                "Venue stamp"
-                              }
-                              className="w-full h-full object-cover rounded-full"
-                            />
-                          </div>
-
                           <div className="min-w-0 flex-1">
                             <h4 className="font-bold text-sm text-white truncate group-hover:text-gold transition-colors">
                               {stamp.venue?.name ??
