@@ -14,6 +14,7 @@ import {
   fetchFoxerById,
   type FoxerVenue,
   type FoxerAsset,
+  type FoxerService,
 } from "@/shared/api/foxers";
 import DateRangePicker, {
   diffDays,
@@ -24,10 +25,20 @@ import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 
+type StyleKind = "package" | "venue" | "gear" | "service";
+
+const KIND_LABEL: Record<StyleKind, string> = {
+  package: "Package",
+  venue: "Venue",
+  gear: "Gear",
+  service: "Service",
+};
+
 interface Foxer {
   id: string;
   name: string;
   role: string;
+  isEventFoxer: boolean;
   rating: number;
   reviews: number;
   avatar: string;
@@ -38,8 +49,18 @@ interface Foxer {
   styleTemplateIds: Record<string, string>;
   styleVenues: Record<string, FoxerVenue>;
   styleAssets: Record<string, FoxerAsset>;
+  styleServices: Record<string, FoxerService>;
+  styleKinds: Record<string, StyleKind>;
+  /** The item's own page, for the full details. */
+  styleHrefs: Record<string, string>;
   basePrice: number;
 }
+
+/** A Foxer's own listing, shown as a package of one in the details modal. */
+type OwnItem = Pick<
+  FoxerService,
+  "id" | "name" | "category" | "price" | "billingRate" | "images"
+> & { description?: string | null };
 
 interface ResourceOwner {
   name: string;
@@ -99,9 +120,11 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
         const assets = (u.assets ?? []).slice(0, 3);
         const services = (u.services ?? []).slice(0, 3);
         const hasTemplates = isEventFoxer && templates.length > 0;
+        // An Event Foxer without a template, or a Provider without services,
+        // shows their own venues and gear instead.
         const hasOwnResources =
-          isEventFoxer &&
           !hasTemplates &&
+          (isEventFoxer || services.length === 0) &&
           (venues.length > 0 || assets.length > 0);
         // Signature experiences: event template names for EventFoxers (falling
         // back to their own venues + gear when they haven't built a template
@@ -117,12 +140,17 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
         const styleTemplateIds: Record<string, string> = {};
         const styleVenues: Record<string, FoxerVenue> = {};
         const styleAssets: Record<string, FoxerAsset> = {};
+        const styleServices: Record<string, FoxerService> = {};
+        const styleKinds: Record<string, StyleKind> = {};
+        const styleHrefs: Record<string, string> = {};
         if (hasTemplates) {
           templates.forEach((t) => {
             styleDescriptions[t.name] = t.description ?? "";
             styleImages[t.name] = t.images?.[0]?.url ?? "";
             styleCategories[t.name] = t.category ?? "";
             styleTemplateIds[t.name] = t.id;
+            styleKinds[t.name] = "package";
+            styleHrefs[t.name] = `/event/${t.id}`;
           });
         } else if (hasOwnResources) {
           venues.forEach((v) => {
@@ -131,6 +159,8 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
             styleImages[v.name] = v.images?.[0]?.url ?? "";
             styleCategories[v.name] = v.category ?? "";
             styleVenues[v.name] = v;
+            styleKinds[v.name] = "venue";
+            styleHrefs[v.name] = `/venues/${v.id}`;
           });
           assets.forEach((a) => {
             styleDescriptions[a.name] =
@@ -138,12 +168,17 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
             styleImages[a.name] = a.images?.[0]?.url ?? "";
             styleCategories[a.name] = a.category ?? "";
             styleAssets[a.name] = a;
+            styleKinds[a.name] = "gear";
+            styleHrefs[a.name] = `/booking/asset/${a.id}`;
           });
         } else {
           services.forEach((s) => {
             styleDescriptions[s.name] = s.description ?? "";
-            styleImages[s.name] = (s as any).images?.[0]?.url ?? "";
+            styleImages[s.name] = s.images?.[0]?.url ?? "";
             styleCategories[s.name] = s.category ?? "";
+            styleServices[s.name] = s;
+            styleKinds[s.name] = "service";
+            styleHrefs[s.name] = `/booking/service/${s.id}`;
           });
         }
         const prices = services
@@ -154,16 +189,21 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
           id: u.id,
           name: u.name,
           role: getRoleLabel(u.roleType ?? []),
+          isEventFoxer: Boolean(isEventFoxer),
           rating: 0,
           reviews: 0,
           avatar: foxerAvatarUrl(u.imgId, u.name),
-          styles: styles.length > 0 ? styles : [u.name + "'s Package"],
+          // Nothing listed yet: no made-up card, the page asks for their idea.
+          styles,
           styleDescriptions,
           styleImages,
           styleCategories,
           styleTemplateIds,
           styleVenues,
           styleAssets,
+          styleServices,
+          styleKinds,
+          styleHrefs,
           basePrice,
         });
       })
@@ -188,91 +228,66 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
     setEndDate(end.toISOString().split("T")[0]);
   };
 
+  /**
+   * The Foxer's own listing (no event template behind it) as a package of
+   * one, built straight from the data already loaded.
+   */
+  const showOwnItem = (
+    item: OwnItem,
+    link: "templateVenues" | "templateAssets" | "templateServices",
+    key: "venue" | "asset" | "service",
+  ) => {
+    if (!foxer) return;
+    setTemplateDetail({
+      id: item.id,
+      name: item.name,
+      description: item.description ?? "",
+      category: item.category,
+      isPublic: true,
+      createdAt: "",
+      images: item.images.map((img, i) => ({
+        id: `${item.id}-${i}`,
+        url: img.url,
+        name: item.name,
+      })),
+      [link]: [
+        {
+          [key]: {
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            price: item.price,
+            billingRate: item.billingRate,
+            images: item.images,
+            ownerId: foxer.id,
+            ...(key === "venue" ? { mayorId: foxer.id } : {}),
+          },
+        },
+      ],
+    });
+    setResourceOwners((prev) => ({
+      ...prev,
+      [foxer.id]: { name: foxer.name, avatar: foxer.avatar },
+    }));
+  };
+
   const openPackageDetails = async (style: string) => {
     const templateId = foxer?.styleTemplateIds[style];
     const venue = foxer?.styleVenues[style];
     const asset = foxer?.styleAssets[style];
-    if (!templateId && !venue && !asset) return;
+    const service = foxer?.styleServices[style];
+    if (!templateId && !venue && !asset && !service) return;
 
     setDetailsStyle(style);
     setTemplateDetail(null);
 
-    // No real event template exists yet — this foxer's own gear stands in
-    // for one, so build the detail view straight from data we already have.
-    if (!templateId && asset && foxer) {
-      const images = asset.images.map((img, i) => ({
-        id: `${asset.id}-${i}`,
-        url: img.url,
-        name: asset.name,
-      }));
-      setTemplateDetail({
-        id: asset.id,
-        name: asset.name,
-        description: asset.description ?? "",
-        category: asset.category,
-        isPublic: true,
-        createdAt: "",
-        images,
-        templateAssets: [
-          {
-            asset: {
-              id: asset.id,
-              name: asset.name,
-              category: asset.category,
-              price: asset.price,
-              billingRate: asset.billingRate,
-              images: asset.images,
-              ownerId: foxer.id,
-            },
-          },
-        ],
-      });
-      setResourceOwners((prev) => ({
-        ...prev,
-        [foxer.id]: { name: foxer.name, avatar: foxer.avatar },
-      }));
+    if (!templateId) {
+      if (asset) showOwnItem(asset, "templateAssets", "asset");
+      else if (venue) showOwnItem(venue, "templateVenues", "venue");
+      else if (service) showOwnItem(service, "templateServices", "service");
       return;
     }
 
-    // No real event template exists yet — this foxer's own venue stands in
-    // for one, so build the detail view straight from data we already have.
-    if (!templateId && venue && foxer) {
-      const images = venue.images.map((img, i) => ({
-        id: `${venue.id}-${i}`,
-        url: img.url,
-        name: venue.name,
-      }));
-      setTemplateDetail({
-        id: venue.id,
-        name: venue.name,
-        description: venue.description ?? "",
-        category: venue.category,
-        isPublic: true,
-        createdAt: "",
-        images,
-        templateVenues: [
-          {
-            venue: {
-              id: venue.id,
-              name: venue.name,
-              category: venue.category,
-              price: venue.price,
-              billingRate: venue.billingRate,
-              images: venue.images,
-              ownerId: foxer.id,
-              mayorId: foxer.id,
-            },
-          },
-        ],
-      });
-      setResourceOwners((prev) => ({
-        ...prev,
-        [foxer.id]: { name: foxer.name, avatar: foxer.avatar },
-      }));
-      return;
-    }
-
-    if (!templateId) return;
     setTemplateDetailLoading(true);
     try {
       const detail = await fetchTemplate(templateId);
@@ -409,10 +424,33 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                     Match with {foxer.name}
                   </h1>
                   <p className="text-sm text-text-muted max-w-2xl mx-auto">
-                    These are events{" "}
-                    <span className="text-white font-bold">{foxer.name}</span>{" "}
-                    has brought to life. Browse what they offer — they&apos;ll
-                    tailor it entirely to you.
+                    {foxer.styles.length === 0 ? (
+                      <>
+                        <span className="text-white font-bold">
+                          {foxer.name}
+                        </span>{" "}
+                        hasn&apos;t listed anything yet. Tell them what you
+                        have in mind and they&apos;ll shape it for you.
+                      </>
+                    ) : foxer.isEventFoxer ? (
+                      <>
+                        These are events{" "}
+                        <span className="text-white font-bold">
+                          {foxer.name}
+                        </span>{" "}
+                        has brought to life. Browse what they offer —
+                        they&apos;ll tailor it entirely to you.
+                      </>
+                    ) : (
+                      <>
+                        Here&apos;s what{" "}
+                        <span className="text-white font-bold">
+                          {foxer.name}
+                        </span>{" "}
+                        offers. Open any of it for the details — they&apos;ll
+                        tailor it entirely to you.
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -463,11 +501,13 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                             {style}
                           </p>
                           <p className="text-[10px] font-bold uppercase tracking-widest text-accent/70">
-                            Past Creation
+                            {KIND_LABEL[foxer.styleKinds[style]]}
                           </p>
                           <p className="text-xs text-white/50 leading-relaxed line-clamp-2">
                             {foxer.styleDescriptions[style] ||
-                              "A proven event format successfully organized by this foxer."}
+                              (foxer.styleKinds[style] === "package"
+                                ? "A proven event format successfully organized by this foxer."
+                                : "Open it for the price and photos.")}
                           </p>
                         </div>
                       </button>
@@ -476,26 +516,40 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                 </div>
 
                 <div className="pt-8 space-y-4 flex flex-col items-center">
-                  <button
-                    onClick={() => {
-                      if (!selectedStyle && foxer.styles.length > 0) {
-                        setSelectedStyle(foxer.styles[0]);
-                      }
-                      nextStep();
-                    }}
-                    className="btn-neon px-12 py-4 rounded-full bg-accent text-black font-bold transition-all"
-                  >
-                    I want something like this
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSelectedStyle("");
-                      nextStep();
-                    }}
-                    className="text-sm text-white/40 hover:text-white/70 underline underline-offset-4 transition-colors"
-                  >
-                    I have my own idea in mind →
-                  </button>
+                  {foxer.styles.length > 0 ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          if (!selectedStyle) {
+                            setSelectedStyle(foxer.styles[0]);
+                          }
+                          nextStep();
+                        }}
+                        className="btn-neon px-12 py-4 rounded-full bg-accent text-black font-bold transition-all"
+                      >
+                        I want something like this
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedStyle("");
+                          nextStep();
+                        }}
+                        className="text-sm text-white/40 hover:text-white/70 underline underline-offset-4 transition-colors"
+                      >
+                        I have my own idea in mind →
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setSelectedStyle("");
+                        nextStep();
+                      }}
+                      className="btn-neon px-12 py-4 rounded-full bg-accent text-black font-bold transition-all"
+                    >
+                      Tell {foxer.name} your idea
+                    </button>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -972,7 +1026,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
               <div className="flex items-start justify-between gap-4 p-8 pb-0">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-accent/70 mb-1">
-                    Past Creation
+                    {KIND_LABEL[foxer.styleKinds[detailsStyle]]}
                   </p>
                   <h3 className="text-2xl font-display font-bold text-white leading-snug">
                     {detailsStyle}
@@ -1005,10 +1059,13 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                       </div>
                     )}
 
-                    <p className="text-sm text-white/70 leading-relaxed whitespace-pre-wrap">
-                      {templateDetail.description ||
-                        `The venue, services, and equipment ${foxer.name} lined up for this package — each supplied by the Foxer who owns it.`}
-                    </p>
+                    {(templateDetail.description ||
+                      foxer.styleKinds[detailsStyle] === "package") && (
+                      <p className="text-sm text-white/70 leading-relaxed whitespace-pre-wrap">
+                        {templateDetail.description ||
+                          `The venue, services, and equipment ${foxer.name} lined up for this package — each supplied by the Foxer who owns it.`}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-2">
                       {templateDetail.category && (
@@ -1138,13 +1195,27 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   )}
               </div>
 
-              <div className="flex justify-center gap-3 p-6 border-t border-white/10 shrink-0">
+              <div className="flex flex-wrap justify-center gap-3 p-6 border-t border-white/10 shrink-0">
                 <button
                   onClick={() => setDetailsStyle(null)}
                   className="px-5 py-2.5 rounded-full border border-white/10 hover:bg-white/5 transition-colors text-white text-sm font-bold"
                 >
                   Keep Browsing
                 </button>
+                {foxer.styleHrefs[detailsStyle] && (
+                  <Link
+                    href={foxer.styleHrefs[detailsStyle]}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-white/10 hover:bg-white/5 transition-colors text-white text-sm font-bold"
+                  >
+                    See full details
+                    <span
+                      aria-hidden
+                      className="material-symbols-outlined text-[16px]"
+                    >
+                      arrow_forward
+                    </span>
+                  </Link>
+                )}
                 <button
                   onClick={() => {
                     if (detailsStyle) setSelectedStyle(detailsStyle);
