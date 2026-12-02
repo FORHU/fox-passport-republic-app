@@ -64,13 +64,25 @@ export default function ServiceBookingClient({
     );
     return () => clearTimeout(timer);
   }, [eventLocation]);
-  const { data: availability, isLoading: availabilityLoading } =
-    useServiceAvailability(serviceId, availabilityLocation);
+  const {
+    data: availability,
+    isLoading: availabilityLoading,
+    refetch: refetchAvailability,
+  } = useServiceAvailability(serviceId, availabilityLocation);
   const providerBookedDates = availability?.bookedDates ?? NO_DATES;
   const travelBlockedDates = availability?.travelBlockedDates ?? NO_DATES;
+  // Days the provider marked themselves unavailable.
+  const providerBlockedDates = availability?.blockedDates ?? NO_DATES;
   const bookedDates = useMemo(
-    () => [...new Set([...providerBookedDates, ...travelBlockedDates])].sort(),
-    [providerBookedDates, travelBlockedDates],
+    () =>
+      [
+        ...new Set([
+          ...providerBookedDates,
+          ...travelBlockedDates,
+          ...providerBlockedDates,
+        ]),
+      ].sort(),
+    [providerBookedDates, travelBlockedDates, providerBlockedDates],
   );
   const [voucherCodeInput, setVoucherCodeInput] = useState("");
   const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(
@@ -264,8 +276,24 @@ export default function ServiceBookingClient({
           voucherCode: appliedVoucherCode ?? undefined,
         });
         bookingId = result?.id ?? null;
-      } catch {
-        // API may not have this endpoint yet — continue to checkout without booking ID
+      } catch (err: any) {
+        // The API refused: a day just taken or blocked (409
+        // AVAILABILITY_CONFLICT), a service its owner just paused (409
+        // LISTING_UNAVAILABLE), or a bad request. Stay here and say why;
+        // going on to checkout would take payment for nothing.
+        if (err?.response) {
+          const message: string =
+            err.response.data?.message ||
+            "This booking couldn't be made. Please try again.";
+          if (err.response.data?.code === "AVAILABILITY_CONFLICT") {
+            setErrors((e) => ({ ...e, dates: message }));
+            void refetchAvailability();
+          }
+          toast.error(message);
+          return;
+        }
+        // No answer at all (offline): continue to checkout without a
+        // booking id, as before.
       }
 
       const allDatesNote =
@@ -304,6 +332,30 @@ export default function ServiceBookingClient({
 
   if (isLoading) {
     return <PageLoader label="Loading service details" />;
+  }
+
+  // The owner can still open their own paused or unapproved service; nobody
+  // can book it (the API refuses too).
+  if (service && service.status && service.status !== "available") {
+    return (
+      <div className="min-h-screen bg-background bg-gradient-dark flex items-center justify-center text-center p-8">
+        <div>
+          <h2 className="text-2xl font-bold text-white mb-3">
+            This service isn&apos;t currently offered
+          </h2>
+          <p className="text-text-muted mb-6">
+            It&apos;s paused or waiting for approval, so it can&apos;t be
+            booked right now.
+          </p>
+          <Link
+            href="/categories"
+            className="px-6 py-3 rounded-xl bg-accent text-black font-bold hover:bg-accent/90 transition-colors"
+          >
+            Browse Services
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (!service) {

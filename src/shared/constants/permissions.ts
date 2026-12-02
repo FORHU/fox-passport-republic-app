@@ -55,6 +55,7 @@ export const PERMISSIONS = [
   "bid:submit-service",
   "bid:submit-asset",
   "partnership:propose",
+  "calendar:self",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

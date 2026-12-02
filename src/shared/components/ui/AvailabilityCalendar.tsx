@@ -36,6 +36,12 @@ export interface AvailabilityCalendarSingleProps {
   value: string;
   onChange: (date: string) => void;
   bookedDates: string[];
+  /**
+   * Days the provider marked themselves off — gray instead of red, so their
+   * own calendar tells "I'm off" apart from "I'm booked". Not pickable either.
+   * Clients don't need the difference: their calendars pass these as booked.
+   */
+  offDates?: string[];
   accent?: "orange" | "purple" | "lime";
   /**
    * Booked dates are still loading. Days can't be picked until they arrive,
@@ -50,6 +56,12 @@ export interface AvailabilityCalendarMultiProps {
   values: string[];
   onChange: (dates: string[]) => void;
   bookedDates: string[];
+  /**
+   * Days the provider marked themselves off — gray instead of red, so their
+   * own calendar tells "I'm off" apart from "I'm booked". Not pickable either.
+   * Clients don't need the difference: their calendars pass these as booked.
+   */
+  offDates?: string[];
   accent?: "orange" | "purple" | "lime";
   /**
    * Booked dates are still loading. Days can't be picked until they arrive,
@@ -101,7 +113,14 @@ const ACCENT_CLASSES = {
 
 export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
   const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
+  // The local calendar date, as DateRangePicker does: `toISOString()` is UTC,
+  // so east of Greenwich (Manila, UTC+8) it named yesterday until 08:00 and
+  // greyed today out as past.
+  const todayStr = toDateStr(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
 
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
@@ -127,6 +146,16 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
     return set;
   }, [props, viewYear, viewMonth, dim]);
 
+  const offSet = useMemo(
+    () =>
+      new Set(
+        props.mode === "single" || props.mode === "multi"
+          ? (props.offDates ?? [])
+          : [],
+      ),
+    [props],
+  );
+
   const prevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
@@ -144,7 +173,8 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
   const loading = props.loading ?? false;
 
   const handleClick = (ds: string) => {
-    if (loading || ds < todayStr || unavailableSet.has(ds)) return;
+    if (loading || ds < todayStr || unavailableSet.has(ds) || offSet.has(ds))
+      return;
 
     if (props.mode === "single") {
       props.onChange(ds);
@@ -242,6 +272,8 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
           if (day === null) return <div key={`e-${i}`} className="h-14" />;
           const ds = toDateStr(viewYear, viewMonth, day);
           const past = ds < todayStr;
+          // A day off is shown gray, not red, unless it's also booked.
+          const off = offSet.has(ds) && !unavailableSet.has(ds);
           const unavail = unavailableSet.has(ds);
           const sel = isSelected(ds);
           const inRange = isInRange(ds);
@@ -253,7 +285,7 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
             <button
               key={ds}
               onClick={() => handleClick(ds)}
-              disabled={loading || past || unavail}
+              disabled={loading || past || unavail || off}
               className={[
                 "relative h-14 w-full text-sm font-bold transition-all flex items-center justify-center",
                 inRange ? "bg-white/5" : "",
@@ -262,12 +294,15 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
                 !startEdge && !endEdge && !inRange ? "rounded-xl" : "",
                 sel ? `${accent.sel} rounded-xl z-10` : "",
                 isToday && !sel ? "ring-1 ring-white/40 rounded-xl" : "",
-                !sel && !past && !unavail
+                !sel && !past && !unavail && !off
                   ? "hover:bg-white/10 hover:rounded-xl cursor-pointer"
                   : "",
                 past ? "text-white/15 cursor-not-allowed" : "",
                 unavail && !past ? "text-red-400/50 cursor-not-allowed" : "",
-                !sel && !past && !unavail ? "text-white/80" : "",
+                off && !past
+                  ? "text-white/35 line-through decoration-white/30 cursor-not-allowed"
+                  : "",
+                !sel && !past && !unavail && !off ? "text-white/80" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
@@ -275,6 +310,9 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
               {day}
               {unavail && !past && (
                 <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-red-400/70" />
+              )}
+              {off && !past && (
+                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-white/40" />
               )}
             </button>
           );
@@ -295,6 +333,14 @@ export default function AvailabilityCalendar(props: AvailabilityCalendarProps) {
             {props.mode === "range" ? "Fully Booked" : "Unavailable"}
           </span>
         </div>
+        {offSet.size > 0 && (
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-white/15 ring-1 ring-white/30" />
+            <span className="text-[10px] text-white/35 font-medium">
+              Day off
+            </span>
+          </div>
+        )}
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-white/5 ring-1 ring-white/30" />
           <span className="text-[10px] text-white/35 font-medium">Today</span>

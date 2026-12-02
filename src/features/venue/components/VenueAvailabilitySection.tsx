@@ -4,9 +4,12 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   blockVenueDate,
+  blockVenueDates,
   fetchVenueUnavailableDates,
   unblockVenueDate,
+  unblockVenueDates,
 } from "@/features/venue/api/venues";
+import { BlockRangeForm } from "@/shared/components/calendar/BlockRangeForm";
 
 const MONTHS = [
   "January",
@@ -114,6 +117,26 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
       toast.error(message);
     } finally {
       setBusyDate(null);
+    }
+  };
+
+  // A week off or a renovation: a whole range in one go, not a click per day.
+  const changeRange = async (
+    action: "block" | "unblock",
+    start: string,
+    end: string,
+  ) => {
+    try {
+      if (action === "block") await blockVenueDates(venueId, start, end);
+      else await unblockVenueDates(venueId, start, end);
+      toast.success(action === "block" ? "Days blocked" : "Days unblocked");
+      await load();
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? "Something went wrong";
+      toast.error(message);
+      throw error;
     }
   };
 
@@ -227,6 +250,17 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
           <span className="h-2.5 w-2.5 rounded-full border border-white/10" />
           Open
         </div>
+      </div>
+
+      <div className="mt-6 pt-5 border-t border-white/10">
+        <h4 className="text-xs uppercase tracking-widest text-white/40 font-bold mb-3">
+          Block or unblock a range
+        </h4>
+        <BlockRangeForm
+          onBlock={(start, end) => changeRange("block", start, end)}
+          onUnblock={(start, end) => changeRange("unblock", start, end)}
+          loading={loading}
+        />
       </div>
     </div>
   );
