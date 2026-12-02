@@ -23,6 +23,10 @@ const api = vi.hoisted(() => ({ foxer: null as Foxer | null }));
 vi.mock("@/shared/api/foxers", () => ({
   fetchFoxerById: vi.fn(async () => api.foxer),
 }));
+// The Foxer's days off (#453) are a query; these tests are about the cards.
+vi.mock("@/shared/hooks/useAvailability", () => ({
+  useFoxerUnavailableDates: () => ({ data: undefined }),
+}));
 
 import MatchConfig from "@/features/match/components/MatchConfig";
 
