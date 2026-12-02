@@ -5,6 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PassportBookletCard from "./PassportBookletCard";
+import FoxStamp, {
+  formatStampDate,
+} from "@/shared/components/FoxStamp/FoxStamp";
 import { useMyPassport } from "../hooks/usePassport";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { smartBack } from "@/shared/lib/navigation";
@@ -332,40 +335,13 @@ export default function MobilePassportView({ user }: Props) {
               {stamps.map((stamp) => (
                 <div
                   key={stamp.id}
-                  style={{ flexShrink: 0, width: 78, textAlign: "center" }}
+                  style={{ flexShrink: 0, width: 112, textAlign: "center" }}
                 >
-                  <div
-                    style={{
-                      width: 78,
-                      height: 78,
-                      borderRadius: "50%",
-                      border: "2px dashed var(--accent-text)",
-                      background: "rgba(196,232,90,0.08)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {stamp.imageUrl ? (
-                      <img
-                        src={stamp.imageUrl}
-                        alt=""
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    ) : (
-                      <span
-                        className="material-symbols-outlined"
-                        style={{ fontSize: 26, color: "var(--accent-text)" }}
-                      >
-                        approval
-                      </span>
-                    )}
-                  </div>
+                  <FoxStamp
+                    placeName={stamp.placeName || stamp.location.split(",")[0]}
+                    detail={formatStampDate(stamp.eventDate)}
+                    size={112}
+                  />
                   <p
                     style={{
                       fontSize: 10,

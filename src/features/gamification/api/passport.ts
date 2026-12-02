@@ -32,6 +32,8 @@ export interface ApiPassportStamp {
   eventName: string;
   eventDate: string;
   location: string | null;
+  /** The Venue or Place, as it was when attended. */
+  locationName?: string | null;
   xpEarned: number;
   imageUrl: string | null;
 }
@@ -94,6 +96,7 @@ export function mapStamps(apiStamps: ApiPassportStamp[]): PassportStamp[] {
     eventTitle: s.eventName,
     eventDate: new Date(s.eventDate),
     location: s.location ?? "",
+    placeName: s.locationName ?? undefined,
     xpEarned: s.xpEarned,
     imageUrl: s.imageUrl ?? undefined,
   }));

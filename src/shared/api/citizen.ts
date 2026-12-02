@@ -11,6 +11,9 @@ export interface CitizenStamp {
   eventName?: string;
   eventDate?: string;
   location?: string | null;
+  /** The Venue or Place name and city, as when attended; own profile only. */
+  locationName?: string | null;
+  locationCity?: string | null;
   venueId?: string | null;
   xpEarned: number;
   imageUrl?: string | null;
