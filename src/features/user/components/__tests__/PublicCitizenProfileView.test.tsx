@@ -366,20 +366,26 @@ describe("PublicCitizenProfileView post viewer", () => {
 
 /**
  * Your own profile links to your Passport (/user/passport) and to Account settings
- * (/user/settings). Other people's profiles show neither (app#312).
+ * (/user/settings). Other people's profiles show neither (app#312). The
+ * passport link is "Passport Hub", in the tab row right after Milestone Badges.
  */
 describe("PublicCitizenProfileView own-profile actions", () => {
-  it("shows My Passport and Account settings on your own profile", async () => {
+  it("shows Passport Hub and Account settings on your own profile", async () => {
     profile.current = makeProfile({ id: "viewer" });
     renderProfile();
 
     expect(
       await screen.findByRole("link", { name: "Account settings" }),
     ).toHaveAttribute("href", "/user/settings");
-    expect(screen.getByRole("link", { name: "My Passport" })).toHaveAttribute(
-      "href",
-      "/user/passport",
+    const hub = screen.getByRole("link", { name: "Passport Hub" });
+    expect(hub).toHaveAttribute("href", "/user/passport");
+    // Beside the Milestone Badges tab, not in the header.
+    expect(hub.previousElementSibling).toBe(
+      screen.getByRole("button", { name: /milestone badges/i }),
     );
+    expect(
+      screen.queryByRole("link", { name: "My Passport" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/my dashboard/i)).not.toBeInTheDocument();
   });
 
@@ -392,7 +398,7 @@ describe("PublicCitizenProfileView own-profile actions", () => {
       screen.queryByRole("link", { name: "Account settings" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "My Passport" }),
+      screen.queryByRole("link", { name: "Passport Hub" }),
     ).not.toBeInTheDocument();
   });
 });
