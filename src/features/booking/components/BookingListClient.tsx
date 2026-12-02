@@ -32,6 +32,7 @@ import {
   Arrow,
   SectionHead,
 } from "@/features/booking/components/bookings/sheet";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 const FOCUS =
   "[&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-[color:var(--accent-text)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[color:var(--accent-text)]";
@@ -49,8 +50,7 @@ export default function BookingListClient({
   const { canManageEvents } = useRoleAccess();
   // Organizers run events too (ADR 0005 in the API); the received list
   // includes events they organise, not only ones they own.
-  const runsEvents =
-    canManageEvents || (user?.roleType ?? []).includes("organizer");
+  const runsEvents = canManageEvents || isEventCoordinator(user);
   const [tab, setTab] = useState<"mine" | "received">(
     runsEvents ? initialTab : "mine",
   );

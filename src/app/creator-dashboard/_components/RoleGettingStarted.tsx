@@ -15,6 +15,7 @@ import { fetchMyAffiliations } from "@/features/venue-affiliation/api/venueAffil
 import { useMyAppointments } from "@/features/appointment/hooks/useAppointments";
 import { usePartnershipProposals } from "@/features/partnership/hooks/usePartnerships";
 import { fetchInvestments } from "@/shared/api/investments";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 interface Step {
   label: string;
@@ -60,8 +61,7 @@ export function RoleGettingStarted({
 }) {
   const user = useAuthStore((s) => s.user);
   const access = useRoleAccess();
-  const roleType = user?.roleType ?? [];
-  const isOrganizer = roleType.includes("organizer");
+  const isOrganizer = isEventCoordinator(user);
 
   // Read after mount: localStorage doesn't exist during SSR.
   const [dismissed, setDismissed] = useState<RoleType[]>([]);

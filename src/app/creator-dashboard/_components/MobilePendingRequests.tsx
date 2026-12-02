@@ -6,6 +6,7 @@ import { useRoleAccess } from "@/shared/auth/useRoleAccess";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useClientMatchRequests } from "@/features/gamification/hooks/usePassport";
 import type { ClientMatchRequest } from "@/features/gamification/api/passport";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 const STRIPE_BG = `repeating-linear-gradient(135deg,rgba(255,255,255,0.03) 0px,rgba(255,255,255,0.03) 1px,transparent 1px,transparent 12px)`;
 
@@ -36,9 +37,7 @@ function subtitleOf(req: ClientMatchRequest) {
  */
 export function MobilePendingRequests() {
   const { hasListings } = useRoleAccess();
-  const isOrganizer = (useAuthStore((s) => s.user?.roleType) ?? []).includes(
-    "organizer",
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
   const show = hasListings || isOrganizer;
   const { data: page, isLoading } = useClientMatchRequests(0, show);
 

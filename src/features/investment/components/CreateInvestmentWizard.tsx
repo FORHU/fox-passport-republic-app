@@ -398,9 +398,10 @@ export default function CreateInvestmentWizard({
           broadcastToFeed: form.broadcastToFeed,
         });
 
-        toast.success(
-          `Revenue-share investment registered — ${form.revenueSharePercent}% of ${form.targetVenue!.name}'s venue payouts.`,
-        );
+        // The share pays only once the venue's Mayor accepts it (api#537).
+        toast.success(`Sent to ${form.targetVenue!.name}'s Mayor`, {
+          description: `Your ${form.revenueSharePercent}% revenue share starts once they accept it.`,
+        });
       } else {
         await createInvestment({
           type: "physical_inventory",

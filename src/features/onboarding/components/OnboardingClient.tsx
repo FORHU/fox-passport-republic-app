@@ -19,6 +19,7 @@ import {
   type LocationValue,
 } from "@/shared/components/ui/CascadingLocationFields";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 type Step = 1 | 2 | 3;
 
@@ -528,7 +529,6 @@ export default function OnboardingClient({ user: serverUser }: { user: any }) {
 
               <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {ROLES.map((role) => {
-                  const heldRoleTypes: string[] = user?.roleType ?? [];
                   const coveredRoles =
                     role.roleType === "providerFoxer"
                       ? ["providerFoxer", "organizer"]
@@ -550,9 +550,10 @@ export default function OnboardingClient({ user: serverUser }: { user: any }) {
                   const orgPending =
                     role.roleType === "providerFoxer" &&
                     pendingRoles.includes("organizer");
+                  // A Provider with the event_coordinators specialty (api#527).
                   const orgActive =
                     role.roleType === "providerFoxer" &&
-                    heldRoleTypes.includes("organizer");
+                    isEventCoordinator(user);
 
                   if (isActive) {
                     return (

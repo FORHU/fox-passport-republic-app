@@ -44,6 +44,7 @@ import {
   TourReplayButton,
 } from "@/shared/components/ui/ProductTour";
 import { CREATOR_TOUR_KEY, creatorTourSteps } from "./creatorTour";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 interface HostDashboardClientProps {
   initialData: {
@@ -70,9 +71,7 @@ export default function HostDashboardClient({
   } = useDashboard();
 
   const access = useRoleAccess();
-  const isOrganizer = (useAuthStore((s) => s.user?.roleType) ?? []).includes(
-    "organizer",
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
   const authUser = useAuthStore((s) => s.user);
 
   const discoveryHintKey = authUser?.id

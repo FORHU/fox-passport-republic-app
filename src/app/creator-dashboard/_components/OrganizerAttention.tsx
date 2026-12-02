@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useMyAppointments } from "@/features/appointment/hooks/useAppointments";
 import { useConversations } from "@/features/messages/hooks/useMessages";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 /**
  * What needs an Organizer's attention right now: invitations to answer,
@@ -14,9 +15,7 @@ import { useConversations } from "@/features/messages/hooks/useMessages";
  * Organizer, or when there is nothing to say.
  */
 export function OrganizerAttention() {
-  const isOrganizer = useAuthStore((s) =>
-    (s.user?.roleType ?? []).includes("organizer"),
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
   const { mine } = useMyAppointments();
   const { data: conversations } = useConversations();
   const [now] = useState(() => Date.now());
