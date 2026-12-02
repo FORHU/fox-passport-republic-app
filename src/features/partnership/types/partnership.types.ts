@@ -28,6 +28,10 @@ export interface PartnershipProposal {
   title: string;
   description: string;
   proposedAmount?: number | null;
+  /** Investment proposals: the share the owner agrees to by accepting (api#537). */
+  revenueSharePercent?: number | null;
+  /** Set when the proposal answers an Event Foxer's funding request. */
+  fundingRequestId?: string | null;
   // Free text, like the `String?` columns they're stored in.
   proposedBenefits?: string | null;
   proposedContribution?: string | null;
@@ -60,6 +64,8 @@ export interface CreatePartnershipProposalDto {
   title: string;
   description: string;
   proposedAmount?: number;
+  revenueSharePercent?: number;
+  fundingRequestId?: string;
   proposedBenefits?: string;
   proposedContribution?: string;
 }

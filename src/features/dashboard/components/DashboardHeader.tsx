@@ -15,6 +15,7 @@ import {
   isCreatorLinkActive,
 } from "@/features/dashboard/hooks/useCreatorNavLinks";
 import { CreatorNavMoreSheet } from "./CreatorNavMoreSheet";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 /** Tabs the mobile bar holds; past that, the last slot is "More". */
 const MOBILE_TAB_SLOTS = 5;
@@ -65,7 +66,7 @@ export function DashboardHeader({
   )
     roleLabels.push("Provider Foxer");
   if (roleType.includes("investor")) roleLabels.push("Partner Foxer");
-  if (roleType.includes("organizer")) roleLabels.push("Event Coordinator");
+  if (isEventCoordinator(user)) roleLabels.push("Event Coordinator");
 
   // Compact role label display when user holds multiple roles
   const primaryRoleLabel =

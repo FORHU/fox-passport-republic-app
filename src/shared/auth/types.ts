@@ -21,6 +21,12 @@ export interface User {
   // /profile. `hasPermission()` is the only thing that reads this.
   permissions?: readonly Permission[];
   isEventFoxer?: boolean;
+  /**
+   * A Provider with the event_coordinators specialty (api#527), from
+   * /profile. Read through isEventCoordinator(), which falls back to the
+   * legacy organizer role until it arrives.
+   */
+  isEventCoordinator?: boolean;
   mobileNumber?: string;
   isEmailVerified?: boolean;
   identityVerifiedAt?: string | null;

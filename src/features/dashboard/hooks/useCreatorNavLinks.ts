@@ -3,6 +3,7 @@
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useRoleAccess } from "@/shared/auth/useRoleAccess";
 import { canAccessCreatorDashboard } from "@/shared/lib/dashboard-path";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 export interface CreatorNavLink {
   label: string;
@@ -20,8 +21,7 @@ export interface CreatorNavLink {
 export function useCreatorNavLinks() {
   const user = useAuthStore((s) => s.user);
   const access = useRoleAccess();
-  const roleType = user?.roleType ?? [];
-  const isOrganizer = roleType.includes("organizer");
+  const isOrganizer = isEventCoordinator(user);
 
   // Primary workspace links
   const primaryLinks = [
