@@ -25,9 +25,14 @@ export interface GuestListProps {
   isRemoving?: (guest: GuestInput | BookingGuest) => boolean;
   /** Shown above the rows, e.g. that some guests aren't saved yet. */
   notice?: React.ReactNode;
+  /** What to say about a closed list, in place of the general note. */
+  lockedNote?: string;
+  /** Shown under the rows, e.g. closing or reopening the list. */
+  footer?: React.ReactNode;
 }
 
-function initials({ firstName, lastName }: GuestInput | BookingGuest) {
+/** The letters in a guest's circle. */
+export function initials({ firstName, lastName }: GuestInput | BookingGuest) {
   const first = (s: string) => (s.trim() ? [...s.trim()][0].toUpperCase() : "");
   return `${first(firstName)}${first(lastName)}`;
 }
@@ -43,6 +48,8 @@ export function GuestList({
   onRemove,
   isRemoving,
   notice,
+  lockedNote = "The guest list is closed, so nobody can be added or removed.",
+  footer,
 }: GuestListProps) {
   const [adding, setAdding] = React.useState(false);
   const total = count ?? guests.length;
@@ -70,11 +77,7 @@ export function GuestList({
 
       {notice}
 
-      {locked && (
-        <p className="text-xs text-text-muted">
-          The guest list is closed, so nobody can be added or removed.
-        </p>
-      )}
+      {locked && <p className="text-xs text-text-muted">{lockedNote}</p>}
       {canEdit && room === 0 && capacity > 0 && (
         <p className="text-xs text-text-muted">
           The list is full: {capacity} {capacity === 1 ? "guest" : "guests"}{" "}
@@ -131,6 +134,8 @@ export function GuestList({
           })}
         </ul>
       )}
+
+      {footer}
 
       <AddGuestDialog
         open={adding}

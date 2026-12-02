@@ -87,3 +87,40 @@ describe("guestListState", () => {
     ).toMatchObject({ capacity: 1, room: 0 });
   });
 });
+
+describe("guestListState: closing the list (mobile#563)", () => {
+  const now = new Date("2026-12-02T00:00:00Z");
+  const booking = {
+    userId: "u1",
+    guestCount: 3,
+    attendees: [],
+    status: "confirmed",
+    startAt: "2026-12-10T18:00:00Z",
+  };
+
+  it("lets the citizen who booked close a live booking's list", () => {
+    expect(guestListState(booking, "u1", now)).toMatchObject({
+      open: true,
+      canLock: true,
+    });
+    expect(
+      guestListState({ ...booking, status: "pending" }, "u1", now).canLock,
+    ).toBe(true);
+  });
+
+  it("not anyone else", () => {
+    expect(guestListState(booking, "u2", now).canLock).toBe(false);
+    expect(guestListState(booking, null, now).canLock).toBe(false);
+  });
+
+  it("not once the event has started, or the booking isn't live", () => {
+    const started = { ...booking, startAt: "2026-12-01T18:00:00Z" };
+    expect(guestListState(started, "u1", now).canLock).toBe(false);
+    expect(
+      guestListState({ ...booking, status: "cancelled" }, "u1", now).canLock,
+    ).toBe(false);
+    expect(
+      guestListState({ ...booking, startAt: null }, "u1", now).canLock,
+    ).toBe(false);
+  });
+});

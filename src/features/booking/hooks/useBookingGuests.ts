@@ -1,5 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { addGuest, removeGuest } from "@/features/booking/api/bookings";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  addGuest,
+  fetchBookingById,
+  removeGuest,
+  setGuestListLocked,
+} from "@/features/booking/api/bookings";
 import type { GuestInput } from "@/features/booking/types/booking.types";
 
 /**
@@ -27,5 +32,27 @@ export function useRemoveGuest(bookingId: string) {
     mutationFn: (attendeeId: string) => removeGuest(attendeeId),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
+  });
+}
+
+/** Closes the guest list (`true`) or opens it again (`false`). */
+export function useSetGuestListLocked(bookingId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (locked: boolean) => setGuestListLocked(bookingId, locked),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
+  });
+}
+
+/**
+ * A booking as the API gives it to this viewer, under the booking page's key.
+ * The event's host gets the guests only once the list is closed.
+ */
+export function useBookingDetail(bookingId: string | null | undefined) {
+  return useQuery({
+    queryKey: bookingDetailKey(bookingId ?? ""),
+    queryFn: () => fetchBookingById(bookingId!),
+    enabled: !!bookingId,
   });
 }
