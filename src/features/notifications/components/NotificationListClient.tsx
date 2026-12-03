@@ -8,10 +8,7 @@ import { useNotifications } from "../hooks/useNotifications";
 import { Notification } from "../types";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { toast } from "sonner";
-import {
-  getNotificationLink,
-  UNAVAILABLE_POST_MESSAGE,
-} from "@/shared/lib/notificationLink";
+import { getNotificationLink } from "@/shared/lib/notificationLink";
 
 const TYPE_META: Record<string, { icon: string; color: string; bg: string }> = {
   BOOKING_CONFIRMED: {
@@ -151,9 +148,9 @@ export default function NotificationListClient() {
 
   const handleItemClick = (n: Notification) => {
     if (!n.isRead) markAsRead(n.id);
-    const { href, unavailable } = getNotificationLink(n);
-    if (unavailable) {
-      toast.info(UNAVAILABLE_POST_MESSAGE);
+    const { href, notice } = getNotificationLink(n);
+    if (notice) {
+      toast.info(notice);
       return;
     }
     if (href) router.push(href);
@@ -227,7 +224,7 @@ export default function NotificationListClient() {
             <ul className="grid gap-3">
               {notifications.map((n) => {
                 const meta = getMeta(n.type);
-                const link = getNotificationLink(n).href;
+                const { href: link, notice } = getNotificationLink(n);
                 return (
                   <li
                     key={n.id}
@@ -236,7 +233,7 @@ export default function NotificationListClient() {
                       n.isRead
                         ? "bg-white/2 hover:bg-white/4"
                         : "bg-white/5 hover:bg-white/[0.07] border-l-2 border-l-accent"
-                    } ${link ? "cursor-pointer" : ""}`}
+                    } ${link || notice ? "cursor-pointer" : ""}`}
                   >
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.bg}`}
