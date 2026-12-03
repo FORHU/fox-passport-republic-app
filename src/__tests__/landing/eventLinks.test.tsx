@@ -124,3 +124,47 @@ describe("landing event links", () => {
     expect(href("Find Foxers")).toBe("/search");
   });
 });
+
+// Every sheet is the same size, and the narrow place cell shows the city only.
+describe("event sheets", () => {
+  it("draws every sheet at the same size, with the city and the full place on hover", () => {
+    events.current = [
+      { id: "e1", name: "Beach wedding", category: "wedding", targetCity: "Cebu City", targetCountry: "Philippines" },
+      { id: "e2", name: "Gala", category: "corporate", targetCity: "Lisbon", targetCountry: "Portugal" },
+    ];
+    const { container } = render(<EventGrid />);
+    expect(container.querySelector('[class*="col-span-2"][href^="/event/"]')).toBeNull();
+    expect(container.querySelector('[class*="row-span-2"]')).toBeNull();
+    const city = screen.getByText("Cebu City");
+    expect(city.getAttribute("title")).toBe("Cebu City, Philippines");
+    expect(screen.queryByText("Cebu City, Philippines")).toBeNull();
+  });
+
+  // With a sixth event, "See all" is drawn as that event's sheet, but opens
+  // the full list and counts what's left instead of offering to book it.
+  it("draws See all as the next event's sheet when there is one", () => {
+    events.current = Array.from({ length: 8 }, (_, i) => ({
+      id: `e${i}`,
+      name: `Night ${i}`,
+      category: "social",
+    }));
+    render(<EventGrid />);
+    const seeAll = screen.getByRole("link", { name: /^See all events/ });
+    expect(seeAll.getAttribute("href")).toBe("/packages");
+    expect(seeAll.textContent).toContain("Night 5");
+    expect(seeAll.textContent).toContain("3 more");
+    expect(seeAll.textContent).not.toContain("Book");
+    expect(screen.getAllByRole("link", { name: /Book/ })).toHaveLength(5);
+  });
+
+  it("never claims a capped sample as the exact count", () => {
+    events.current = Array.from({ length: 40 }, (_, i) => ({
+      id: `e${i}`,
+      name: `Night ${i}`,
+    }));
+    render(<EventGrid />);
+    expect(
+      screen.getByRole("link", { name: /^See all events/ }).textContent,
+    ).toContain("35+ more");
+  });
+});

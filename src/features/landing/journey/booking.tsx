@@ -8,6 +8,7 @@ import { Money } from "@/shared/components/ui/Money";
 import { assetUrl } from "@/shared/lib/assets";
 import { Reveal } from "./motion";
 import {
+  lowestPriceByKind,
   useEvents,
   useEventsQuery,
   type Destination,
@@ -416,7 +417,6 @@ function TitleBlock({
   name,
   price,
   action,
-  lead = false,
 }: {
   /** The sheet number the kind index points back to, e.g. E-01. */
   sheet?: string;
@@ -425,10 +425,11 @@ function TitleBlock({
   name: React.ReactNode;
   price: React.ReactNode;
   action?: React.ReactNode;
-  lead?: boolean;
 }) {
+  // The name row takes the spare height, so a name on one line and a name on
+  // two still leave every sheet's price and action level along the row.
   return (
-    <div className="grid grid-cols-2 border-t border-white/15">
+    <div className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr_auto] border-t border-white/15">
       <span
         className={`${CELL} ${DATA} truncate ${place ? "border-r" : "col-span-2"}`}
       >
@@ -439,14 +440,12 @@ function TitleBlock({
       </span>
       {place && <span className={`${CELL} ${DATA} truncate`}>{place}</span>}
       <h3
-        className={`col-span-2 border-t ${CELL} font-landing-display py-3 leading-[0.95] text-white ${
-          lead ? "text-3xl sm:text-4xl" : "text-2xl"
-        }`}
+        className={`col-span-2 flex items-center border-t ${CELL} font-landing-display py-3 text-2xl leading-[0.95] text-white`}
       >
         {name}
       </h3>
       <span
-        className={`border-t ${CELL} ${DATA} tabular-nums ${action ? "border-r" : "col-span-2"}`}
+        className={`flex items-center border-t ${CELL} ${DATA} tabular-nums ${action ? "border-r" : "col-span-2"}`}
       >
         {price}
       </span>
@@ -458,28 +457,22 @@ function TitleBlock({
 function EventSheet({
   event,
   sheet,
-  lead = false,
 }: {
   event: LandingEvent;
   sheet: string;
-  lead?: boolean;
 }) {
   const photo = event.images?.find((image) => image.url)?.url;
-  const place = [event.targetCity, event.targetCountry]
+  // The cell is narrow: it shows the city, and the full place on hover.
+  const city = event.targetCity?.trim() || event.targetCountry?.trim();
+  const fullPlace = [event.targetCity, event.targetCountry]
     .filter(Boolean)
     .join(", ");
   return (
     <Link
       href={`/event/${event.id}`}
-      className={`group flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-surface transition-colors hover:border-(--accent-text) ${
-        lead ? "sm:col-span-2 lg:row-span-2" : ""
-      }`}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-surface transition-colors hover:border-(--accent-text)"
     >
-      <div
-        className={`relative overflow-hidden bg-canvas ${
-          lead ? "aspect-4/3 lg:aspect-auto lg:min-h-80 lg:flex-1" : "aspect-4/3"
-        }`}
-      >
+      <div className="relative aspect-4/3 overflow-hidden bg-canvas">
         {photo && (
           <img
             src={photo}
@@ -491,10 +484,9 @@ function EventSheet({
         )}
       </div>
       <TitleBlock
-        lead={lead}
         sheet={sheet}
         kind={typeLabel(event.category)}
-        place={place || undefined}
+        place={city ? <span title={fullPlace}>{city}</span> : undefined}
         name={event.name}
         price={
           event.estimatedTotal ? (
@@ -517,29 +509,74 @@ function EventSheet({
 }
 
 /**
+ * The way to every event, drawn as the next sheet in the set: the next event's
+ * photo, darkened (in colour, with a solid border, so it doesn't read as an
+ * example), and "See all" where the others say "Book". The whole sheet opens
+ * the full list, and its count stands where the price would.
+ */
+function SeeAllSheet({
+  event,
+  sheet,
+  more,
+}: {
+  event: LandingEvent;
+  sheet: string;
+  /** Events not on the grid; `+` when the loaded sample is capped. */
+  more: string;
+}) {
+  const photo = event.images?.find((image) => image.url)?.url;
+  const city = event.targetCity?.trim() || event.targetCountry?.trim();
+  return (
+    <Link
+      href="/packages"
+      aria-label={`See all events, ${more} more`}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-surface transition-colors hover:border-(--accent-text)"
+    >
+      <div className="relative aspect-4/3 overflow-hidden bg-canvas">
+        {photo && (
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        )}
+        <div aria-hidden className="absolute inset-0 bg-[#000]/55" />
+      </div>
+      <TitleBlock
+        sheet={sheet}
+        kind={typeLabel(event.category)}
+        place={city}
+        name={<span className="text-white/60">{event.name}</span>}
+        price={`${more} more`}
+        action={
+          <span className="flex items-center justify-between gap-2 border-t border-white/15 bg-accent px-4 py-2.5 text-sm font-extrabold text-black">
+            See all
+            <Arrow />
+          </span>
+        }
+      />
+    </Link>
+  );
+}
+
+/**
  * An example in the same frame as `EventSheet`, but plainly not one: dashed
  * border, faded photo, "Example" in its title block, and no link, so it can't
  * be selected or booked.
  */
 function ExampleSheet({
   type,
-  lead = false,
 }: {
   type: (typeof EVENT_TYPES)[number];
-  lead?: boolean;
 }) {
   return (
     <article
       aria-label={`Example ${type.label} event, not bookable`}
-      className={`flex flex-col overflow-hidden rounded-2xl border border-dashed border-white/30 bg-surface ${
-        lead ? "sm:col-span-2 lg:row-span-2" : ""
-      }`}
+      className="flex flex-col overflow-hidden rounded-2xl border border-dashed border-white/30 bg-surface"
     >
-      <div
-        className={`relative overflow-hidden bg-canvas ${
-          lead ? "aspect-4/3 lg:aspect-auto lg:min-h-80 lg:flex-1" : "aspect-4/3"
-        }`}
-      >
+      <div className="relative aspect-4/3 overflow-hidden bg-canvas">
         <img
           src={kindPhoto(type.value)}
           alt=""
@@ -550,7 +587,6 @@ function ExampleSheet({
         />
       </div>
       <TitleBlock
-        lead={lead}
         kind={type.label}
         place={<span className="text-(--accent-text)">Example</span>}
         name={type.line}
@@ -669,7 +705,7 @@ export function destinationEventCards(
 const sheetNo = (i: number) => `E-${String(i + 1).padStart(2, "0")}`;
 
 /** A section's title: the heading, and a line beside it on wide screens. */
-function SheetHead({
+export function SheetHead({
   title,
   line,
 }: {
@@ -688,10 +724,21 @@ function SheetHead({
   );
 }
 
-/** Events open to book, straight under the hero: one lead sheet, then the rest. */
+/**
+ * Events open to book, as equal sheets: five events and the "See all" sheet
+ * fill two rows of three (three of two on tablets). No lead sheet: the first
+ * event the API returns hasn't earned more room than the others. With a sixth
+ * event, "See all" is drawn as its sheet; without one, it is a lime card.
+ */
+const GRID_SAMPLE = 40;
+
 export function EventGrid() {
-  const { data, isPending, isError } = useEventsQuery(40);
-  const shown = useMemo(() => oneOfEachKind(data ?? [], 5), [data]);
+  const { data, isPending, isError } = useEventsQuery(GRID_SAMPLE);
+  const picked = useMemo(() => oneOfEachKind(data ?? [], 6), [data]);
+  const shown = picked.slice(0, 5);
+  const next = picked[5];
+  const total = data?.length ?? 0;
+  const more = `${total - shown.length}${total >= GRID_SAMPLE ? "+" : ""}`;
 
   // Nothing to book (not a failure): examples keep the section from looking
   // empty, and real events replace them as soon as there are any.
@@ -753,31 +800,34 @@ export function EventGrid() {
           }`}
         >
           {examples
-            ? EVENT_TYPES.map((t, i) => (
-                <ExampleSheet key={t.value} type={t} lead={i === 0} />
+            ? EVENT_TYPES.map((t) => (
+                <ExampleSheet key={t.value} type={t} />
               ))
             : shown.map((e, i) => (
                 <EventSheet
                   key={e.id}
                   event={e}
                   sheet={sheetNo(i)}
-                  lead={i === 0}
                 />
               ))}
-          {/* No events means no packages either, so the way on is the Foxers. */}
-          <Link
-            href={examples ? "/search" : "/packages"}
-            className="group flex min-h-48 flex-col justify-end rounded-2xl bg-accent p-6 text-black transition-colors hover:bg-accent-hover"
-          >
-            <span className="flex items-end justify-between gap-3 font-landing-display text-4xl leading-[0.95]">
-              <span>
-                {examples ? "Plan it with" : "See all"}
-                <br />
-                {examples ? "a Foxer" : "events"}
+          {next && !examples ? (
+            <SeeAllSheet event={next} sheet={sheetNo(5)} more={more} />
+          ) : (
+            /* No events means no packages either, so the way on is the Foxers. */
+            <Link
+              href={examples ? "/search" : "/packages"}
+              className="group flex min-h-48 flex-col justify-end rounded-2xl bg-accent p-6 text-black transition-colors hover:bg-accent-hover"
+            >
+              <span className="flex items-end justify-between gap-3 font-landing-display text-4xl leading-[0.95]">
+                <span>
+                  {examples ? "Plan it with" : "See all"}
+                  <br />
+                  {examples ? "a Foxer" : "events"}
+                </span>
+                <Arrow className="text-4xl" />
               </span>
-              <Arrow className="text-4xl" />
-            </span>
-          </Link>
+            </Link>
+          )}
         </div>
       </div>
     </section>
@@ -804,14 +854,17 @@ const indexNo = (i: number) => String(i + 1).padStart(2, "0");
  */
 export function EventTypes() {
   const events = useEvents(40);
-  // The same pick as the events grid above, so a kind can point at its sheet.
+  // The same pick as the events grid below, so a kind can point at its sheet.
   const sheets = useMemo(() => oneOfEachKind(events, 5), [events]);
+  // The wider sample the hero already loads, for each kind's lowest price.
+  const priced = useEvents(300);
+  const fromPrice = useMemo(() => lowestPriceByKind(priced), [priced]);
   // Stays on the last row shown rather than resetting, so the photo never
   // flickers as the pointer crosses the gaps between rows.
   const [active, setActive] = useState(0);
 
   return (
-    <section className="px-5 pb-24 sm:px-10 sm:pb-32">
+    <section className="px-5 pb-24 pt-16 sm:px-10 sm:pb-32 sm:pt-24">
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <SheetHead
@@ -867,6 +920,11 @@ export function EventTypes() {
                       </span>
                       <span className="col-start-1 row-start-3 mt-2 max-w-xs text-sm text-balance text-[#fff]/85 lg:col-start-2 lg:row-start-2 lg:max-w-md lg:text-white/70">
                         {t.line}
+                        {fromPrice[t.value] !== undefined && (
+                          <span className="mt-1 block font-landing-mono text-xs font-bold uppercase tracking-[0.12em] text-[#fff]/85 tabular-nums lg:text-white/75">
+                            From <Money amount={fromPrice[t.value]} />
+                          </span>
+                        )}
                         {at >= 0 && (
                           <span className="mt-1 block font-landing-mono text-xs font-bold uppercase tracking-[0.12em] text-[#fff]/75 lg:text-white/60">
                             Open now, see sheet{" "}

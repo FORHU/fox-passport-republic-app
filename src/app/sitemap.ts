@@ -85,7 +85,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    // Public docs page per supplier role, linked from the landing page.
+    {
+      url: `${baseUrl}/how-it-works`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    // For businesses, then a public docs page per supplier role.
+    {
+      url: `${baseUrl}/earn`,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
     ...ROLES.map((role) => ({
       url: `${baseUrl}/earn/${role.slug}`,
       changeFrequency: "monthly" as const,
