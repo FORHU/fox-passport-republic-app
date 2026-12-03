@@ -83,12 +83,18 @@ export interface GuestListState {
   isMine: boolean;
   /** Only the citizen who booked changes the list, and only while it's open. */
   canEdit: boolean;
+  /** The booking is live and the event hasn't started. */
+  open: boolean;
+  /** The citizen who booked may close the list, or reopen it (api#551). */
+  canLock: boolean;
   /** How many more guests fit. */
   room: number;
 }
 
 interface BookingWithGuests {
   userId?: string | null;
+  status?: string | null;
+  startAt?: string | Date | null;
   guestCount?: number | null;
   attendees?: BookingGuest[] | null;
   attendeeCount?: number | null;
@@ -99,6 +105,7 @@ interface BookingWithGuests {
 export function guestListState(
   booking: BookingWithGuests,
   userId: string | null | undefined,
+  now: Date = new Date(),
 ): GuestListState {
   const guests = Array.isArray(booking.attendees) ? booking.attendees : [];
   const capacity = Math.max(
@@ -108,6 +115,11 @@ export function guestListState(
   const count = booking.attendeeCount ?? guests.length;
   const locked = booking.isGuestListLocked === true;
   const isMine = !!userId && booking.userId === userId;
+  // As the API decides it: a pending or confirmed booking whose event is to come.
+  const start = booking.startAt ? new Date(booking.startAt).getTime() : NaN;
+  const open =
+    (booking.status === "pending" || booking.status === "confirmed") &&
+    start > now.getTime();
   return {
     guests,
     capacity,
@@ -115,6 +127,8 @@ export function guestListState(
     locked,
     isMine,
     canEdit: isMine && !locked,
+    open,
+    canLock: isMine && open,
     room: Math.max(0, capacity - count),
   };
 }

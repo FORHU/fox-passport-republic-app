@@ -121,6 +121,22 @@ export async function removeGuest(attendeeId: string): Promise<void> {
   await api.delete(`/bookings/attendees/${attendeeId}`);
 }
 
+/**
+ * Closes a booking's guest list, so the event's host sees who is on it, or
+ * opens it again (api#551). The API allows it only to the citizen who booked,
+ * while the booking is live and the event hasn't started.
+ */
+export async function setGuestListLocked(
+  bookingId: string,
+  locked: boolean,
+): Promise<void> {
+  await api.post(
+    locked
+      ? `/bookings/${bookingId}/finalize`
+      : `/bookings/${bookingId}/reopen-guests`,
+  );
+}
+
 // The API rejects an empty email string, so an email nobody typed is left out.
 function toGuestBody({ firstName, lastName, email }: GuestInput) {
   const mail = email?.trim();

@@ -6,6 +6,8 @@ import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { useConfirm } from "@/shared/components/ui/ConfirmDialog";
 import { GuestList } from "./GuestList";
 import { UnsavedGuestsNotice } from "./UnsavedGuestsNotice";
+import { GuestListLockButton } from "./GuestListLockButton";
+import { HostGuestList } from "./HostGuestList";
 import { guestListState } from "@/features/booking/lib/guests";
 import {
   useAddGuest,
@@ -19,9 +21,10 @@ type BookingWithGuests = Parameters<typeof guestListState>[0] & {
 
 /**
  * The booked event's guest list (mobile#559). The citizen who booked adds and
- * removes guests while the list is open; everyone else sees how many are on
- * it. The API holds the same rules (api#542), so this only hides what it would
- * refuse.
+ * removes guests while the list is open, and closes or reopens it
+ * (mobile#563). Anyone else sees what the API gives them: the event's host
+ * the names once it is closed, others how many. The API holds the same rules
+ * (api#542, api#551), so this only hides what it would refuse.
  */
 export function BookingGuestsCard({
   booking,
@@ -95,12 +98,24 @@ export function BookingGuestsCard({
             !!(g as BookingGuest).id && removing.has((g as BookingGuest).id!)
           }
           notice={<UnsavedGuestsNotice bookingId={booking.id} />}
+          lockedNote={
+            list.canLock
+              ? "This guest list is closed. The host can see the names."
+              : "This guest list is closed and can't be changed."
+          }
+          footer={
+            list.canLock && (list.locked || list.guests.length > 0) ? (
+              <GuestListLockButton bookingId={booking.id} locked={list.locked} />
+            ) : null
+          }
         />
       ) : (
-        <p className="text-sm text-text-muted">
-          {list.count} of {list.capacity}{" "}
-          {list.capacity === 1 ? "guest" : "guests"} on the list.
-        </p>
+        <HostGuestList
+          guests={list.guests}
+          count={list.count}
+          capacity={list.capacity}
+          locked={list.locked}
+        />
       )}
       {dialog}
     </div>
