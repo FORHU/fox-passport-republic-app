@@ -1,0 +1,110 @@
+"use client";
+
+import * as React from "react";
+import { toast } from "sonner";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { useConfirm } from "@/shared/components/ui/ConfirmDialog";
+import { GuestList } from "./GuestList";
+import { UnsavedGuestsNotice } from "./UnsavedGuestsNotice";
+import { guestListState } from "@/features/booking/lib/guests";
+import {
+  useAddGuest,
+  useRemoveGuest,
+} from "@/features/booking/hooks/useBookingGuests";
+import type { BookingGuest } from "@/features/booking/types/booking.types";
+
+type BookingWithGuests = Parameters<typeof guestListState>[0] & {
+  id: string;
+};
+
+/**
+ * The booked event's guest list (mobile#559). The citizen who booked adds and
+ * removes guests while the list is open; everyone else sees how many are on
+ * it. The API holds the same rules (api#542), so this only hides what it would
+ * refuse.
+ */
+export function BookingGuestsCard({
+  booking,
+  userId,
+}: {
+  booking: BookingWithGuests;
+  userId: string | null | undefined;
+}) {
+  const list = guestListState(booking, userId);
+  const add = useAddGuest(booking.id);
+  const remove = useRemoveGuest(booking.id);
+  const { confirm, dialog } = useConfirm();
+  // Guests being removed, so a second click doesn't ask twice.
+  const [removing, setRemoving] = React.useState<Set<string>>(new Set());
+
+  const removeGuest = async (index: number) => {
+    const guest = list.guests[index];
+    const id = guest?.id;
+    if (!id || removing.has(id)) return;
+    const name = `${guest.firstName} ${guest.lastName}`.trim();
+    const ok = await confirm({
+      title: `Remove ${name}?`,
+      description: "They will no longer be on this booking's guest list.",
+      confirmLabel: "Remove",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setRemoving((s) => new Set(s).add(id));
+    try {
+      await remove.mutateAsync(id);
+    } catch (e) {
+      toast.error(
+        getApiErrorMessage(e, "Couldn't remove this guest. Try again."),
+      );
+    } finally {
+      setRemoving((s) => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  return (
+    <div className="glass-panel rounded-3xl p-4 sm:p-8 mt-6">
+      <div className="flex items-center gap-2 mb-4">
+        <span aria-hidden className="material-symbols-outlined text-accent">
+          group
+        </span>
+        <h2 className="text-xl font-display font-bold text-white">
+          {list.isMine ? "Your guests" : "Guests"}
+        </h2>
+      </div>
+      {list.isMine ? (
+        <GuestList
+          guests={list.guests}
+          capacity={list.capacity}
+          count={list.count}
+          canEdit={list.canEdit}
+          locked={list.locked}
+          onAdd={async (guest) => {
+            try {
+              await add.mutateAsync(guest);
+              return null;
+            } catch (e) {
+              return getApiErrorMessage(e, "");
+            }
+          }}
+          onRemove={(i) => void removeGuest(i)}
+          isRemoving={(g) =>
+            !!(g as BookingGuest).id && removing.has((g as BookingGuest).id!)
+          }
+          notice={<UnsavedGuestsNotice bookingId={booking.id} />}
+        />
+      ) : (
+        <p className="text-sm text-text-muted">
+          {list.count} of {list.capacity}{" "}
+          {list.capacity === 1 ? "guest" : "guests"} on the list.
+        </p>
+      )}
+      {dialog}
+    </div>
+  );
+}
+
+export default BookingGuestsCard;

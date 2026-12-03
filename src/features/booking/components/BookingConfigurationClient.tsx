@@ -19,6 +19,10 @@ import WaitlistButton from "@/features/booking/components/WaitlistButton";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
+import { InlineAlert } from "@/shared/components/ui/InlineAlert";
+import { GuestList } from "@/features/booking/components/guests/GuestList";
+import { useUnsavedGuestsStore } from "@/features/booking/store/useUnsavedGuestsStore";
+import type { GuestInput } from "@/features/booking/types/booking.types";
 
 const NO_DATES: string[] = [];
 
@@ -139,6 +143,10 @@ export default function BookingConfigurationClient({
       .slice(0, 4) ?? [];
 
   const [guests, setGuests] = useState(2);
+  // Who is coming, picked while booking (optional). Saved once the booking
+  // exists, since booking from a template takes no guests (mobile#559).
+  const [guestList, setGuestList] = useState<GuestInput[]>([]);
+  const guestListTooLong = guestList.length > guests;
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const { data: availability, isLoading: availabilityLoading } =
@@ -432,6 +440,40 @@ export default function BookingConfigurationClient({
                         </button>
                       </div>
                     </div>
+                    {/* Only a package booking is made on this page, so
+                        only then is there a booking to save the list to. */}
+                    {templateId && (
+                      <div className="mt-4 sm:mt-6">
+                        <p className="text-sm sm:text-base font-bold text-white">
+                          Guest list (optional)
+                        </p>
+                        <p className="text-xs sm:text-sm text-text-muted mb-3">
+                          Add who is coming now, or later from your booking.
+                        </p>
+                        <GuestList
+                          guests={guestList}
+                          capacity={guests}
+                          canEdit
+                          onAdd={async (guest) => {
+                            setGuestList((list) => [...list, guest]);
+                            return null;
+                          }}
+                          onRemove={(index) =>
+                            setGuestList((list) =>
+                              list.filter((_, i) => i !== index),
+                            )
+                          }
+                          notice={
+                            guestListTooLong ? (
+                              <InlineAlert tone="warning">
+                                The list has more people than the {guests}{" "}
+                                booked. Remove someone or add more guests.
+                              </InlineAlert>
+                            ) : null
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Included Services */}
@@ -735,7 +777,8 @@ export default function BookingConfigurationClient({
                           disabled={
                             isCreatingBooking ||
                             isLoadingTemplate ||
-                            !(totalAmount > 0)
+                            !(totalAmount > 0) ||
+                            guestListTooLong
                           }
                           onClick={async () => {
                             setConfig({
@@ -796,6 +839,12 @@ export default function BookingConfigurationClient({
                                     .map((ts) => ts.id),
                                 });
                                 setDraftIds(result.eventId, result.booking.id);
+                                // Not awaited: the booking stands whether or
+                                // not this works, and a failure is kept with
+                                // a Retry on the booking page.
+                                void useUnsavedGuestsStore
+                                  .getState()
+                                  .save(result.booking.id, guestList);
                                 router.push("/checkout");
                               } catch (err: any) {
                                 toast.error(

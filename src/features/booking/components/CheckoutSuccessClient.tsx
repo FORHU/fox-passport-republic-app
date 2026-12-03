@@ -7,6 +7,7 @@ import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
 
 export default function CheckoutSuccessClient() {
   const searchParams = useSearchParams();
@@ -157,6 +158,12 @@ export default function CheckoutSuccessClient() {
                 </div>
               </div>
             </div>
+
+            {draftBookingId && (
+              <div className="mt-6">
+                <UnsavedGuestsNotice bookingId={draftBookingId} />
+              </div>
+            )}
 
             <div className="border-t border-dashed border-white/20 pt-6 mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
               <div>

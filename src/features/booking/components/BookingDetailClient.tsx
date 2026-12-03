@@ -16,6 +16,7 @@ import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
+import { BookingGuestsCard } from "./guests/BookingGuestsCard";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
@@ -437,6 +438,10 @@ export default function BookingDetailClient({
               </div>
             </div>
           </div>
+
+          {(booking.guestCount ?? 0) > 0 && (
+            <BookingGuestsCard booking={booking} userId={user?.id} />
+          )}
 
           <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
             <div className="flex items-center justify-between mb-6">

@@ -70,3 +70,26 @@ export interface BookingEditRequest {
   canDecline: boolean;
   canWithdraw: boolean;
 }
+
+/** What a guest answered to their invitation. */
+export type GuestAnswer = "pending" | "accepted" | "declined";
+
+/**
+ * Someone on a booking's guest list, as `GET /bookings/:id` returns it in
+ * `attendees`. `id` is absent until the server has the guest.
+ */
+export interface BookingGuest {
+  id?: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  inviteStatus?: GuestAnswer;
+  checkedIn?: boolean;
+}
+
+/** A guest as the citizen types them in; email is optional (api#542). */
+export interface GuestInput {
+  firstName: string;
+  lastName: string;
+  email?: string;
+}
