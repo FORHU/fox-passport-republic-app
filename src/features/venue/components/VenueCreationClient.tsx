@@ -12,6 +12,7 @@ import {
   RevenueProjector,
   VenuePoliciesSection,
   VenuePreviewModal,
+  VenueClosedDaysPicker,
 } from "@/features/venue/components/venue-builder";
 
 export default function VenueCreationClient() {
@@ -40,6 +41,7 @@ export default function VenueCreationClient() {
     lng,
     boundary,
     coverageArea,
+    closedDays,
     gallery,
     cancellationPolicyId,
     cancellationType,
@@ -74,6 +76,7 @@ export default function VenueCreationClient() {
     setLng,
     setBoundary,
     setCoverageArea,
+    toggleClosedDay,
     setCancellationPolicyId,
     setCancellationType,
     setFlexibleRefundPercent,
@@ -295,6 +298,10 @@ export default function VenueCreationClient() {
                 }
                 onUpdatePolicy={updatePolicyItem}
                 onRemovePolicy={removePolicyItem}
+              />
+              <VenueClosedDaysPicker
+                closedDays={closedDays}
+                onToggle={toggleClosedDay}
               />
             </div>
           </main>

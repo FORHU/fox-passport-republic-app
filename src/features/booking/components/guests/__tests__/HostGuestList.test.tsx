@@ -54,6 +54,41 @@ describe("HostGuestList", () => {
   });
 });
 
+describe("HostGuestList at the door", () => {
+  it("shows each guest's answer and, apart from it, check-in", () => {
+    render(
+      <HostGuestList guests={[ana, ben]} count={2} capacity={3} locked door />,
+    );
+    expect(screen.getByText("Coming")).toBeInTheDocument();
+    expect(screen.getByText("No answer")).toBeInTheDocument();
+    expect(screen.getByText("Not checked in")).toBeInTheDocument();
+    expect(screen.getByText("Checked in")).toBeInTheDocument();
+    // Checked in with their own code, never by tapping a name.
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("says there is nothing to show yet on an open list", () => {
+    render(
+      <HostGuestList guests={[]} count={2} capacity={3} locked={false} door />,
+    );
+    expect(screen.getByText(/nothing to show yet/i)).toBeInTheDocument();
+  });
+
+  it("never shows an email or phone number", () => {
+    render(
+      <HostGuestList
+        guests={[{ ...ana, email: "ana@x.io", phone: "+639171234567" } as never]}
+        count={1}
+        capacity={3}
+        locked
+        door
+      />,
+    );
+    expect(screen.queryByText(/ana@x\.io/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/639171234567/)).not.toBeInTheDocument();
+  });
+});
+
 describe("HostGuestList shows what the API returned", () => {
   it("rows it sent for an open list, under the still-open note", () => {
     render(<HostGuestList guests={[ana]} count={1} capacity={3} locked={false} />);

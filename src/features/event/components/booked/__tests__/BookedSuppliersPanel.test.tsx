@@ -111,6 +111,28 @@ describe("BookedSuppliersPanel", () => {
     expect(screen.getByRole("button", { name: "Open event chat" })).toBeInTheDocument();
   });
 
+  it("shows the Supplier's own reason and note on the declined line (api#476)", () => {
+    const d = detail();
+    d.suppliers[1] = {
+      ...d.suppliers[1],
+      cause: null,
+      declineReason: "closed",
+      declineNote: "Our truck is in for repairs that week.",
+    };
+    renderPanel(d);
+
+    const sound = screen.getByTestId("booked-row-tx-sound");
+    // Gear is "not available", a venue "closed".
+    expect(
+      within(sound).getByText(
+        "Not available that day: “Our truck is in for repairs that week.”",
+      ),
+    ).toBeInTheDocument();
+    // A line still booked shows no reason.
+    const hall = screen.getByTestId("booked-row-tx-hall");
+    expect(within(hall).queryByText(/that day/)).toBeNull();
+  });
+
   it("proposes a replacement and shows the new total", async () => {
     h.replacements.mockResolvedValue([
       {

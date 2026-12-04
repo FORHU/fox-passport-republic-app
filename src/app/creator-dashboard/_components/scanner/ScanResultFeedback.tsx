@@ -37,7 +37,7 @@ export function ScanResultFeedback({
           <span className="material-symbols-outlined text-[16px]">
             how_to_reg
           </span>
-          Check In Next Guest
+          Scan Next Booking
         </button>
       </div>
     );

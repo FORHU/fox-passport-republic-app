@@ -79,9 +79,7 @@ export function VenuesSection({
             return (
             <div
               key={vn.id}
-              className={`bg-surface/60 backdrop-blur border border-white/5 p-5 rounded-3xl hover:bg-white/5 transition-all group border-l-4 ${
-                isLive ? "border-l-green-500" : "border-l-yellow-500"
-              } ${primaryAction ? "cursor-pointer" : ""}`}
+              className={`bg-surface/60 backdrop-blur border border-white/5 p-5 rounded-3xl hover:bg-white/5 transition-all group ${primaryAction ? "cursor-pointer" : ""}`}
               onClick={() => primaryAction?.(vn.id)}
               role={primaryAction ? "button" : undefined}
               tabIndex={primaryAction ? 0 : undefined}
@@ -96,7 +94,7 @@ export function VenuesSection({
                     fill
                     src={vn.img || assetUrl("herobackground.jpg")}
                     alt=""
-                    className={`object-cover group-hover:scale-110 transition-transform duration-700 ${(vn.status || "").toLowerCase() !== "published" ? "grayscale group-hover:grayscale-0" : ""}`}
+                    className="object-cover group-hover:scale-110 transition-transform duration-700"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src =
                         assetUrl("herobackground.jpg");

@@ -11,6 +11,26 @@ export type SupplierKind = "asset" | "service" | "venue";
 /** Why a booked Supplier needs replacing. */
 export type ConflictReason = "declined" | "date_blocked" | "unavailable";
 
+/**
+ * The Supplier's own reason when it turns a request down or leaves a booked
+ * event (api#476). The API's `SupplierDeclineReason` enum.
+ */
+export type SupplierDeclineReason =
+  | "already_booked"
+  | "closed"
+  | "not_suitable"
+  | "other";
+
+export const SUPPLIER_DECLINE_REASONS: readonly SupplierDeclineReason[] = [
+  "already_booked",
+  "closed",
+  "not_suitable",
+  "other",
+];
+
+/** The API's limit on a Supplier's decline note. */
+export const SUPPLIER_DECLINE_NOTE_MAX = 300;
+
 export interface ConflictIssue {
   kind: SupplierKind;
   transactionId: string;
@@ -19,6 +39,9 @@ export interface ConflictIssue {
   reason: ConflictReason;
   /** "busy" when a declining Supplier has another booking then. */
   cause: "busy" | null;
+  /** The Supplier's own reason and words, only while it said no. */
+  declineReason?: SupplierDeclineReason | null;
+  declineNote?: string | null;
   pendingProposalId: string | null;
   /** After this, the citizen may cancel for a full refund. */
   replaceBy: string | null;
@@ -39,6 +62,9 @@ export interface BookedSupplierRow {
   status: string;
   reason: ConflictReason | null;
   cause: "busy" | null;
+  /** The Supplier's own reason and words, only while it said no. */
+  declineReason?: SupplierDeclineReason | null;
+  declineNote?: string | null;
   pendingProposalId: string | null;
   replaceBy: string | null;
 }

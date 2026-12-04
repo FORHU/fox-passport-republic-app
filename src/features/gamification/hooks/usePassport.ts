@@ -12,6 +12,7 @@ import {
   getIncomingMatchRequests,
   getClientMatchRequests,
   respondToMatch,
+  getMatchPreview,
 } from "../api/passport";
 import { acceptMatch, declineMatch } from "@/shared/api/matches";
 import type { MatchDeclineReason } from "@/features/gamification/lib/matchDeclineReasons";
@@ -67,6 +68,18 @@ export function useClientMatchRequests(offset = 0, enabled = true) {
     queryKey: ["matches", "client-inbox", offset],
     queryFn: () => getClientMatchRequests(10, offset),
     enabled,
+  });
+}
+
+/**
+ * The whole package behind a request, for its Supplier (api#600). Under
+ * "matches", so answering the request refreshes it too.
+ */
+export function useMatchPreview(request: { id: string; type: string } | null) {
+  return useQuery({
+    queryKey: ["matches", "preview", request?.type, request?.id],
+    queryFn: () => getMatchPreview(request!.id, request!.type),
+    enabled: request !== null,
   });
 }
 
