@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   hasPermission,
   canAccessAdmin,
@@ -76,17 +76,16 @@ describe("the app owns no grant decision", () => {
 });
 
 describe("the vocabulary matches the API's", () => {
-  // The API is a sibling checkout in this workspace. Skipped rather than
-  // failed when it is absent, so CI on this repo alone stays green — the check
-  // is here to catch drift on a developer's machine, where both are present.
-  const apiPermissions = join(
-    process.cwd(),
-    "..",
-    "fox-passport-republic-api",
-    "src",
-    "types",
-    "permissions.ts",
-  );
+  // Locally the API is a sibling checkout, and the check is skipped when it
+  // is absent. CI checks the API out itself, points API_REPO_DIR at it and
+  // sets REQUIRE_API_PARITY=1, so a broken checkout fails instead of skipping.
+  // Before that, CI never ran this and drift (payments:manage, then
+  // rewards:manage) only showed up on developers' machines.
+  const apiRoot = process.env.API_REPO_DIR
+    ? resolve(process.env.API_REPO_DIR)
+    : join(process.cwd(), "..", "fox-passport-republic-api");
+  const apiPermissions = join(apiRoot, "src", "types", "permissions.ts");
+  const required = process.env.REQUIRE_API_PARITY === "1";
 
   it("is declared once, in shared/constants", () => {
     // Anywhere else re-declaring it would be a second vocabulary to keep in
@@ -95,15 +94,22 @@ describe("the vocabulary matches the API's", () => {
     expect(lib).not.toMatch(/export const PERMISSIONS = \[/);
   });
 
-  it.runIf(existsSync(apiPermissions))("same names, same order", () => {
-    const source = readFileSync(apiPermissions, "utf-8");
-    const block = source.match(
-      /export const PERMISSIONS = \[([\s\S]*?)\] as const;/,
-    );
-    expect(block, "could not find PERMISSIONS in the API").not.toBeNull();
-    const names = [...block![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-    expect(names).toEqual([...PERMISSIONS]);
-  });
+  it.runIf(required || existsSync(apiPermissions))(
+    "same names, same order",
+    () => {
+      expect(
+        existsSync(apiPermissions),
+        `API permissions not found at ${apiPermissions}`,
+      ).toBe(true);
+      const source = readFileSync(apiPermissions, "utf-8");
+      const block = source.match(
+        /export const PERMISSIONS = \[([\s\S]*?)\] as const;/,
+      );
+      expect(block, "could not find PERMISSIONS in the API").not.toBeNull();
+      const names = [...block![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+      expect(names).toEqual([...PERMISSIONS]);
+    },
+  );
 });
 
 describe("the gates are expressed as capabilities", () => {
