@@ -16,6 +16,7 @@ import {
   updateVenue,
 } from "@/features/venue/api/venues";
 import { LONG_DESCRIPTION_MAX, firstLimitError } from "@/shared/lib/limits";
+import { todayStr } from "@/features/venue/helpers/calendar";
 
 type VenueCatalog = { tech: string[]; amenities: string[]; staff: string[] };
 const CATALOG_TABS = new Set(["tech", "amenities", "staff"]);
@@ -38,6 +39,15 @@ function resolveVenueCategory(venueType: string) {
     "other",
   ];
   return valid.includes(mapped) ? mapped : undefined;
+}
+
+// The closed days chosen while creating the venue, sent as `blockedDates`
+// (mobile#506), minus days already past. Always sent, even empty: a later
+// save only ever updates this builder's own draft, which nobody can book, so
+// the list here is the whole truth and opening every day must clear them.
+function blockedDatesFor(closedDays: string[]): string[] {
+  const today = todayStr();
+  return closedDays.filter((d) => d >= today);
 }
 
 export function useVenueBuilder() {
@@ -273,6 +283,7 @@ export function useVenueBuilder() {
         cancellationType: store.cancellationType || undefined,
         flexibleRefundPercent: store.flexibleRefundPercent,
         flexibleRefundHours: store.flexibleRefundHours,
+        blockedDates: blockedDatesFor(store.closedDays),
         status: "draft",
       };
 
@@ -385,6 +396,7 @@ export function useVenueBuilder() {
         cancellationType: store.cancellationType || undefined,
         flexibleRefundPercent: store.flexibleRefundPercent,
         flexibleRefundHours: store.flexibleRefundHours,
+        blockedDates: blockedDatesFor(store.closedDays),
         imgIds,
         status: "pending",
       };

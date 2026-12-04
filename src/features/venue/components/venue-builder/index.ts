@@ -6,3 +6,4 @@ export { FeatureDropZone } from "./FeatureDropZone";
 export { RevenueProjector } from "./RevenueProjector";
 export { VenuePoliciesSection } from "./VenuePoliciesSection";
 export { VenuePreviewModal } from "./VenuePreviewModal";
+export { VenueClosedDaysPicker } from "./VenueClosedDaysPicker";
