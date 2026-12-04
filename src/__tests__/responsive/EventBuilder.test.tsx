@@ -38,7 +38,7 @@ const blueprintProps = {
       },
       {
         id: "venue" as const,
-        label: "Approved venue attached",
+        label: "Venue attached",
         met: true,
         required: true,
       },
