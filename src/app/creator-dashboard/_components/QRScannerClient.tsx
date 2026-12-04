@@ -8,6 +8,7 @@ import { ManualCodeEntry } from "./scanner/ManualCodeEntry";
 import { PhotoSnapUploader } from "./scanner/PhotoSnapUploader";
 import { LiveCameraScanner } from "./scanner/LiveCameraScanner";
 import { ScanResultFeedback } from "./scanner/ScanResultFeedback";
+import { DoorGuestCheckIn } from "@/features/booking/components/guests/DoorGuestCheckIn";
 
 export default function QRScannerClient() {
   const {
@@ -82,6 +83,15 @@ export default function QRScannerClient() {
         lastResult={lastResult}
         onReset={reset}
       />
+
+      {/* The booking's guests, each checked in with their own code */}
+      {(scanState === "success" || scanState === "already_checked_in") &&
+        lastResult?.bookingId && (
+          <DoorGuestCheckIn
+            key={lastResult.bookingId}
+            bookingId={lastResult.bookingId}
+          />
+        )}
     </div>
   );
 }
