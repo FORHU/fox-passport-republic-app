@@ -70,6 +70,50 @@ describe("useVenueBuilder — handleSaveDraft", () => {
     );
   });
 
+  it("sends the coverage area when one is picked (mobile#498)", async () => {
+    useVenueBuilderStore.setState({
+      venueName: "The Garden",
+      venueType: "outdoor",
+      capacity: "80",
+      coverageArea: "city",
+    });
+    vi.mocked(api.post).mockResolvedValue({
+      data: { venue: { id: "venue-001" } },
+    });
+
+    const { result } = renderHook(() => useVenueBuilder(), { wrapper });
+    await act(async () => {
+      await result.current.handleSaveDraft();
+    });
+
+    expect(vi.mocked(api.post)).toHaveBeenCalledWith(
+      "/venues/create",
+      expect.objectContaining({ coverageArea: "city" }),
+    );
+  });
+
+  it("leaves the coverage area out when none is picked", async () => {
+    useVenueBuilderStore.setState({
+      venueName: "The Garden",
+      venueType: "outdoor",
+      capacity: "80",
+    });
+    vi.mocked(api.post).mockResolvedValue({
+      data: { venue: { id: "venue-001" } },
+    });
+
+    const { result } = renderHook(() => useVenueBuilder(), { wrapper });
+    await act(async () => {
+      await result.current.handleSaveDraft();
+    });
+
+    const body = vi.mocked(api.post).mock.calls[0][1] as Record<
+      string,
+      unknown
+    >;
+    expect(body.coverageArea).toBeUndefined();
+  });
+
   it("does not post when venue name is missing", async () => {
     useVenueBuilderStore.setState({ venueName: "" });
 

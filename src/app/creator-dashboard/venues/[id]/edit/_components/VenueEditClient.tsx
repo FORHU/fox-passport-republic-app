@@ -40,6 +40,7 @@ function VenueEditContent({ id }: Props) {
     lat,
     lng,
     boundary,
+    coverageArea,
     gallery,
     cancellationPolicyId,
     cancellationType,
@@ -73,6 +74,7 @@ function VenueEditContent({ id }: Props) {
     setLat,
     setLng,
     setBoundary,
+    setCoverageArea,
     setCancellationPolicyId,
     setCancellationType,
     setFlexibleRefundPercent,
@@ -201,6 +203,8 @@ function VenueEditContent({ id }: Props) {
                   lat={lat}
                   lng={lng}
                   boundary={boundary}
+                  coverageArea={coverageArea}
+                  onCoverageAreaChange={setCoverageArea}
                   excludeVenueId={id}
                   gallery={gallery}
                   showGuide={showGuide}
