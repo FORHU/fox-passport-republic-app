@@ -16,10 +16,11 @@ export interface ResourceItem {
   country?: string;
   lat?: number | null;
   lng?: number | null;
-  // Venue-only: whether the current user may attach this venue to a
-  // template — "approved" (owns it or has an approved affiliation),
-  // "pending" (application/invite awaiting a decision), or "none" (must
-  // apply first). Undefined for non-venue items, where it's meaningless.
+  // Venue-only: the host's tie to this venue. "approved" (owns it or has an
+  // approved affiliation) joins a package at once; "pending" (application
+  // or invite awaiting a decision) and "none" can still be added, and
+  // saving sends the Mayor a request (api#459). Undefined for non-venue
+  // items, where it's meaningless.
   affiliationStatus?: "approved" | "pending" | "none";
   mayorId?: string;
 }
