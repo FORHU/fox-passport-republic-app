@@ -18,6 +18,8 @@ import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
 import BookingBalanceCard from "./BookingBalanceCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
+import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
+import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
@@ -442,6 +444,13 @@ export default function BookingDetailClient({
 
           {(booking.guestCount ?? 0) > 0 && (
             <BookingGuestsCard booking={booking} userId={user?.id} />
+          )}
+
+          {isOwner && publicEventsOn() && (
+            <BookingVisibilityCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
           )}
 
           <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
