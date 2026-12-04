@@ -16,6 +16,7 @@ import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
+import BookingBalanceCard from "./BookingBalanceCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
@@ -543,6 +544,14 @@ export default function BookingDetailClient({
               </span>
             </div>
           </div>
+
+          {/* Paid in part: what is left, and a way to pay it (api#559). */}
+          {isOwner && booking.status === "pending" && (
+            <BookingBalanceCard
+              booking={booking}
+              isDirectVenueBooking={isDirectVenueBooking}
+            />
+          )}
 
           {booking.ticketCode &&
             !isCancelled &&

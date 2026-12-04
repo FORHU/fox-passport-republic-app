@@ -17,6 +17,8 @@ import { formatCurrency } from "@/shared/lib/currency";
 
 interface StripePaymentFormProps {
   totalAmount: number;
+  /** The currency `totalAmount` is charged in; PHP when not given. */
+  currency?: string;
   onSuccess?: (paymentIntentId: string) => void;
   onLoadError?: (message: string) => void;
   returnUrl?: string;
@@ -27,7 +29,7 @@ const StripePaymentForm = forwardRef<
   { submit: () => Promise<void> },
   StripePaymentFormProps
 >(function StripePaymentForm(
-  { totalAmount, onSuccess, onLoadError, returnUrl, hideButton },
+  { totalAmount, currency, onSuccess, onLoadError, returnUrl, hideButton },
   ref,
 ) {
   const stripe = useStripe();
@@ -130,7 +132,7 @@ const StripePaymentForm = forwardRef<
               </>
             ) : (
               <>
-                Confirm & Pay {formatCurrency(totalAmount)}
+                Confirm & Pay {formatCurrency(totalAmount, currency)}
                 <span className="material-symbols-outlined">arrow_forward</span>
               </>
             )}
@@ -148,6 +150,7 @@ const StripePaymentForm = forwardRef<
       {showConfirmation && (
         <PaymentConfirmationModal
           amount={totalAmount}
+          currency={currency}
           isSubmitting={isProcessing}
           onCancel={() => setShowConfirmation(false)}
           onConfirm={() => {
