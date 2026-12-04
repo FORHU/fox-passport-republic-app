@@ -13,6 +13,7 @@ import {
 import { useRespondToMatch } from "@/features/gamification/hooks/usePassport";
 import { Money } from "@/shared/components/ui/Money";
 import { DeclineMatchDialog } from "@/features/gamification/components/passport/DeclineMatchDialog";
+import { MatchPreviewSheet } from "@/features/gamification/components/passport/MatchPreviewSheet";
 import { matchDeclineReasonLabel } from "@/features/gamification/lib/matchDeclineReasons";
 
 export interface MessageButtonRenderProps {
@@ -39,6 +40,21 @@ export interface PassportMatchesTabProps {
   incomingLoading: boolean;
   renderMessageButton?: (props: MessageButtonRenderProps) => React.ReactNode;
 }
+
+type MatchSubTab = "client-inbox" | "outgoing" | "incoming";
+
+const SUB_TAB_LABEL: Record<MatchSubTab, string> = {
+  "client-inbox": "Client Inbox",
+  outgoing: "My Requests",
+  incoming: "Incoming",
+};
+
+/** The heading over the list when it is the user's only one. */
+const SUB_TAB_HEADING: Record<MatchSubTab, string> = {
+  "client-inbox": "Client Inbox",
+  outgoing: "My Requests",
+  incoming: "Incoming requests",
+};
 
 const statusColor = (s: string) => {
   if (s === "accepted" || s === "approved") return "#ADD13F";
@@ -68,12 +84,26 @@ export function PassportMatchesTab({
   renderMessageButton,
 }: PassportMatchesTabProps) {
   const router = useRouter();
-  const [matchSubTab, setMatchSubTab] = useState<
-    "outgoing" | "incoming" | "client-inbox"
-  >("client-inbox");
+  // The lists this user has: an Event Foxer's inbox and own requests, a
+  // Supplier's incoming package requests. The page opens on the first of
+  // them, never on one the user can't see (it used to open a Mayor on the
+  // hidden Client Inbox, empty, with their requests a click away).
+  const subTabs: MatchSubTab[] = [
+    ...(isEventFoxer ? (["client-inbox", "outgoing"] as const) : []),
+    ...(isProvider ? (["incoming"] as const) : []),
+  ];
+  const [pickedSubTab, setMatchSubTab] = useState<MatchSubTab | null>(null);
+  const matchSubTab: MatchSubTab =
+    pickedSubTab && subTabs.includes(pickedSubTab)
+      ? pickedSubTab
+      : (subTabs[0] ?? "client-inbox");
   const respondMutation = useRespondToMatch();
   // The invite being declined; the dialog asks why (api#447).
   const [declining, setDeclining] = useState<IncomingMatchRequest | null>(null);
+  // The request whose whole plan is open in the side panel (api#600).
+  const [previewing, setPreviewing] = useState<IncomingMatchRequest | null>(
+    null,
+  );
 
   return (
     <motion.div
@@ -83,51 +113,40 @@ export function PassportMatchesTab({
       exit={{ opacity: 0, x: -20 }}
       className="relative z-20 space-y-12"
     >
-      <div className="flex justify-center overflow-x-auto no-scrollbar px-2">
-        <div className="bg-white/5 p-1 rounded-full border border-white/10 flex shrink-0">
-          {isEventFoxer && (
-            <button
-              onClick={() => setMatchSubTab("client-inbox")}
-              className={`px-3 sm:px-8 py-2 rounded-full font-bold text-xs transition-all cursor-pointer ${
-                matchSubTab === "client-inbox"
-                  ? "bg-accent text-black shadow-glow-accent"
-                  : "text-white/40 hover:text-white"
-              }`}
-            >
-              Client Inbox
-              {(clientInboxPage?.total ?? 0) > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center h-4 w-4 rounded-full bg-[#5C62D6] text-white text-[9px] font-black">
-                  {clientInboxPage!.total}
-                </span>
-              )}
-            </button>
-          )}
-          {isEventFoxer && (
-            <button
-              onClick={() => setMatchSubTab("outgoing")}
-              className={`px-3 sm:px-8 py-2 rounded-full font-bold text-xs transition-all cursor-pointer ${
-                matchSubTab === "outgoing"
-                  ? "bg-accent text-black shadow-glow-accent"
-                  : "text-white/40 hover:text-white"
-              }`}
-            >
-              My Requests
-            </button>
-          )}
-          {isProvider && (
-            <button
-              onClick={() => setMatchSubTab("incoming")}
-              className={`px-3 sm:px-8 py-2 rounded-full font-bold text-xs transition-all cursor-pointer ${
-                matchSubTab === "incoming"
-                  ? "bg-accent text-black shadow-glow-accent"
-                  : "text-white/40 hover:text-white"
-              }`}
-            >
-              Incoming
-            </button>
-          )}
+      {/* A switcher only when there is something to switch between; one
+          list is shown at once under its heading. */}
+      {subTabs.length > 1 && (
+        <div className="flex justify-center overflow-x-auto no-scrollbar px-2">
+          <div className="bg-white/5 p-1 rounded-full border border-white/10 flex shrink-0">
+            {subTabs.map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setMatchSubTab(tab)}
+                className={`px-3 sm:px-8 py-2 rounded-full font-bold text-xs transition-all cursor-pointer ${
+                  matchSubTab === tab
+                    ? "bg-accent text-black shadow-glow-accent"
+                    : "text-white/40 hover:text-white"
+                }`}
+              >
+                {SUB_TAB_LABEL[tab]}
+                {tab === "client-inbox" &&
+                  (clientInboxPage?.total ?? 0) > 0 && (
+                    <span className="ml-1.5 inline-flex items-center justify-center h-4 w-4 rounded-full bg-[#5C62D6] text-white text-[9px] font-black">
+                      {clientInboxPage!.total}
+                    </span>
+                  )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+      {subTabs.length === 1 && (
+        // Sits close to its list. Tailwind 4's space-y puts the 3rem gap as
+        // this heading's bottom margin, so mb-4 replaces it.
+        <h3 className="font-display font-bold text-lg text-white mb-4">
+          {SUB_TAB_HEADING[subTabs[0]]}
+        </h3>
+      )}
 
       {/* ── Client Inbox ── */}
       {matchSubTab === "client-inbox" && (
@@ -450,18 +469,24 @@ export function PassportMatchesTab({
               return (
                 <div
                   key={req.id}
-                  className="group relative rounded-2xl border overflow-hidden transition-all hover:scale-[1.01]"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`See the plan for ${req.template.name}`}
+                  onClick={() => setPreviewing(req)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setPreviewing(req);
+                    }
+                  }}
+                  className="group relative rounded-2xl border border-white/10 overflow-hidden transition-all hover:scale-[1.01] hover:border-white/20 cursor-pointer"
                   style={{
-                    borderColor: `${sc}20`,
                     background:
                       "color-mix(in srgb, var(--color-white) 3%, transparent)",
                   }}
                 >
-                  <div
-                    className="absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl"
-                    style={{ backgroundColor: sc }}
-                  />
-                  <div className="pl-5 pr-4 py-4 flex items-center gap-4">
+                  <div className="px-4 py-4 flex items-center gap-4">
                     <div className="h-12 w-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-sm font-black text-white/50 overflow-hidden shrink-0">
                       {req.template.owner?.imgId ? (
                         <img
@@ -510,32 +535,19 @@ export function PassportMatchesTab({
                         )}
                       </div>
                     )}
+                    {/* One width for the answer buttons and every status, so
+                        the message buttons line up down the list. */}
                     {req.matchRequestStatus === "pending" ? (
-                      <div className="flex flex-col gap-1.5 shrink-0">
-                        <button
-                          onClick={() =>
-                            respondMutation.mutate({
-                              matchId: req.id,
-                              type: req.type,
-                              status: "accepted",
-                            })
-                          }
-                          disabled={respondMutation.isPending}
-                          className="px-3 py-1.5 rounded-xl bg-[#ADD13F]/10 border border-[#ADD13F]/30 text-[#ADD13F] text-[10px] font-black hover:bg-[#ADD13F]/20 transition-all disabled:opacity-50 cursor-pointer"
-                        >
-                          Accept
-                        </button>
-                        <button
-                          onClick={() => setDeclining(req)}
-                          disabled={respondMutation.isPending}
-                          className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-white/40 text-[10px] font-black hover:text-white hover:bg-white/10 transition-all disabled:opacity-50 cursor-pointer"
-                        >
-                          Decline
-                        </button>
-                      </div>
+                      // Answered in the plan's panel, with the plan in view.
+                      <button
+                        onClick={() => setPreviewing(req)}
+                        className="w-24 px-3 py-1.5 rounded-xl bg-[#ADD13F]/10 border border-[#ADD13F]/30 text-[#ADD13F] text-[10px] font-black hover:bg-[#ADD13F]/20 transition-all cursor-pointer shrink-0"
+                      >
+                        Review
+                      </button>
                     ) : (
                       <span
-                        className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full shrink-0"
+                        className="w-24 text-center text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full shrink-0"
                         style={{
                           color: sc,
                           backgroundColor: `${sc}18`,
@@ -552,6 +564,24 @@ export function PassportMatchesTab({
           )}
         </div>
       )}
+
+      <MatchPreviewSheet
+        request={previewing}
+        onOpenChange={(open) => {
+          if (!open) setPreviewing(null);
+        }}
+        responding={respondMutation.isPending}
+        onAccept={(req) =>
+          respondMutation.mutate(
+            { matchId: req.id, type: req.type, status: "accepted" },
+            { onSuccess: () => setPreviewing(null) },
+          )
+        }
+        onDecline={(req) => {
+          setPreviewing(null);
+          setDeclining(req);
+        }}
+      />
 
       <DeclineMatchDialog
         open={declining !== null}

@@ -82,37 +82,53 @@ export function DeclineMatchDialog({
             {subtitle ?? "The Event Foxer sees your reason."}
           </DialogPrimitive.Description>
 
-          <fieldset className="mt-4 flex flex-col gap-2">
+          <fieldset className="mt-5 flex flex-col gap-2">
             <legend className="sr-only">Reason</legend>
-            {MATCH_DECLINE_REASONS.map((r) => (
-              <label
-                key={r.value}
-                className={cn(
-                  "flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-sm text-white transition-colors",
-                  reason === r.value
-                    ? "border-white bg-white/10"
-                    : "border-white/10 hover:bg-white/5",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="match-decline-reason"
-                  value={r.value}
-                  checked={reason === r.value}
-                  onChange={() => setReason(r.value)}
-                  className="h-4 w-4 accent-white"
-                />
-                {r.label}
-              </label>
-            ))}
+            {MATCH_DECLINE_REASONS.map((r) => {
+              const selected = reason === r.value;
+              return (
+                <label
+                  key={r.value}
+                  className={cn(
+                    "flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl border px-4 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/50",
+                    selected
+                      ? "border-accent/50 bg-accent/10 text-white"
+                      : "border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:text-white",
+                  )}
+                >
+                  {/* The native radio stays for keyboard and screen readers;
+                      the dot drawn beside it follows the theme. */}
+                  <input
+                    type="radio"
+                    name="match-decline-reason"
+                    value={r.value}
+                    checked={selected}
+                    onChange={() => setReason(r.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+                      selected ? "border-accent" : "border-white/30",
+                    )}
+                  >
+                    {selected && (
+                      <span className="h-2 w-2 rounded-full bg-accent" />
+                    )}
+                  </span>
+                  {r.label}
+                </label>
+              );
+            })}
           </fieldset>
 
           <label
             htmlFor="match-decline-note"
-            className="mt-4 block text-xs font-bold text-white/60"
+            className="mt-5 block text-[10px] font-black uppercase tracking-widest text-white/40"
           >
             Note{" "}
-            <span className="text-white/40">
+            <span className="normal-case tracking-normal font-bold text-white/30">
               (optional, required for Other)
             </span>
           </label>
@@ -126,7 +142,7 @@ export function DeclineMatchDialog({
             aria-describedby={
               needsNote ? "match-decline-note-error" : undefined
             }
-            className="mt-1.5 w-full resize-none rounded-xl border border-white/20 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-white/50 focus:outline-none"
+            className="mt-2 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:border-accent/50 focus:outline-none"
           />
           {needsNote && (
             <p
@@ -142,12 +158,12 @@ export function DeclineMatchDialog({
             </p>
           )}
 
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex gap-3">
             <DialogPrimitive.Close asChild>
               <button
                 type="button"
                 disabled={pending}
-                className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-bold text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                className="flex-1 cursor-pointer rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-bold text-white/60 transition-all hover:bg-white/10 hover:text-white disabled:opacity-50"
               >
                 Back
               </button>
@@ -156,7 +172,7 @@ export function DeclineMatchDialog({
               type="button"
               onClick={send}
               disabled={!canSend}
-              className="flex items-center justify-center gap-2 rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-red-600 disabled:opacity-50"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-red-500 py-3 text-sm font-bold text-white transition-all hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Decline request
             </button>
