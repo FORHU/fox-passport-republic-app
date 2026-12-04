@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import type { Notification } from "@/shared/types/notification";
-import { getNotificationLink } from "../notificationLink";
+import {
+  getNotificationLink,
+  REMOVED_FROM_EVENT_MESSAGE,
+  UNAVAILABLE_POST_MESSAGE,
+} from "../notificationLink";
 
 /** api#451: a Republic notification opens its post, at its comment or reply. */
 
@@ -31,7 +35,11 @@ describe("getNotificationLink", () => {
           },
         }),
       ),
-    ).toEqual({ href: "/republic?postId=p1", unavailable: false });
+    ).toEqual({
+      href: "/republic?postId=p1",
+      unavailable: false,
+      notice: null,
+    });
   });
 
   it("opens the post at the comment for a comment or reply", () => {
@@ -65,7 +73,11 @@ describe("getNotificationLink", () => {
           },
         }),
       ),
-    ).toEqual({ href: null, unavailable: true });
+    ).toEqual({
+      href: null,
+      unavailable: true,
+      notice: UNAVAILABLE_POST_MESSAGE,
+    });
   });
 
   it("still links an unavailable comment, so the post can be the fallback", () => {
@@ -84,6 +96,7 @@ describe("getNotificationLink", () => {
     ).toEqual({
       href: "/republic?postId=p1&commentId=gone",
       unavailable: false,
+      notice: null,
     });
   });
 
@@ -103,6 +116,7 @@ describe("getNotificationLink", () => {
       expect(link("/bookings/b1")).toEqual({
         href: "/booking/b1",
         unavailable: false,
+        notice: null,
       });
     });
 
@@ -126,6 +140,7 @@ describe("getNotificationLink", () => {
       expect(link("/invoices/i1", "refund_succeeded")).toEqual({
         href: null,
         unavailable: false,
+        notice: null,
       });
     });
 
@@ -156,12 +171,48 @@ describe("getNotificationLink", () => {
   it("leads nowhere for a non-feed notification without a link", () => {
     expect(
       getNotificationLink(n({ type: "role_request_approved", target: null })),
-    ).toEqual({ href: null, unavailable: false });
+    ).toEqual({ href: null, unavailable: false, notice: null });
   });
 
   it("leads nowhere for a feed notification with no post to open", () => {
     expect(
       getNotificationLink(n({ type: "feed:comment_like", target: null })),
-    ).toEqual({ href: null, unavailable: false });
+    ).toEqual({ href: null, unavailable: false, notice: null });
+  });
+});
+
+describe("notifications with nothing to open (api#600)", () => {
+  it("tells a guest taken off a public event why nothing opens", () => {
+    expect(
+      getNotificationLink(
+        n({ type: "PUBLIC_EVENT_REMOVED", metadata: { bookingId: "b1" } }),
+      ),
+    ).toEqual({
+      href: null,
+      unavailable: false,
+      notice: REMOVED_FROM_EVENT_MESSAGE,
+    });
+  });
+
+  it("follows the links the API now stores for package and role notifications", () => {
+    expect(
+      getNotificationLink(
+        n({
+          type: "PACKAGE_APPLICATION",
+          metadata: {
+            templateId: "t1",
+            link: "/creator-dashboard/events/t1/edit",
+          },
+        }),
+      ).href,
+    ).toBe("/creator-dashboard/events/t1/edit");
+    expect(
+      getNotificationLink(
+        n({
+          type: "role_request_revision_requested",
+          metadata: { requestId: "r1", link: "/foxer/resubmit/r1" },
+        }),
+      ).href,
+    ).toBe("/foxer/resubmit/r1");
   });
 });
