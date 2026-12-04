@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { formatWhen, reasonLabel } from "@/shared/lib/eventEdit";
+import {
+  formatWhen,
+  reasonLabel,
+  supplierDeclineReasonLabel,
+} from "@/shared/lib/eventEdit";
 import type { ConflictIssue } from "@/shared/types/eventEdit";
 import { useNeedsAttention } from "@/features/event/hooks/useBookedEvent";
 
@@ -9,6 +13,11 @@ const MAX_EVENTS = 5;
 
 function issueText(i: ConflictIssue): string {
   if (i.reason === "declined") {
+    // The Supplier's own reason, when it gave one (api#476); its note is on
+    // the event's page.
+    if (i.declineReason) {
+      return `${i.supplierName} declined: ${supplierDeclineReasonLabel(i.declineReason, i.kind).toLowerCase()}. Pick a replacement.`;
+    }
     return i.cause === "busy"
       ? `${i.supplierName} is busy with another booking and left. Pick a replacement.`
       : `${i.supplierName} declined. Pick a replacement.`;

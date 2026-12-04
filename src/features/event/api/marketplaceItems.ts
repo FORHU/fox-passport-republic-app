@@ -1,5 +1,6 @@
 import api from "@/shared/lib/axios";
 import type { Id } from "@/shared/lib/api-types";
+import type { SupplierDeclineReason } from "@/shared/types/eventEdit";
 
 /**
  * Every value `EventAssetTransaction.status`/`EventServiceTransaction.status`
@@ -146,8 +147,14 @@ export async function addAdHocItem(
   };
 }
 
-/** Why a Supplier declines a booked event: they have another booking then, or not. */
-export type DeclineCause = "busy" | "other";
+export type { SupplierDeclineReason };
+
+/** A Supplier's answer when it says no: its reason, and its own words. */
+export interface SupplierDeclineAnswer {
+  reason: SupplierDeclineReason;
+  /** Up to 300 characters; required for `other`. */
+  note?: string;
+}
 
 /**
  * The single endpoint every non-add marketplace-item transition goes
@@ -156,17 +163,23 @@ export type DeclineCause = "busy" | "other";
  * (booking-owner-only) all route through TransactionStatusSvc server-side,
  * which authorizes each action against who's actually calling, not which UI
  * button was clicked.
+ *
+ * On reject or decline, `answer` carries the Supplier's reason and note
+ * (api#476); the API reads "already booked" as busy, so no `cause` is sent.
  */
 export async function reviewLineItem(
   transactionId: string,
   type: "asset" | "service" | "venue",
   action: "confirm" | "reject" | "cancel" | "decline",
-  cause?: DeclineCause,
+  answer?: SupplierDeclineAnswer,
 ): Promise<EventLineItem> {
+  const saysNo = action === "reject" || action === "decline";
+  const note = answer?.note?.trim();
   const resp = await api.patch(`/event-transactions/${transactionId}/review`, {
     type,
     action,
-    ...(action === "decline" && cause ? { cause } : {}),
+    ...(saysNo && answer ? { reason: answer.reason } : {}),
+    ...(saysNo && answer && note ? { note } : {}),
   });
   return resp.data?.updated;
 }
@@ -231,16 +244,20 @@ export interface ProviderLineItem {
   service?: { name: string; images?: { url: string }[] };
   /** A Mayor's venue row. */
   venue?: { name: string; images?: { url: string }[] };
+  /** Set on a venue row: which venue's calendar a decline can block. */
+  venueId?: string;
 }
 
 /**
  * Whether a Supplier can still decline a booked line: it is booked
- * (`pending` or `approved`) and the citizen hasn't paid. After payment only
- * the cancellation policy applies (ADR 0010 decision 1).
+ * (`pending` or `approved`) and nobody has paid, either because no citizen
+ * booking is attached yet or because it is still `pending`. After payment
+ * only the cancellation policy applies (ADR 0010 decision 1). Same rule as
+ * the API (`assertNotPaid`) and mobile (`canDecline`).
  */
 export const canDeclineBooked = (item: ProviderLineItem): boolean =>
   (item.status === "pending" || item.status === "approved") &&
-  item.booking?.status === "pending";
+  (!item.booking || item.booking.status === "pending");
 
 /** Booked, but paid: declining is no longer offered. */
 export const isPaidBooked = (item: ProviderLineItem): boolean =>
