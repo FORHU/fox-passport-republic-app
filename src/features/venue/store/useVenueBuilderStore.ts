@@ -56,6 +56,11 @@ interface VenueBuilderState {
   lng: number | null;
   boundary: [number, number][] | null;
 
+  /** Days a new venue is closed (`YYYY-MM-DD`, sorted), chosen while creating
+   *  it and sent once as `blockedDates`, as on mobile (mobile#506). A saved
+   *  venue's days are changed one by one on its edit page instead. */
+  closedDays: string[];
+
   // Actions - Venue Details
   setVenueName: (name: string) => void;
   setDescription: (desc: string) => void;
@@ -70,6 +75,8 @@ interface VenueBuilderState {
   setLat: (lat: number | null) => void;
   setLng: (lng: number | null) => void;
   setBoundary: (boundary: [number, number][] | null) => void;
+  /** Closes an open day, or opens a closed one. */
+  toggleClosedDay: (day: string) => void;
 
   // Actions - Gallery
   addGalleryItem: (item: GalleryItem) => void;
@@ -137,6 +144,7 @@ const initialData = {
   lat: null as number | null,
   lng: null as number | null,
   boundary: null as [number, number][] | null,
+  closedDays: [] as string[],
   gallery: [] as GalleryItem[],
   cancellationPolicyId: null as string | null,
   cancellationType: "" as "Flexible" | "Non-Refundable" | "",
@@ -175,6 +183,12 @@ export const useVenueBuilderStore = create<VenueBuilderState>((set) => ({
   setLat: (lat) => set({ lat }),
   setLng: (lng) => set({ lng }),
   setBoundary: (boundary) => set({ boundary }),
+  toggleClosedDay: (day) =>
+    set((state) => ({
+      closedDays: state.closedDays.includes(day)
+        ? state.closedDays.filter((d) => d !== day)
+        : [...state.closedDays, day].sort(),
+    })),
 
   // Gallery Actions
   addGalleryItem: (item) =>

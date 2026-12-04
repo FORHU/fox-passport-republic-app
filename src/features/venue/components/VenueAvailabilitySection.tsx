@@ -10,26 +10,12 @@ import {
   unblockVenueDates,
 } from "@/features/venue/api/venues";
 import { BlockRangeForm } from "@/shared/components/calendar/BlockRangeForm";
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-function toDateStr(year: number, month: number, day: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
+import {
+  MONTHS,
+  WEEKDAYS,
+  monthCells,
+  toDateStr,
+} from "@/features/venue/helpers/calendar";
 
 /**
  * A venue Foxer's own read (and, for the days they control, write) on their
@@ -79,14 +65,10 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
     load();
   }, [load]);
 
-  const cells = useMemo(() => {
-    const offset = new Date(viewYear, viewMonth, 1).getDay();
-    const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
-    const result: (number | null)[] = [];
-    for (let i = 0; i < offset; i++) result.push(null);
-    for (let d = 1; d <= dim; d++) result.push(d);
-    return result;
-  }, [viewYear, viewMonth]);
+  const cells = useMemo(
+    () => monthCells(viewYear, viewMonth),
+    [viewYear, viewMonth],
+  );
 
   const prevMonth = () => {
     if (viewMonth === 0) {
