@@ -5,9 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { useCheckoutStore } from "@/shared/store/useCheckoutStore";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
-import { createMatch } from "@/features/match/api/matches";
+import { useSubmitMatchRequest } from "@/features/match/hooks/useMatchRequests";
+import { PlacePicker } from "@/features/match/components/PlacePicker";
+import type { SubmitMatchRequest } from "@/features/match/types/matchRequest";
+import { buildMatchRequest } from "@/features/match/lib/buildMatchRequest";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { toast } from "sonner";
 import { toastRequireLogin } from "@/shared/lib/toast";
 import {
@@ -17,7 +20,6 @@ import {
   type FoxerService,
 } from "@/shared/api/foxers";
 import DateRangePicker, {
-  diffDays,
   formatDate,
 } from "@/shared/components/ui/DateRangePicker";
 import { smartBack } from "@/shared/lib/navigation";
@@ -97,10 +99,12 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
     "weekend" | "week" | "custom"
   >("custom");
   const [requestContent, setRequestContent] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Where an own-idea event happens: one of the Citizen's Places (app#445).
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const submitRequest = useSubmitMatchRequest();
+  const isSubmitting = submitRequest.isPending;
   const [foxer, setFoxer] = useState<Foxer | null>(null);
   const [isLoadingFoxers, setIsLoadingFoxers] = useState(true);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [detailsStyle, setDetailsStyle] = useState<string | null>(null);
   // `any` deliberately — `fetchTemplate` is a prop precisely so this feature
   // doesn't import `event`'s API client or types directly (see the prop's
@@ -127,14 +131,17 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
           !hasTemplates &&
           (isEventFoxer || services.length === 0) &&
           (venues.length > 0 || assets.length > 0);
-        // Signature experiences: event template names for EventFoxers (falling
-        // back to their own venues + gear when they haven't built a template
-        // yet), service names otherwise
-        const styles: string[] = hasTemplates
-          ? templates.map((t) => t.name)
-          : hasOwnResources
-            ? [...venues.map((v) => v.name), ...assets.map((a) => a.name)]
-            : services.map((s) => s.name);
+        // What a match request can be based on (app#445): an Event Foxer's
+        // packages, else their own venues. Gear and services aren't offered:
+        // a request is a package, a venue, or the Citizen's own idea at one
+        // of their Places. Only Event Foxers receive requests (api#608).
+        const styles: string[] = !isEventFoxer
+          ? []
+          : hasTemplates
+            ? templates.map((t) => t.name)
+            : hasOwnResources
+              ? venues.map((v) => v.name)
+              : [];
         const styleDescriptions: Record<string, string> = {};
         const styleImages: Record<string, string> = {};
         const styleCategories: Record<string, string> = {};
@@ -228,6 +235,25 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
     }
     return false;
   }, [startDate, endDate, unavailableDates]);
+
+  // No style chosen means the Citizen's own idea, held at one of their Places.
+  const isOwnIdea = !selectedStyle;
+
+  const buildRequest = (): SubmitMatchRequest | null => {
+    if (!foxer) return null;
+    const styleKind = selectedStyle ? foxer.styleKinds[selectedStyle] : null;
+    return buildMatchRequest({
+      foxerId: foxer.id,
+      kind: styleKind === "package" || styleKind === "venue" ? styleKind : null,
+      templateId: selectedStyle ? foxer.styleTemplateIds[selectedStyle] : null,
+      venueId: selectedStyle ? foxer.styleVenues[selectedStyle]?.id : null,
+      placeId,
+      startDate,
+      endDate,
+      guests,
+      note: requestContent,
+    });
+  };
 
   const nextStep = () => setStep((prev) => Math.min(prev + 1, 4));
   const prevStep = () => setStep((prev) => Math.max(prev - 1, 1));
@@ -442,15 +468,23 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                     Match with {foxer.name}
                   </h1>
                   <p className="text-sm text-text-muted max-w-2xl mx-auto">
-                    {foxer.styles.length === 0 ? (
+                    {!foxer.isEventFoxer ? (
                       <>
                         <span className="text-white font-bold">
                           {foxer.name}
                         </span>{" "}
-                        hasn&apos;t listed anything yet. Tell them what you
-                        have in mind and they&apos;ll shape it for you.
+                        doesn&apos;t plan events, so they can&apos;t take a
+                        match request.
                       </>
-                    ) : foxer.isEventFoxer ? (
+                    ) : foxer.styles.length === 0 ? (
+                      <>
+                        <span className="text-white font-bold">
+                          {foxer.name}
+                        </span>{" "}
+                        hasn&apos;t listed anything yet. Tell them what you have
+                        in mind and they&apos;ll shape it for you.
+                      </>
+                    ) : (
                       <>
                         These are events{" "}
                         <span className="text-white font-bold">
@@ -458,15 +492,6 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                         </span>{" "}
                         has brought to life. Browse what they offer —
                         they&apos;ll tailor it entirely to you.
-                      </>
-                    ) : (
-                      <>
-                        Here&apos;s what{" "}
-                        <span className="text-white font-bold">
-                          {foxer.name}
-                        </span>{" "}
-                        offers. Open any of it for the details — they&apos;ll
-                        tailor it entirely to you.
                       </>
                     )}
                   </p>
@@ -534,7 +559,16 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                 </div>
 
                 <div className="pt-8 space-y-4 flex flex-col items-center">
-                  {foxer.styles.length > 0 ? (
+                  {!foxer.isEventFoxer ? (
+                    // Only Event Foxers receive match requests (api#608).
+                    <p
+                      role="status"
+                      className="max-w-md text-sm text-text-muted"
+                    >
+                      Match requests go to Event Foxers. {foxer.name} can be
+                      booked from their listings instead.
+                    </p>
+                  ) : foxer.styles.length > 0 ? (
                     <>
                       <button
                         onClick={() => {
@@ -924,19 +958,12 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                         </span>
                       </div>
                       <div className="h-px bg-white/10"></div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-white font-bold">
-                          Estimated Cost
+                      <div className="flex justify-between items-center gap-4">
+                        <span className="text-white font-bold">Price</span>
+                        <span className="text-sm text-white/60 text-right">
+                          {foxer.name} sends a quotation. You pay only once you
+                          accept it.
                         </span>
-                        {foxer.basePrice > 0 ? (
-                          <span className="text-2xl font-display font-bold text-accent">
-                            <Money amount={foxer.basePrice * guests} />
-                          </span>
-                        ) : (
-                          <span className="text-sm font-bold text-white/50 italic">
-                            To be quoted
-                          </span>
-                        )}
                       </div>
                     </div>
                     <div className="bg-black/20 p-6 rounded-2xl border border-white/5 overflow-hidden">
@@ -951,6 +978,15 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   </div>
                 </div>
 
+                {isOwnIdea && (
+                  <section className="space-y-3">
+                    <h3 className="text-sm font-bold uppercase tracking-widest text-text-muted">
+                      Where it happens
+                    </h3>
+                    <PlacePicker value={placeId} onChange={setPlaceId} />
+                  </section>
+                )}
+
                 <div className="flex justify-center gap-4">
                   <button
                     onClick={prevStep}
@@ -959,7 +995,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                     Edit info
                   </button>
                   <button
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || (isOwnIdea && !placeId)}
                     onClick={async () => {
                       if (!isAuthenticated) {
                         toastRequireLogin(
@@ -968,64 +1004,27 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                         openLogin();
                         return;
                       }
+                      const body = buildRequest();
+                      if (!body) {
+                        toast.error("Choose where it happens first.");
+                        return;
+                      }
                       try {
-                        setIsSubmitting(true);
-                        // 1. Create the match request on backend
-                        const response = await createMatch({
-                          foxerId: foxer.id,
-                          style: selectedStyle || "Own idea",
-                          date: startDate,
-                          endDate: endDate,
-                          guestCount: guests,
-                          requestContent: requestContent,
-                          totalAmount: foxer.basePrice * guests,
-                        });
-
-                        if (response.clientSecret) {
-                          // Known price — go straight to payment
-                          useCheckoutStore.getState().setConfig({
-                            venueId: foxer.id.toString(),
-                            venueName: `${foxer.name} - ${selectedStyle || "Own idea"}`,
-                            venueImage: foxer.avatar,
-                            checkInDate: startDate || null,
-                            checkInTime: "09:00 PM",
-                            nights: diffDays(startDate, endDate),
-                            totalAmount: foxer.basePrice * guests,
-                            guestCount: guests,
-                          });
-                          useCheckoutStore
-                            .getState()
-                            .setDraftIds(
-                              response.bookingId,
-                              response.bookingId,
-                            );
-                          useCheckoutStore
-                            .getState()
-                            .setClientSecret(response.clientSecret);
-                          toast.success(
-                            "Match request created! Proceeding to payment...",
-                          );
-                          router.push("/checkout");
-                        } else {
-                          // Price TBD — match request sent, foxer will follow up
-                          setShowSuccessModal(true);
-                        }
-                      } catch (error: any) {
+                        const created = await submitRequest.mutateAsync(body);
+                        toast.success(`Request sent to ${foxer.name}`);
+                        router.push(`/match-requests/${created.id}`);
+                      } catch (error) {
                         toast.error(
-                          error.response?.data?.message ||
-                            "Failed to create match request",
+                          getApiErrorMessage(
+                            error,
+                            "Failed to send the match request",
+                          ),
                         );
-                      } finally {
-                        setIsSubmitting(false);
                       }
                     }}
                     className="btn-neon px-12 py-4 rounded-full bg-accent text-black font-bold shadow-glow-accent disabled:opacity-50"
                   >
-                    {isSubmitting
-                      ? "Creating Request..."
-                      : foxer.basePrice > 0
-                        ? "Send Match Request & Pay"
-                        : "Send Match Request"}
+                    {isSubmitting ? "Sending…" : "Send Match Request"}
                   </button>
                 </div>
               </motion.div>
@@ -1254,53 +1253,6 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   I want something like this
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {showSuccessModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-            onClick={() => {
-              setShowSuccessModal(false);
-              router.push("/");
-            }}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-surface border border-white/10 rounded-[2rem] p-8 max-w-md w-full space-y-6 text-center"
-            >
-              <div className="mx-auto h-16 w-16 rounded-full bg-accent/10 border border-accent/20 flex items-center justify-center">
-                <span className="material-symbols-outlined text-accent text-4xl">
-                  check_circle
-                </span>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-2xl font-display font-bold text-white">
-                  Match Request Sent!
-                </h3>
-                <p className="text-text-muted text-sm leading-relaxed">
-                  {foxer.name} will review your request and reach out with a
-                  custom quote.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setShowSuccessModal(false);
-                  router.push("/");
-                }}
-                className="btn-neon w-full py-4 rounded-full bg-accent text-black font-bold hover:opacity-90 active:scale-95 transition-all"
-              >
-                Done
-              </button>
             </motion.div>
           </motion.div>
         )}
