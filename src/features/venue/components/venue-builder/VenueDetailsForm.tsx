@@ -16,6 +16,8 @@ import {
 } from "@/shared/lib/geocoding";
 import { fetchBarangays } from "@/shared/api/geo";
 import { LocationMap } from "@/shared/components/ui/LocationMap";
+import type { CoverageArea } from "@/features/venue/types/venue";
+import { CoverageAreaPicker } from "./CoverageAreaPicker";
 import { UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
 import {
   LONG_DESCRIPTION_MAX,
@@ -38,6 +40,8 @@ interface VenueDetailsFormProps {
   lat?: number | null;
   lng?: number | null;
   boundary?: [number, number][] | null;
+  coverageArea?: CoverageArea | null;
+  onCoverageAreaChange?: (area: CoverageArea | null) => void;
   excludeVenueId?: string;
   gallery: GalleryItem[];
   showGuide: boolean;
@@ -80,6 +84,8 @@ export function VenueDetailsForm({
   lat = null,
   lng = null,
   boundary = null,
+  coverageArea = null,
+  onCoverageAreaChange = () => {},
   excludeVenueId: _excludeVenueId,
   gallery,
   showGuide,
@@ -359,6 +365,12 @@ export function VenueDetailsForm({
                 />
               </div>
             )}
+
+            {/* How far the venue serves, in place of a drawn area (mobile#498). */}
+            <CoverageAreaPicker
+              value={coverageArea}
+              onChange={onCoverageAreaChange}
+            />
 
             {/* Cancellation Policy */}
             <div className="max-w-md">

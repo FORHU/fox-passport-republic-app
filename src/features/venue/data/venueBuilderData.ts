@@ -1,5 +1,5 @@
 ﻿// Venue Builder Data Constants
-import { VenueType } from "@/features/venue/types/venue";
+import { VenueType, type CoverageArea } from "@/features/venue/types/venue";
 
 export interface ResourceCategory {
   id: string;
@@ -46,6 +46,25 @@ export const INITIAL_RESOURCES: Record<string, ResourceItem[]> = {
 export const VENUE_TYPES = Object.values(VenueType)
   .filter((t) => t.toLowerCase() !== "other")
   .map((t) => t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
+
+// Same wording as mobile (mobile#498), so both apps read alike.
+export const COVERAGE_AREA_LABELS: Record<CoverageArea, string> = {
+  local: "Local",
+  municipal: "Municipal",
+  city: "City-wide",
+  province: "Province-wide",
+  national: "National",
+  international: "International",
+};
+
+export const COVERAGE_AREA_HINTS: Record<CoverageArea, string> = {
+  local: "Within the immediate locality or barangay.",
+  municipal: "Within the municipality or town.",
+  city: "Throughout the city.",
+  province: "Across the entire province.",
+  national: "Throughout the country.",
+  international: "Across more than one country.",
+};
 
 // export const SAMPLE_GALLERY_URLS = [
 //   "https://images.unsplash.com/photo-1582037928769-181f2422677e?q=80&w=1000",

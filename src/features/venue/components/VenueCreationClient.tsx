@@ -39,6 +39,7 @@ export default function VenueCreationClient() {
     lat,
     lng,
     boundary,
+    coverageArea,
     gallery,
     cancellationPolicyId,
     cancellationType,
@@ -72,6 +73,7 @@ export default function VenueCreationClient() {
     setLat,
     setLng,
     setBoundary,
+    setCoverageArea,
     setCancellationPolicyId,
     setCancellationType,
     setFlexibleRefundPercent,
@@ -228,6 +230,8 @@ export default function VenueCreationClient() {
                 lat={lat}
                 lng={lng}
                 boundary={boundary}
+                coverageArea={coverageArea}
+                onCoverageAreaChange={setCoverageArea}
                 gallery={gallery}
                 showGuide={showGuide}
                 cancellationPolicyId={cancellationPolicyId}

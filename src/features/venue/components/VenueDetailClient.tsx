@@ -14,6 +14,7 @@ import {
   VenueMap,
   HostBio,
   HouseRules,
+  VenueCoverage,
 } from "@/features/venue/components/detail";
 import { CustomExperienceBuilder } from "@/features/venue/components/detail/ExperienceBuilder";
 import { useVenueDetailStore } from "@/features/venue/store/useVenueDetailStore";
@@ -248,6 +249,7 @@ export default function VenueDetailClient({
                     </div>
                   </div>
                 )}
+                <VenueCoverage area={venue.coverageArea} />
                 <div className="flex gap-4 items-start">
                   <span className="material-symbols-outlined text-white text-2xl mt-1">
                     event_available

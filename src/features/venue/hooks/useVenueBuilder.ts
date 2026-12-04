@@ -248,6 +248,7 @@ export function useVenueBuilder() {
         district: store.district || undefined,
         country: store.country || undefined,
         boundary: store.boundary ?? undefined,
+        coverageArea: store.coverageArea ?? undefined,
         price: store.baseRate || undefined,
         extraGuestRate: store.extraGuestRate || undefined,
         spaceType: allItems
@@ -360,6 +361,7 @@ export function useVenueBuilder() {
         district: store.district || undefined,
         country: store.country,
         boundary: store.boundary ?? undefined,
+        coverageArea: store.coverageArea ?? undefined,
         price: store.baseRate,
         extraGuestRate: store.extraGuestRate || undefined,
         spaceType: allItems
