@@ -2,19 +2,19 @@
 
 import React, { useEffect, useMemo, useState, useRef, useId } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
-import {
-  createPaymentIntent,
-  confirmBookingPayment,
-} from "@/features/booking/api/bookings";
+import { confirmBookingPayment } from "@/features/booking/api/bookings";
+import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
+import { isShortPayment } from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentIntentError from "./PaymentIntentError";
 import api from "@/shared/lib/axios";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
@@ -26,6 +26,7 @@ const stripePromise = loadStripe(
 );
 
 export default function VenueCheckoutClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const bookingId = searchParams.get("bookingId");
   const totalParam = searchParams.get("total");
@@ -41,29 +42,56 @@ export default function VenueCheckoutClient() {
 
   const fieldId = useId();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [loadingIntent, setLoadingIntent] = useState(false);
-  const [intentError, setIntentError] = useState<string | null>(null);
+  const {
+    start: fetchPaymentIntent,
+    loading: loadingIntent,
+    error: intentError,
+    due,
+  } = usePaymentIntent({
+    bookingId,
+    description: "Venue Direct Booking",
+    onClientSecret: setClientSecret,
+  });
+  // What the card is charged comes from the server (api#559): the booking's
+  // total less what is paid. The `total` in the URL is only shown until it
+  // answers, and is never charged.
+  const amountToPay = due?.amount ?? totalAmount;
+  const payCurrency = due?.currency ?? DEFAULT_CURRENCY;
+  const partlyPaid = !!due && due.amount < totalAmount;
   // Distinguishes "still waiting on the Venue Foxer" from an actual payment
   // failure — same wording the server uses in PaymentSvc.createPaymentIntent's
   // pending-request gate, matched here rather than adding a second signal
   // (an error code) just for this one string.
-  const isAwaitingApproval = !!intentError?.includes("awaiting the Venue Foxer");
+  const isAwaitingApproval = !!intentError?.message.includes(
+    "awaiting the Venue Foxer",
+  );
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [email, setEmail] = useState(user?.email || "");
   const [mobileNumber, setMobileNumber] = useState(user?.mobileNumber || "");
   const formRef = useRef<{ submit: () => Promise<void> }>(null);
 
-  const onPaymentSuccess = async (piId: string) => {
+  // Records the payment. A payment that didn't cover what was left is kept,
+  // but the booking stays pending: its page shows what is still to pay.
+  const settle = async (piId: string): Promise<boolean> => {
+    try {
+      if (bookingId) await confirmBookingPayment(bookingId, piId, amountToPay);
+    } catch (err) {
+      if (isShortPayment(err) && bookingId) {
+        toast.error(
+          "This payment didn't cover the booking. It's saved; see what's left to pay.",
+        );
+        router.push(`/booking/${bookingId}`);
+        return false;
+      }
+      // Otherwise the webhook already confirmed it — safe to ignore
+    }
     setPaymentSuccess(true);
     toast.success("Payment successful! Your venue is booked.");
+    return true;
+  };
 
-    try {
-      if (bookingId && totalAmount > 0) {
-        await confirmBookingPayment(bookingId, piId, totalAmount);
-      }
-    } catch {
-      // Booking was already confirmed via webhook — safe to ignore
-    }
+  const onPaymentSuccess = async (piId: string) => {
+    if (!(await settle(piId))) return;
 
     // Save contact info to user's profile
     try {
@@ -78,34 +106,18 @@ export default function VenueCheckoutClient() {
     if (confirmed.current) return;
     const pi = searchParams.get("payment_intent");
     const status = searchParams.get("redirect_status");
-    if (pi && status === "succeeded" && bookingId && totalAmount > 0) {
+    if (pi && status === "succeeded" && bookingId) {
       confirmed.current = true;
-      setPaymentSuccess(true);
-      toast.success("Payment successful! Your venue is booked.");
-      confirmBookingPayment(bookingId, pi, totalAmount).catch(() => {});
+      void settle(pi);
     }
   }, []);
 
   useEffect(() => {
-    if (!bookingId || clientSecret) return;
-
-    setLoadingIntent(true);
-    setIntentError(null);
-
-    createPaymentIntent({
-      amount: totalAmount,
-      currency: "php",
-      bookingId,
-      description: "Venue Direct Booking",
-    })
-      .then(({ clientSecret: secret }) => setClientSecret(secret))
-      .catch((err) =>
-        setIntentError(
-          err?.response?.data?.message ||
-            "Could not initialize payment. Please try again.",
-        ),
-      )
-      .finally(() => setLoadingIntent(false));
+    // Back from 3D Secure the payment is already made: nothing to start.
+    if (!bookingId || clientSecret || searchParams.get("payment_intent")) {
+      return;
+    }
+    fetchPaymentIntent();
   }, [bookingId]);
 
   useEffect(() => {
@@ -134,6 +146,33 @@ export default function VenueCheckoutClient() {
         ? { clientSecret, appearance: stripeElementsAppearance(theme) }
         : null,
     [clientSecret, theme],
+  );
+
+  const successPanel = (
+    <div className="text-center py-8">
+      <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-accent text-black font-bold mb-6">
+        <span className="material-symbols-outlined text-4xl">
+          check_circle
+        </span>
+      </div>
+      <h3 className="text-2xl font-display font-bold text-white mb-2">
+        Payment Confirmed!
+      </h3>
+      <p className="text-text-muted text-sm">
+        Your venue booking is all set. We&apos;ve sent the receipt to your
+        email.
+      </p>
+    </div>
+  );
+
+  const errorBox = intentError && (
+    <PaymentIntentError
+      failure={intentError}
+      onRetry={fetchPaymentIntent}
+      bookingHref={bookingId ? `/booking/${bookingId}` : undefined}
+      waiting={isAwaitingApproval}
+      retryLabel={isAwaitingApproval ? "Check again" : "Try again"}
+    />
   );
 
   if (!bookingId) {
@@ -221,20 +260,7 @@ export default function VenueCheckoutClient() {
                     </h2>
 
                     {paymentSuccess ? (
-                      <div className="text-center py-8">
-                        <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-accent text-black font-bold mb-6">
-                          <span className="material-symbols-outlined text-4xl">
-                            check_circle
-                          </span>
-                        </div>
-                        <h3 className="text-2xl font-display font-bold text-white mb-2">
-                          Payment Confirmed!
-                        </h3>
-                        <p className="text-text-muted text-sm">
-                          Your venue booking is all set. We&apos;ve sent the
-                          receipt to your email.
-                        </p>
-                      </div>
+                      successPanel
                     ) : loadingIntent ? (
                       <div className="flex items-center gap-3 py-8 justify-center text-white/50">
                         <span className="h-5 w-5 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
@@ -243,64 +269,15 @@ export default function VenueCheckoutClient() {
                     ) : (
                       <StripePaymentForm
                         ref={formRef}
-                        totalAmount={totalAmount}
+                        totalAmount={amountToPay}
+                        currency={due?.currency}
                         returnUrl={returnUrl}
                         onSuccess={onPaymentSuccess}
                         hideButton
                       />
                     )}
 
-                    {intentError && (
-                      <div
-                        className={`flex items-start gap-3 rounded-xl p-4 mt-4 border ${
-                          isAwaitingApproval
-                            ? "bg-amber-500/10 border-amber-500/30"
-                            : "bg-red-500/10 border-red-500/30"
-                        }`}
-                      >
-                        <span
-                          className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${
-                            isAwaitingApproval ? "text-amber-400" : "text-red-400"
-                          }`}
-                        >
-                          {isAwaitingApproval ? "hourglass_top" : "error"}
-                        </span>
-                        <div>
-                          <p
-                            className={`text-sm font-medium ${
-                              isAwaitingApproval ? "text-amber-300" : "text-red-400"
-                            }`}
-                          >
-                            {intentError}
-                          </p>
-                          <button
-                            onClick={() => {
-                              setIntentError(null);
-                              setLoadingIntent(true);
-                              createPaymentIntent({
-                                amount: totalAmount,
-                                currency: "php",
-                                bookingId: bookingId!,
-                                description: "Venue Direct Booking",
-                              })
-                                .then(({ clientSecret: secret }) =>
-                                  setClientSecret(secret),
-                                )
-                                .catch((err) =>
-                                  setIntentError(
-                                    err?.response?.data?.message ||
-                                      "Could not initialize payment.",
-                                  ),
-                                )
-                                .finally(() => setLoadingIntent(false));
-                            }}
-                            className="mt-2 text-xs text-white/60 hover:text-white underline"
-                          >
-                            {isAwaitingApproval ? "Check again" : "Try again"}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    {intentError && <div className="mt-4">{errorBox}</div>}
                   </div>
 
                   {/* Contact Info Panel */}
@@ -373,7 +350,8 @@ export default function VenueCheckoutClient() {
                             </>
                           ) : (
                             <>
-                              Confirm & Pay {formatCurrency(totalAmount)}
+                              Confirm & Pay{" "}
+                              {formatCurrency(amountToPay, due?.currency)}
                               <span className="material-symbols-outlined">
                                 arrow_forward
                               </span>
@@ -429,11 +407,15 @@ export default function VenueCheckoutClient() {
                       </span>
                       Payment
                     </h2>
-                    {loadingIntent ? (
+                    {paymentSuccess ? (
+                      successPanel
+                    ) : loadingIntent ? (
                       <div className="flex items-center gap-3 py-8 justify-center text-white/50">
                         <span className="h-5 w-5 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
                         Initializing secure payment…
                       </div>
+                    ) : intentError ? (
+                      errorBox
                     ) : (
                       <div className="py-8 text-center text-white/40">
                         <p>No payment information available.</p>
@@ -542,22 +524,23 @@ export default function VenueCheckoutClient() {
                   <div className="border-t border-dashed border-white/20 pt-4">
                     <div className="flex justify-between items-end">
                       <span className="text-white font-bold font-display">
-                        Total
+                        {partlyPaid ? "Left to pay" : "Total"}
                       </span>
                       <span className="text-3xl font-display font-bold text-accent text-shadow-glow">
-                        {totalAmount > 0
-                          ? formatCurrency(totalAmount)
+                        {amountToPay > 0
+                          ? formatCurrency(amountToPay, payCurrency)
                           : "Processing…"}
                       </span>
                     </div>
-                    {/* Charging always happens in PHP — this is a
-                        display-only estimate, never the authoritative
-                        charge amount. */}
-                    {totalAmount > 0 && currency !== DEFAULT_CURRENCY && (
-                      <p className="text-right text-xs text-text-muted mt-1">
-                        ≈ {format(totalAmount)}
-                      </p>
-                    )}
+                    {/* A display-only estimate in the viewer's own currency
+                        for a PHP charge, never the amount charged. */}
+                    {amountToPay > 0 &&
+                      payCurrency === DEFAULT_CURRENCY &&
+                      currency !== DEFAULT_CURRENCY && (
+                        <p className="text-right text-xs text-text-muted mt-1">
+                          ≈ {format(amountToPay)}
+                        </p>
+                      )}
                   </div>
                 </div>
 

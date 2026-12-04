@@ -147,14 +147,38 @@ function toGuestBody({ firstName, lastName, email }: GuestInput) {
   };
 }
 
-// 4. Create Stripe Payment Intent
+// 4. Create Stripe Payment Intent. The server decides what is charged: the
+// booking's total less what is paid, in the currency of its country
+// (api#559). Sending an amount only risks a 409 AMOUNT_MISMATCH, so none is
+// sent; the response says what the card will be charged.
 export async function createPaymentIntent(payload: {
-  amount: number;
-  currency?: string;
-  bookingId?: string;
+  bookingId: string;
   description?: string;
-}): Promise<{ clientSecret: string; paymentIntentId: string }> {
+}): Promise<{
+  clientSecret: string;
+  paymentIntentId: string;
+  amount: number;
+  currency: string;
+}> {
   const resp = await api.post("/payments/create-intent", payload);
+  return resp.data?.data;
+}
+
+export interface BookingBalance {
+  totalAmount: number;
+  paidAmount: number;
+  remainingBalance: number;
+  currency: string;
+  /** Open, with something left to pay. */
+  payable: boolean;
+}
+
+// What is paid and what is left on a booking of any kind, from the same
+// numbers create-intent charges.
+export async function fetchBookingBalance(
+  bookingId: string,
+): Promise<BookingBalance> {
+  const resp = await api.get(`/payments/booking/${bookingId}/balance`);
   return resp.data?.data;
 }
 
