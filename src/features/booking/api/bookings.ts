@@ -3,6 +3,7 @@ import type {
   BookingEditRequest,
   BookingGuest,
   BookingKind,
+  GuestAnswer,
   GuestInput,
 } from "@/features/booking/types/booking.types";
 
@@ -20,6 +21,25 @@ export async function checkInBooking(
   ticketCode: string,
 ): Promise<CheckInResult> {
   const resp = await api.patch("/bookings/check-in", { ticketCode });
+  return resp.data?.data;
+}
+
+/** One guest as the door team gets them back from their own code. */
+export interface CheckedInGuest {
+  bookingId: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  inviteStatus: GuestAnswer;
+  checkedIn: boolean;
+}
+
+// Door team: check one guest in with the guest's own code. The API checks the
+// code against the event, not a booking, so `bookingId` says whose guest it was.
+export async function checkInGuest(
+  ticketCode: string,
+): Promise<CheckedInGuest> {
+  const resp = await api.patch("/bookings/attendees/check-in", { ticketCode });
   return resp.data?.data;
 }
 
