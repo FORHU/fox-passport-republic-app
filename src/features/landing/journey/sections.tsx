@@ -27,27 +27,33 @@ const APPLY_CTA =
  * Supplying events, as the plan's schedule of trades. Each row opens that
  * role's public docs page (/earn/<key>). They used to link straight to the
  * protected apply routes, which bounced signed-out visitors to the hero.
+ * It opens the For businesses page (/earn), where its title is the page's h1.
  */
-export function EarnBlock() {
+export function EarnBlock({ heading: Heading = "h2" }: { heading?: "h1" | "h2" } = {}) {
   const foxers = useFoxerTotal();
   const user = useAuthStore((s) => s.user);
 
   return (
     <section
       id="earn"
-      className="scroll-mt-28 border-t-2 border-white px-5 py-16 sm:px-10 sm:py-24"
+      className="scroll-mt-28 px-5 py-16 sm:px-10 sm:py-24"
     >
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-16">
         <div>
-          <h2 className="font-landing-display text-4xl leading-[0.92] text-white sm:text-5xl">
+          <Heading className="font-landing-display text-4xl leading-[0.92] text-white sm:text-5xl">
             Supply a zone. Get booked for the{" "}
             <span className="text-(--accent-text)">whole night</span>.
-          </h2>
+          </Heading>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-white/75 sm:text-base">
             List your venue, gear or services once. Event Foxers bundle your
             listing into complete event packages, so you get booked without
             selling.
           </p>
+          <ul className="font-landing-mono mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold uppercase tracking-[0.12em] text-white/75">
+            <li>Free to list</li>
+            <li>Reviewed by our team</li>
+            <li>Bookings and payouts in one dashboard</li>
+          </ul>
           {/* /onboarding is protected: signed out, sign in first.
               "Free": there is no listing or setup fee, only the
               platform fee on bookings. */}
@@ -122,40 +128,37 @@ export function EarnBlock() {
 // ---------------------------------------------------------------------------
 
 // Smaller than the hero headline, so the page's first line stays its biggest.
-// No Foxer count here: the hero's closing card and the earn block show it.
+// No Foxer count here: the hero's closing card and the proof strip show it.
 export function ClosingCta() {
-  const user = useAuthStore((s) => s.user);
-  const openSignup = useAuthStore((s) => s.openSignup);
   const action =
-    "group flex items-center justify-between gap-4 bg-accent px-6 py-5 text-base font-extrabold text-black transition-colors hover:bg-accent-hover";
+    "group flex items-center justify-between gap-4 px-6 py-5 text-base font-extrabold transition-colors";
   return (
     <section className="px-5 pb-20 sm:px-10 sm:pb-28">
       <div className="mx-auto grid max-w-6xl overflow-hidden rounded-2xl border-2 border-white lg:grid-cols-[1fr_22rem]">
         <h2 className="font-landing-display p-8 text-5xl leading-[0.9] text-white sm:p-12 sm:text-6xl">
-          Book your
+          Plan your
           <br />
-          <span className="text-(--accent-text)">first event</span>.
+          <span className="text-(--accent-text)">next event</span>.
         </h2>
         <div className="grid border-t-2 border-white lg:border-l-2 lg:border-t-0">
           <p className="border-b border-white/15 px-6 py-6 text-sm leading-relaxed text-white/75">
             <span className="font-bold text-white">Free to join.</span> Browse
             every package without an account; you only need one when you book.
           </p>
-          {user ? (
-            <Link href="/packages" className={action}>
-              Find an event
-              <Arrow className="text-2xl" />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={openSignup}
-              className={`${action} cursor-pointer text-left`}
-            >
-              Create a free account
-              <Arrow className="text-2xl" />
-            </button>
-          )}
+          <Link
+            href="/packages"
+            className={`${action} bg-accent text-black hover:bg-accent-hover`}
+          >
+            Find a package
+            <Arrow className="text-2xl" />
+          </Link>
+          <Link
+            href="/earn"
+            className={`${action} border-t border-white/15 text-white hover:bg-white/5`}
+          >
+            List your business
+            <Arrow className="text-2xl" />
+          </Link>
         </div>
       </div>
     </section>

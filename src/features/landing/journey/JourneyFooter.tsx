@@ -5,6 +5,7 @@ const COLUMNS = [
     title: "Discover",
     links: [
       ["Find events", "/packages"],
+      ["How it works", "/how-it-works"],
       ["Find Foxers", "/search"],
       ["Categories", "/categories"],
       ["Map", "/venues/map"],
@@ -16,7 +17,7 @@ const COLUMNS = [
     links: [
       // Public pages only: the apply routes need sign-in, so a signed-out
       // visitor was bounced. The role docs ask them to sign in at Apply.
-      ["See the roles", "#earn"],
+      ["For businesses", "/earn"],
       ["Event Foxer", "/earn/event"],
       ["Venue Foxer", "/earn/venue"],
     ],
