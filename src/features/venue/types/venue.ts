@@ -16,6 +16,18 @@ export enum VenueType {
   OTHER = "other",
 }
 
+/** How far a venue serves, narrowest first: the API's `VenueCoverage`. */
+export const VENUE_COVERAGE_AREAS = [
+  "local",
+  "municipal",
+  "city",
+  "province",
+  "national",
+  "international",
+] as const;
+
+export type CoverageArea = (typeof VENUE_COVERAGE_AREAS)[number];
+
 export interface Host {
   id?: string;
   name: string;
@@ -77,6 +89,7 @@ export interface Venue {
   lat?: number | null;
   lng?: number | null;
   boundary?: [number, number][] | null;
+  coverageArea?: CoverageArea | null;
   image?: string;
   images?: string[];
   rating?: number;
@@ -129,6 +142,8 @@ export interface VenueUpdatePayload {
   district?: string;
   country?: string;
   boundary?: [number, number][];
+  /** `null` clears a saved area. */
+  coverageArea?: CoverageArea | null;
   price: number;
   extraGuestRate?: number;
   spaceType: string[];

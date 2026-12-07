@@ -21,3 +21,4 @@ export {
   HouseRules,
 } from "./VenueExtras";
 export { CustomExperienceBuilder } from "./ExperienceBuilder";
+export { VenueCoverage } from "./VenueCoverage";

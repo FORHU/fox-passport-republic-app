@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState, useId } from "react";
+import React, { useCallback, useEffect, useMemo, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
@@ -9,11 +9,14 @@ import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
+import { confirmBookingPayment } from "@/features/booking/api/bookings";
+import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import {
-  createPaymentIntent,
-  confirmBookingPayment,
-} from "@/features/booking/api/bookings";
+  isAwaitingAgreement,
+  isShortPayment,
+} from "@/features/booking/lib/payment";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentIntentError from "./PaymentIntentError";
 import { toast } from "sonner";
 import { formatCurrency } from "@/shared/lib/currency";
 import { BackButton } from "@/shared/components/ui/BackButton";
@@ -40,44 +43,47 @@ export default function CheckoutClient() {
   const theme = useThemeStore((s) => s.theme);
 
   const fieldId = useId();
-  const [loadingIntent, setLoadingIntent] = useState(false);
-  const [intentError, setIntentError] = useState<string | null>(null);
+  const {
+    start: fetchPaymentIntent,
+    loading: loadingIntent,
+    error: intentError,
+    due,
+  } = usePaymentIntent({
+    bookingId: draftBookingId,
+    description: `Booking: ${venueName}`,
+    onClientSecret: setClientSecret,
+  });
+  // What the card is charged comes from the server (api#559): the booking's
+  // total less what is paid. Checkout's own sum is only shown until it answers.
+  const amountToPay = due?.amount ?? totalAmount;
+  const partlyPaid = !!due && due.amount < totalAmount;
+  const bookingHref = draftBookingId ? `/booking/${draftBookingId}` : undefined;
 
   const onPaymentSuccess = async (paymentIntentId: string) => {
-    toast.success("Payment successful! Your booking is confirmed.");
     try {
-      if (draftBookingId && totalAmount > 0) {
-        await confirmBookingPayment(draftBookingId, paymentIntentId, totalAmount);
+      if (draftBookingId) {
+        await confirmBookingPayment(draftBookingId, paymentIntentId, amountToPay);
       }
-    } catch {
-      // Booking was already confirmed via webhook — safe to ignore
+    } catch (err) {
+      // The payment is kept but didn't cover what was left: the booking page
+      // shows what is still to pay.
+      if (isShortPayment(err) && bookingHref) {
+        toast.error(
+          "This payment didn't cover the booking. It's saved; see what's left to pay.",
+        );
+        router.push(bookingHref);
+        return;
+      }
+      // Otherwise the webhook already confirmed it — safe to ignore
     }
+    toast.success("Payment successful! Your booking is confirmed.");
     router.push("/checkout/success");
   };
 
-  const fetchPaymentIntent = useCallback(() => {
-    setLoadingIntent(true);
-    setIntentError(null);
-
-    createPaymentIntent({
-      amount: totalAmount,
-      currency: "php",
-      ...(draftBookingId ? { bookingId: draftBookingId } : {}),
-      description: `Booking: ${venueName}`,
-    })
-      .then(({ clientSecret: secret }) => setClientSecret(secret))
-      .catch((err) =>
-        setIntentError(
-          err?.response?.data?.message ||
-            "Could not initialize payment. Please try again.",
-        ),
-      )
-      .finally(() => setLoadingIntent(false));
-  }, [totalAmount, draftBookingId, venueName, setClientSecret]);
-
-  // Request a PaymentIntent when the component mounts (if not already fetched)
+  // Ask the server for the payment on arrival. A cached clientSecret is asked
+  // about again too: the server hands back the same intent while the amount
+  // is unchanged, and this is how checkout learns what it charges.
   useEffect(() => {
-    if (clientSecret || totalAmount <= 0) return;
     fetchPaymentIntent();
   }, []);
 
@@ -197,43 +203,12 @@ export default function CheckoutClient() {
                 )}
 
                 {intentError && (
-                  <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6">
-                    <span className="material-symbols-outlined text-red-400 text-[18px] mt-0.5 shrink-0">
-                      error
-                    </span>
-                    <div>
-                      <p className="text-red-400 text-sm font-medium">
-                        {intentError}
-                      </p>
-                      <button
-                        onClick={() => {
-                          setIntentError(null);
-                          setLoadingIntent(true);
-                          createPaymentIntent({
-                            amount: totalAmount,
-                            currency: "php",
-                            ...(draftBookingId
-                              ? { bookingId: draftBookingId }
-                              : {}),
-                            description: `Booking: ${venueName}`,
-                          })
-                            .then(({ clientSecret: secret }) =>
-                              setClientSecret(secret),
-                            )
-                            .catch((err) =>
-                              setIntentError(
-                                err?.response?.data?.message ||
-                                  "Could not initialize payment.",
-                              ),
-                            )
-                            .finally(() => setLoadingIntent(false));
-                        }}
-                        className="mt-2 text-xs text-white/60 hover:text-white underline"
-                      >
-                        Try again
-                      </button>
-                    </div>
-                  </div>
+                  <PaymentIntentError
+                    failure={intentError}
+                    onRetry={fetchPaymentIntent}
+                    bookingHref={bookingHref}
+                    waiting={isAwaitingAgreement(intentError)}
+                  />
                 )}
 
                 {!loadingIntent &&
@@ -246,7 +221,8 @@ export default function CheckoutClient() {
                       options={elementsOptions}
                     >
                       <StripePaymentForm
-                        totalAmount={totalAmount}
+                        totalAmount={amountToPay}
+                        currency={due?.currency}
                         onSuccess={onPaymentSuccess}
                         onLoadError={handleElementsLoadError}
                       />
@@ -255,10 +231,9 @@ export default function CheckoutClient() {
 
                 {!loadingIntent &&
                   !intentError &&
-                  !clientSecret &&
-                  totalAmount <= 0 && (
+                  !draftBookingId && (
                     <div className="py-8 text-center text-white/40">
-                      <p>No booking amount found.</p>
+                      <p>No booking found.</p>
                       <Link
                         href="/booking/config"
                         className="mt-2 inline-block text-sm text-accent hover:underline"
@@ -357,17 +332,17 @@ export default function CheckoutClient() {
                         <span className="text-white/50">×{guestCount}</span>
                       </span>
                       <span className="text-white font-medium">
-                        {formatCurrency(totalAmount)}
+                        {formatCurrency(totalAmount, due?.currency)}
                       </span>
                     </div>
                   </div>
                   <div className="border-t border-dashed border-white/20 pt-4">
                     <div className="flex justify-between items-end">
                       <span className="text-white font-bold font-display">
-                        Total
+                        {partlyPaid ? "Left to pay" : "Total"}
                       </span>
                       <span className="text-3xl font-display font-bold text-accent text-shadow-glow">
-                        {formatCurrency(totalAmount)}
+                        {formatCurrency(amountToPay, due?.currency)}
                       </span>
                     </div>
                   </div>

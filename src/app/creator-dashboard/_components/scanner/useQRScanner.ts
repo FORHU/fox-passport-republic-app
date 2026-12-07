@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkInBooking } from "@/features/booking/api/bookings";
+import { NOT_ALLOWED_TO_CHECK_IN } from "@/features/booking/lib/doorErrors";
 import { ModeTab, ScanResult, ScanState } from "./types";
 
 export function useQRScanner() {
@@ -50,10 +51,15 @@ export function useQRScanner() {
           setLastResult({
             ticketCode: code,
             message: "Checked in — payout released to your account!",
+            bookingId: res.id,
           });
         } else {
           setScanState("already_checked_in");
-          setLastResult({ ticketCode: code, message: "Already checked in" });
+          setLastResult({
+            ticketCode: code,
+            message: "Already checked in",
+            bookingId: res.id,
+          });
         }
       } catch (err: any) {
         const status = err?.response?.status;
@@ -65,9 +71,8 @@ export function useQRScanner() {
               "Ticket not paid — payment required before check-in";
             break;
           case 403:
-            msg =
-              err?.response?.data?.message ||
-              "You are not the authorized check-in manager for this booking";
+            // The API's own text here is for developers.
+            msg = NOT_ALLOWED_TO_CHECK_IN;
             break;
           case 404:
             msg =

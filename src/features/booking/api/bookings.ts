@@ -3,6 +3,9 @@ import type {
   BookingEditRequest,
   BookingGuest,
   BookingKind,
+  BookingVisibilityBody,
+  BookingVisibilityResponse,
+  GuestAnswer,
   GuestInput,
 } from "@/features/booking/types/booking.types";
 
@@ -20,6 +23,25 @@ export async function checkInBooking(
   ticketCode: string,
 ): Promise<CheckInResult> {
   const resp = await api.patch("/bookings/check-in", { ticketCode });
+  return resp.data?.data;
+}
+
+/** One guest as the door team gets them back from their own code. */
+export interface CheckedInGuest {
+  bookingId: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  inviteStatus: GuestAnswer;
+  checkedIn: boolean;
+}
+
+// Door team: check one guest in with the guest's own code. The API checks the
+// code against the event, not a booking, so `bookingId` says whose guest it was.
+export async function checkInGuest(
+  ticketCode: string,
+): Promise<CheckedInGuest> {
+  const resp = await api.patch("/bookings/attendees/check-in", { ticketCode });
   return resp.data?.data;
 }
 
@@ -121,6 +143,30 @@ export async function removeGuest(attendeeId: string): Promise<void> {
   await api.delete(`/bookings/attendees/${attendeeId}`);
 }
 
+// Who can come (api#547): private, or public with a name, a description and
+// open spots. Only the citizen who booked may read or change it; the API
+// refuses open spots that don't fit beside the guest list.
+
+/** Reads who can come to a booking. */
+export async function fetchBookingVisibility(
+  bookingId: string,
+): Promise<BookingVisibilityResponse> {
+  const resp = await api.get(`/bookings/${bookingId}/visibility`);
+  return resp.data?.data;
+}
+
+/**
+ * Saves who can come. Saving a public event asks the venue owner to agree,
+ * and the booking is paid only once they do (api#578).
+ */
+export async function saveBookingVisibility(
+  bookingId: string,
+  body: BookingVisibilityBody,
+): Promise<BookingVisibilityResponse> {
+  const resp = await api.put(`/bookings/${bookingId}/visibility`, body);
+  return resp.data?.data;
+}
+
 /**
  * A new invitation link for one guest (api#569, app#456): the old one stops
  * working. The citizen who booked only.
@@ -155,14 +201,38 @@ function toGuestBody({ firstName, lastName, email }: GuestInput) {
   };
 }
 
-// 4. Create Stripe Payment Intent
+// 4. Create Stripe Payment Intent. The server decides what is charged: the
+// booking's total less what is paid, in the currency of its country
+// (api#559). Sending an amount only risks a 409 AMOUNT_MISMATCH, so none is
+// sent; the response says what the card will be charged.
 export async function createPaymentIntent(payload: {
-  amount: number;
-  currency?: string;
-  bookingId?: string;
+  bookingId: string;
   description?: string;
-}): Promise<{ clientSecret: string; paymentIntentId: string }> {
+}): Promise<{
+  clientSecret: string;
+  paymentIntentId: string;
+  amount: number;
+  currency: string;
+}> {
   const resp = await api.post("/payments/create-intent", payload);
+  return resp.data?.data;
+}
+
+export interface BookingBalance {
+  totalAmount: number;
+  paidAmount: number;
+  remainingBalance: number;
+  currency: string;
+  /** Open, with something left to pay. */
+  payable: boolean;
+}
+
+// What is paid and what is left on a booking of any kind, from the same
+// numbers create-intent charges.
+export async function fetchBookingBalance(
+  bookingId: string,
+): Promise<BookingBalance> {
+  const resp = await api.get(`/payments/booking/${bookingId}/balance`);
   return resp.data?.data;
 }
 
