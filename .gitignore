@@ -46,6 +46,7 @@ next-env.d.ts
 # test output
 /test-results/
 /playwright-report/
+/e2e/.auth/
 
 # agent skills installed via `npx skills` (npx skills@latest add ...) —
 # .claude/skills/ is that installer's per-tool symlink target, not part of
