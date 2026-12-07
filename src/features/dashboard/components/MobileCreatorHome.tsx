@@ -8,6 +8,7 @@ import { useFoxerDashboard } from "@/features/dashboard/hooks/useFoxerDashboard"
 import { useRoleAccess } from "@/shared/auth/useRoleAccess";
 import { formatCurrency } from "@/shared/lib/currency";
 import { CREATOR_DASHBOARD_BG } from "./dashboardBackground";
+import { PackagesWaitingCard } from "./PackagesWaitingCard";
 
 const STRIPE_BG = `repeating-linear-gradient(135deg,rgba(255,255,255,0.03) 0px,rgba(255,255,255,0.03) 1px,transparent 1px,transparent 12px)`;
 
@@ -134,6 +135,8 @@ export default function MobileCreatorHome({
         </div>
 
         {organizing && <div style={{ marginBottom: 28 }}>{organizing}</div>}
+
+        {canManageEvents && <PackagesWaitingCard className="mb-7" />}
 
         {/* KPI cards — real data (useFoxerDashboard), and only for someone
             with a listing of their own to measure. An Organizer or Investor

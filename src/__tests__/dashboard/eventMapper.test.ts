@@ -54,6 +54,32 @@ describe("mapTemplateToEventItem", () => {
     });
   });
 
+  it("reads the package's standing from its lines (mobile#509 parity)", () => {
+    const item = mapTemplateToEventItem({
+      ...template,
+      status: "draft",
+      templateAssets: [
+        {
+          id: "ta1",
+          matched: true,
+          matchRequestStatus: "declined",
+          declineReason: "price_too_low",
+          asset: { name: "Speakers", ownerId: "gear-owner" },
+        },
+      ],
+    });
+    expect(item.package?.status).toBe("draft");
+    expect(item.package?.lines).toEqual([
+      expect.objectContaining({
+        name: "Speakers",
+        kind: "gear",
+        answer: "declined",
+        declineReason: "price_too_low",
+        supplierId: "gear-owner",
+      }),
+    ]);
+  });
+
   it("falls back for display on a bare template", () => {
     expect(mapTemplateToEventItem({ id: "t2" })).toMatchObject({
       title: "Untitled",
