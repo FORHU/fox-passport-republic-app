@@ -105,4 +105,19 @@ describe("EventCard on the Categories page", () => {
     );
     expect(screen.getByText("Location TBD")).toBeTruthy();
   });
+
+  // app#444: a package held at one of the host's Places (api#520).
+  it("names the Place and its city when there is no venue", () => {
+    render(
+      <EventCard
+        event={template({
+          targetCity: undefined,
+          targetState: undefined,
+          templateVenues: [],
+          place: { id: "p1", name: "Our garden", city: "City of Tagaytay" },
+        })}
+      />,
+    );
+    expect(screen.getByText("Our garden · City of Tagaytay")).toBeTruthy();
+  });
 });

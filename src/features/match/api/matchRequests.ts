@@ -3,7 +3,6 @@ import type {
   MatchQuote,
   MatchRequest,
   MatchRequestDetail,
-  MyPlace,
   PayMatchRequestResult,
   QuoteLineInput,
   SubmitMatchRequest,
@@ -105,12 +104,6 @@ export async function declineQuote(
     ...(reason ? { reason } : {}),
   });
   return data.data;
-}
-
-/** The signed-in Citizen's Places (api#518), for an own-idea request. */
-export async function listMyPlaces(): Promise<MyPlace[]> {
-  const { data } = await api.get("/places/mine");
-  return data.data ?? [];
 }
 
 /** A Foxer's own service or gear, as a quotation line can name it. */

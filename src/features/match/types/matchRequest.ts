@@ -129,20 +129,8 @@ export interface PayMatchRequestResult {
   clientSecret: string | null;
 }
 
-/** A Place as its creator sees it (`GET /v1/places/mine`). */
-export interface MyPlace {
-  type: "place";
-  id: string;
-  name: string;
-  city: string;
-  state: string | null;
-  country: string;
-  addressLine: string;
-  lat: number;
-  lng: number;
-  notes: string | null;
-  archived: boolean;
-}
+/** A Place as its creator sees it; shared with other features (app#444). */
+export type { MyPlace } from "@/shared/api/places";
 
 /** States in which nothing more will happen to the request. */
 export const FINISHED_STATES: readonly MatchRequestState[] = [

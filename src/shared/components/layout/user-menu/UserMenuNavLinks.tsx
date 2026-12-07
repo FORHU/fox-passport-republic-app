@@ -8,6 +8,7 @@ import {
   Bell,
   Heart,
   IdCard,
+  MapPin,
   Luggage,
   MessageSquare,
   Settings,
@@ -54,6 +55,8 @@ export function UserMenuNavLinks({
         ]
       : []),
     { label: "Wishlists", icon: Heart, href: "/wishlists" },
+    // Your own Places, for own-idea requests and packages (app#444).
+    { label: "My places", icon: MapPin, href: "/user/places" },
     {
       label: "Trips",
       icon: Luggage,
