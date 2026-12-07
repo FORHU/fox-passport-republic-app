@@ -122,6 +122,14 @@ export async function removeGuest(attendeeId: string): Promise<void> {
 }
 
 /**
+ * A new invitation link for one guest (api#569, app#456): the old one stops
+ * working. The citizen who booked only.
+ */
+export async function resendInvitation(attendeeId: string): Promise<void> {
+  await api.post(`/bookings/attendees/${attendeeId}/invitation/resend`);
+}
+
+/**
  * Closes a booking's guest list, so the event's host sees who is on it, or
  * opens it again (api#551). The API allows it only to the citizen who booked,
  * while the booking is live and the event hasn't started.
