@@ -287,6 +287,52 @@ export function mergeLocationsByCity(
   return stops;
 }
 
+/**
+ * The lowest package price for each kind of event, for the "from" line on the
+ * kinds index. A kind with no priced event has no entry, so nothing is shown
+ * rather than a made-up starting price.
+ */
+export function lowestPriceByKind(
+  events: LandingEvent[],
+): Record<string, number> {
+  const lowest: Record<string, number> = {};
+  for (const event of events) {
+    const price = event.estimatedTotal;
+    if (!event.category || !price || price <= 0) continue;
+    if (!(event.category in lowest) || price < lowest[event.category]) {
+      lowest[event.category] = price;
+    }
+  }
+  return lowest;
+}
+
+export interface CityEntry {
+  city: string;
+  country?: string;
+  /** Distinct bookable events in and around the city. */
+  count: number;
+}
+
+/**
+ * The cities with the most bookable events, busiest first, from the same
+ * merged locations the globe pins use, so the two never disagree. Wherever
+ * events are listed, worldwide: there is no fixed list of cities.
+ */
+export function topCities(
+  locations: LandingEventLocation[],
+  max = 6,
+): CityEntry[] {
+  return mergeLocationsByCity(locations)
+    .map((location) => ({
+      city: location.city,
+      country: location.country,
+      count: new Set(location.events.map((event) => event.id)).size,
+    }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
+    .slice(0, max);
+}
+
 export function eventLocationCollection(locations: LandingEventLocation[]) {
   return {
     type: "FeatureCollection" as const,

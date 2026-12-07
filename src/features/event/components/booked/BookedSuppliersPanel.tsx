@@ -3,7 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { formatCurrency } from "@/shared/lib/currency";
-import { formatWhen, reasonLabel } from "@/shared/lib/eventEdit";
+import {
+  formatWhen,
+  reasonLabel,
+  supplierDeclineReasonLabel,
+} from "@/shared/lib/eventEdit";
 import type {
   BookedEventDetail,
   BookedSupplierRow,
@@ -131,6 +135,12 @@ export function BookedSuppliersPanel({
                     <p className="font-bold text-red-300">
                       {reasonLabel(s.reason, s.cause)}
                     </p>
+                    {s.declineReason && (
+                      <p className="wrap-break-word text-white/70">
+                        {supplierDeclineReasonLabel(s.declineReason, s.kind)}
+                        {s.declineNote ? `: “${s.declineNote}”` : ""}
+                      </p>
+                    )}
                     {s.pendingProposalId ? (
                       <p className="text-white/60">
                         Replacement sent, waiting for the citizen

@@ -43,8 +43,9 @@ interface LandingHeaderProps {
 // screens the landing links open from the menu button.
 const LANDING_TABS = [
   { label: "Find events", href: "/#events" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "List your business", href: "/#earn" },
+  { label: "How it works", href: "/how-it-works" },
+  { label: "For businesses", href: "/earn" },
+  { label: "Help", href: "/#faq" },
 ];
 
 export default function LandingHeader({

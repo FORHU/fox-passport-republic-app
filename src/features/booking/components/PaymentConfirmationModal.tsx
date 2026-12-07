@@ -7,6 +7,7 @@ import { formatCurrency } from "@/shared/lib/currency";
 
 interface PaymentConfirmationModalProps {
   amount: number;
+  currency?: string;
   isSubmitting?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -14,6 +15,7 @@ interface PaymentConfirmationModalProps {
 
 export default function PaymentConfirmationModal({
   amount,
+  currency,
   isSubmitting = false,
   onCancel,
   onConfirm,
@@ -85,7 +87,7 @@ export default function PaymentConfirmationModal({
               Total due
             </span>
             <span className="font-display text-3xl font-bold text-accent">
-              {formatCurrency(amount)}
+              {formatCurrency(amount, currency)}
             </span>
           </div>
 

@@ -60,7 +60,7 @@ describe("Earn role docs", () => {
     const hrefs = Array.from(column.querySelectorAll("a")).map((a) =>
       a.getAttribute("href"),
     );
-    expect(hrefs).toEqual(["#earn", "/earn/event", "/earn/venue"]);
+    expect(hrefs).toEqual(["/earn", "/earn/event", "/earn/venue"]);
   });
 
   it("points the shared footer's Become a Foxer at the role docs", () => {

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/shared/lib/axios";
+import type { CoverageArea } from "@/features/venue/types/venue";
 
 interface VenueImage {
   id: string;
@@ -53,6 +54,8 @@ export interface Venue {
   lat?: number | null;
   lng?: number | null;
   boundary?: [number, number][] | null;
+  /** How far the venue serves (mobile#498); null when not set. */
+  coverageArea?: CoverageArea | null;
   category: VenueCategory | null;
   pricing: VenuePricing[];
   images: VenueImage[];

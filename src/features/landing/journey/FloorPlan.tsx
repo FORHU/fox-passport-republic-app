@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Arrow } from "./Arrow";
+import { SheetHead } from "./booking";
 
 /**
  * How one night is put together, drawn as an event floor plan. Each zone is
@@ -98,30 +99,6 @@ const ZONES: {
   },
 ];
 
-/** The same order as the hero tour's cards, so the page tells one story. */
-const NOTES = [
-  {
-    title: "Plan it in one place",
-    line: "The venue, the gear and the crew for any event, found and booked in one place.",
-  },
-  {
-    title: "Book people you can trust",
-    line: "Every venue and supplier is ID-checked and reviewed by our team before they can take a booking.",
-  },
-  {
-    title: "Know the price first",
-    line: "Browse complete packages with prices. You only need an account when you book.",
-  },
-  {
-    title: "On the night",
-    line: "Your booking has a QR code. Show it at the entrance and you're checked in.",
-  },
-  {
-    title: "Keep the night",
-    line: "Every event you attend adds a stamp to your FoxPassport.",
-  },
-];
-
 const pct = (r: Rect) => ({
   left: `${r.x}%`,
   top: `${r.y}%`,
@@ -165,7 +142,9 @@ function Plan({
   return (
     <div
       aria-hidden
-      className={`relative text-white ${
+      // The drafting paper sits inside the walls only, so the section around
+      // it keeps the page's plain canvas.
+      className={`landing-plan-grid relative text-white ${
         wide ? "hidden aspect-16/10 md:block" : "aspect-4/5 md:hidden"
       }`}
     >
@@ -225,114 +204,95 @@ function Plan({
   );
 }
 
+/**
+ * "What's in every package", drawn inside How it works (home-sections.tsx)
+ * under its three steps, so the page explains how a night works once.
+ */
 export function FloorPlan() {
   const [active, setActive] = useState<string | null>(null);
 
   return (
-    <section
-      id="how-it-works"
-      className="landing-plan-grid scroll-mt-24 px-5 py-16 sm:px-10 sm:py-24"
-    >
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 grid gap-5 border-b-2 border-white pb-6 lg:grid-cols-[1fr_22rem] lg:items-end">
-          <h2 className="font-landing-display text-4xl leading-[0.92] text-white sm:text-6xl">
-            Everything on the plan is{" "}
-            <span className="text-(--accent-text)">bookable</span>.
-          </h2>
-          <p className="max-w-md text-sm leading-relaxed text-white/75 sm:text-base">
-            A night has five zones. Foxers supply each one, an Event Foxer puts
-            them together into one package, and you book the whole plan at
-            once.
-          </p>
+    <div id="zones" className="scroll-mt-24">
+      <SheetHead
+        title={
+          <>
+            What&apos;s in every{" "}
+            <span className="text-(--accent-text)">package</span>.
+          </>
+        }
+        line="A night has five zones. Foxers supply each one, an Event Foxer puts them together into one package, and you book the whole plan at once."
+      />
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-10">
+        <div>
+          <Plan active={active} setActive={setActive} layout="wide" />
+          <Plan active={active} setActive={setActive} layout="tall" />
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-10">
-          <div>
-            <Plan active={active} setActive={setActive} layout="wide" />
-            <Plan active={active} setActive={setActive} layout="tall" />
-          </div>
-
-          <div className="flex flex-col">
-            <ul className="border-t border-white/15">
-              {ZONES.map((z) => (
-                <li key={z.id}>
-                  <Link
-                    href={z.href}
-                    onPointerEnter={() => setActive(z.id)}
-                    onPointerLeave={() => setActive(null)}
-                    onFocus={() => setActive(z.id)}
-                    onBlur={() => setActive(null)}
-                    className={`group grid grid-cols-[2rem_1fr_auto] items-center gap-3 border-b border-white/15 px-1 py-3 transition-colors ${
-                      active === z.id ? "bg-white/6" : ""
-                    }`}
-                  >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent font-landing-mono text-sm font-bold text-black">
-                      {z.n}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="font-landing-display text-lg leading-none text-white">
-                          {z.name}
-                        </span>
-                        <span
-                          className="font-landing-mono whitespace-nowrap text-xs font-bold uppercase tracking-[0.12em]"
-                          style={{ color: z.ink === LINE ? undefined : z.ink }}
-                        >
-                          {z.who}
-                        </span>
+        <div className="flex flex-col">
+          <ul className="border-t border-white/15">
+            {ZONES.map((z) => (
+              <li key={z.id}>
+                <Link
+                  href={z.href}
+                  onPointerEnter={() => setActive(z.id)}
+                  onPointerLeave={() => setActive(null)}
+                  onFocus={() => setActive(z.id)}
+                  onBlur={() => setActive(null)}
+                  className={`group grid grid-cols-[2rem_1fr_auto] items-center gap-3 border-b border-white/15 px-1 py-3 transition-colors ${
+                    active === z.id ? "bg-white/6" : ""
+                  }`}
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent font-landing-mono text-sm font-bold text-black">
+                    {z.n}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="font-landing-display text-lg leading-none text-white">
+                        {z.name}
                       </span>
-                      <span className="mt-1 block text-sm leading-snug text-white/70">
-                        {z.line}
+                      <span
+                        className="font-landing-mono whitespace-nowrap text-xs font-bold uppercase tracking-[0.12em]"
+                        style={{ color: z.ink === LINE ? undefined : z.ink }}
+                      >
+                        {z.who}
                       </span>
                     </span>
-                    <Arrow className="text-white/70" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/earn/event"
-              className="group mt-3 flex items-center justify-between gap-3 px-1 py-2 text-sm text-white/75 hover:text-white"
-            >
-              <span>
-                <span className="font-bold text-white">Event Foxers</span> draw
-                the plan: they put the zones together into one package.
-              </span>
-              <Arrow />
-            </Link>
-            <Link
-              href="/packages"
-              className="group mt-6 flex items-center justify-between rounded-2xl bg-accent px-6 py-5 text-black transition-colors hover:bg-accent-hover lg:mt-auto"
-            >
-              <span>
-                <span className="block font-landing-display text-2xl leading-none">
-                  Book the whole plan
-                </span>
-                <span className="mt-1.5 block text-sm font-semibold">
-                  Ready-made events, one booking.
-                </span>
-              </span>
-              <Arrow className="text-2xl" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="mt-14 border-t border-white/15 pt-6">
-          <h3 className="font-landing-display text-2xl text-white">
-            General notes
-          </h3>
-          <ol className="font-landing-mono mt-5 grid list-decimal gap-x-12 gap-y-4 pl-6 text-sm leading-relaxed text-white/75 marker:font-bold marker:text-(--accent-text) md:grid-cols-2">
-            {NOTES.map((note) => (
-              <li key={note.title} className="pl-2">
-                <span className="font-landing-mono font-bold text-white">
-                  {note.title}.
-                </span>{" "}
-                {note.line}
+                    <span className="mt-1 block text-sm leading-snug text-white/70">
+                      {z.line}
+                    </span>
+                  </span>
+                  <Arrow className="text-white/70" />
+                </Link>
               </li>
             ))}
-          </ol>
+          </ul>
+          <Link
+            href="/earn/event"
+            className="group mt-3 flex items-center justify-between gap-3 px-1 py-2 text-sm text-white/75 hover:text-white"
+          >
+            <span>
+              <span className="font-bold text-white">Event Foxers</span> draw
+              the plan: they put the zones together into one package.
+            </span>
+            <Arrow />
+          </Link>
+          <Link
+            href="/packages"
+            className="group mt-6 flex items-center justify-between rounded-2xl bg-accent px-6 py-5 text-black transition-colors hover:bg-accent-hover lg:mt-auto"
+          >
+            <span>
+              <span className="block font-landing-display text-2xl leading-none">
+                Book the whole plan
+              </span>
+              <span className="mt-1.5 block text-sm font-semibold">
+                Ready-made events, one booking.
+              </span>
+            </span>
+            <Arrow className="text-2xl" />
+          </Link>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

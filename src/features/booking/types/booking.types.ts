@@ -70,3 +70,49 @@ export interface BookingEditRequest {
   canDecline: boolean;
   canWithdraw: boolean;
 }
+
+/** What a guest answered to their invitation. */
+export type GuestAnswer = "pending" | "accepted" | "declined";
+
+/**
+ * Someone on a booking's guest list, as `GET /bookings/:id` returns it in
+ * `attendees`. `id` is absent until the server has the guest.
+ */
+export interface BookingGuest {
+  id?: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  inviteStatus?: GuestAnswer;
+  checkedIn?: boolean;
+}
+
+/** A guest as the citizen types them in; email is optional (api#542). */
+export interface GuestInput {
+  firstName: string;
+  lastName: string;
+  email?: string;
+}
+
+/**
+ * Who can come to a booked event, as `GET /bookings/:id/visibility` answers
+ * it to the citizen who booked (api#547). `maxOpenSpots` is the booked guests
+ * not on the guest list.
+ */
+export interface BookingVisibilityResponse {
+  visibility: "private" | "public";
+  name: string | null;
+  description: string | null;
+  openSpots: number;
+  maxOpenSpots: number;
+}
+
+/** The body of `PUT /bookings/:id/visibility`. */
+export type BookingVisibilityBody =
+  | { visibility: "private" }
+  | {
+      visibility: "public";
+      name: string;
+      description: string;
+      openSpots: number;
+    };

@@ -11,6 +11,7 @@ import InboxMessageButton from "@/features/messages/components/InboxMessageButto
 import { useMyAccess } from "@/features/appointment/hooks/useAppointments";
 import { BookedSuppliersPanel } from "@/features/event/components/booked/BookedSuppliersPanel";
 import { useBookedEvent } from "@/features/event/hooks/useBookedEvent";
+import { HostBookingGuests } from "@/features/booking/components/guests/HostBookingGuests";
 
 /**
  * One Event's Suppliers and the bids for its open slots. Composes `messages`
@@ -81,6 +82,26 @@ export default function SuppliersPageClient({ eventId }: { eventId: string }) {
                   ) : null
                 }
               />
+            </section>
+          )}
+
+          {detail?.editableBookingId && (
+            <section className="space-y-3" aria-labelledby="guests-title">
+              <div>
+                <h2
+                  id="guests-title"
+                  className="text-xs font-bold uppercase tracking-widest text-white/40"
+                >
+                  Guest list
+                </h2>
+                <p className="mt-1 text-xs text-white/40">
+                  Who the citizen is bringing. You see the names once they
+                  close the list, never their emails.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 p-4">
+                <HostBookingGuests bookingId={detail.editableBookingId} />
+              </div>
             </section>
           )}
 

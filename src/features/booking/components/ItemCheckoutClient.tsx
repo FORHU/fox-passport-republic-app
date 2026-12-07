@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useId } from "react";
+import React, { useEffect, useMemo, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
@@ -9,8 +9,9 @@ import { useItemBookingStore } from "@/features/booking/store/useItemBookingStor
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
-import { createPaymentIntent } from "@/features/booking/api/bookings";
+import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentIntentError from "./PaymentIntentError";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
@@ -56,10 +57,22 @@ export default function ItemCheckoutClient() {
   const theme = useThemeStore((s) => s.theme);
 
   const fieldId = useId();
-  const [loadingIntent, setLoadingIntent] = useState(false);
-  const [intentError, setIntentError] = useState<string | null>(null);
-
   const typeConfig = itemType ? TYPE_CONFIG[itemType] : TYPE_CONFIG.service;
+  const {
+    start: fetchPaymentIntent,
+    loading: loadingIntent,
+    error: intentError,
+    due,
+  } = usePaymentIntent({
+    bookingId,
+    description: `${typeConfig.label}: ${itemName}`,
+    onClientSecret: setClientSecret,
+  });
+  // What the card is charged comes from the server (api#559): the booking's
+  // total less what is paid, in its country's currency. Checkout's own sum is
+  // only shown until it answers.
+  const amountToPay = due?.amount ?? totalAmount;
+  const payCurrency = due?.currency ?? DEFAULT_CURRENCY;
 
   const formattedDate = scheduledDate
     ? new Date(scheduledDate).toLocaleDateString(undefined, {
@@ -74,26 +87,11 @@ export default function ItemCheckoutClient() {
       ? `${window.location.origin}/booking/item-success`
       : "/booking/item-success";
 
+  // Ask the server for the payment on arrival, a cached clientSecret too:
+  // it hands back the same intent while the amount is unchanged, and this is
+  // how checkout learns what it charges.
   useEffect(() => {
-    if (clientSecret || totalAmount <= 0) return;
-
-    setLoadingIntent(true);
-    setIntentError(null);
-
-    createPaymentIntent({
-      amount: totalAmount,
-      currency: "php",
-      ...(bookingId ? { bookingId } : {}),
-      description: `${typeConfig.label}: ${itemName}`,
-    })
-      .then(({ clientSecret: secret }) => setClientSecret(secret))
-      .catch((err) =>
-        setIntentError(
-          err?.response?.data?.message ||
-            "Could not initialize payment. Please try again.",
-        ),
-      )
-      .finally(() => setLoadingIntent(false));
+    fetchPaymentIntent();
   }, []);
 
   const elementsOptions = useMemo(
@@ -103,24 +101,6 @@ export default function ItemCheckoutClient() {
         : null,
     [clientSecret, theme],
   );
-
-  const retryPaymentIntent = () => {
-    setIntentError(null);
-    setLoadingIntent(true);
-    createPaymentIntent({
-      amount: totalAmount,
-      currency: "php",
-      ...(bookingId ? { bookingId } : {}),
-      description: `${typeConfig.label}: ${itemName}`,
-    })
-      .then(({ clientSecret: secret }) => setClientSecret(secret))
-      .catch((err) =>
-        setIntentError(
-          err?.response?.data?.message || "Could not initialize payment.",
-        ),
-      )
-      .finally(() => setLoadingIntent(false));
-  };
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body relative overflow-x-hidden grow">
@@ -196,22 +176,11 @@ export default function ItemCheckoutClient() {
                 )}
 
                 {intentError && (
-                  <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6">
-                    <span className="material-symbols-outlined text-red-400 text-[18px] mt-0.5 shrink-0">
-                      error
-                    </span>
-                    <div>
-                      <p className="text-red-400 text-sm font-medium">
-                        {intentError}
-                      </p>
-                      <button
-                        onClick={retryPaymentIntent}
-                        className="mt-2 text-xs text-white/60 hover:text-white underline"
-                      >
-                        Try again
-                      </button>
-                    </div>
-                  </div>
+                  <PaymentIntentError
+                    failure={intentError}
+                    onRetry={fetchPaymentIntent}
+                    bookingHref="/booking"
+                  />
                 )}
 
                 {!loadingIntent &&
@@ -220,7 +189,8 @@ export default function ItemCheckoutClient() {
                   elementsOptions && (
                     <Elements stripe={stripePromise} options={elementsOptions}>
                       <StripePaymentForm
-                        totalAmount={totalAmount}
+                        totalAmount={amountToPay}
+                        currency={due?.currency}
                         returnUrl={successUrl}
                       />
                     </Elements>
@@ -228,10 +198,9 @@ export default function ItemCheckoutClient() {
 
                 {!loadingIntent &&
                   !intentError &&
-                  !clientSecret &&
-                  totalAmount <= 0 && (
+                  !bookingId && (
                     <div className="py-8 text-center text-white/40">
-                      <p>No booking amount found.</p>
+                      <p>No booking found.</p>
                       <button
                         onClick={() => router.back()}
                         className="mt-2 inline-block text-sm text-accent hover:underline"
@@ -342,20 +311,22 @@ export default function ItemCheckoutClient() {
                   <div className="border-t border-dashed border-white/20 pt-4">
                     <div className="flex justify-between items-end">
                       <span className="text-white font-bold font-display">
-                        Total
+                        {due && due.amount < totalAmount
+                          ? "Left to pay"
+                          : "Total"}
                       </span>
                       <span className="text-3xl font-display font-bold text-accent text-shadow-glow">
-                        {formatCurrency(totalAmount)}
+                        {formatCurrency(amountToPay, payCurrency)}
                       </span>
                     </div>
-                    {/* Charging always happens in PHP — this is a display-only
-                        estimate for someone whose account currency isn't PHP,
-                        never the authoritative charge amount. */}
-                    {currency !== DEFAULT_CURRENCY && (
-                      <p className="text-right text-xs text-text-muted mt-1">
-                        ≈ {format(totalAmount)}
-                      </p>
-                    )}
+                    {/* A display-only estimate in the viewer's own currency
+                        for a PHP charge, never the amount charged. */}
+                    {payCurrency === DEFAULT_CURRENCY &&
+                      currency !== DEFAULT_CURRENCY && (
+                        <p className="text-right text-xs text-text-muted mt-1">
+                          ≈ {format(amountToPay)}
+                        </p>
+                      )}
                   </div>
                 </div>
 

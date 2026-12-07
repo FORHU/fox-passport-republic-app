@@ -11,7 +11,7 @@ export default function LandingFooter() {
             <BrandLogo className="mb-4 sm:mb-8 w-fit" />
             <p className="text-gray-400 leading-relaxed mb-4 sm:mb-8 max-w-sm text-sm sm:text-base">
               The ultimate platform for the next generation of explorers. We
-              make discovering and booking experiences in the Philippines
+              make discovering and booking events anywhere in the world
               seamless and exciting.
             </p>
           </div>

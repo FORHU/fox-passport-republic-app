@@ -83,7 +83,7 @@ export default function RoleDocs({ slug }: { slug: string }) {
 
       <article className="min-w-0 max-w-3xl">
         <Link
-          href="/#earn"
+          href="/earn"
           className="text-sm text-white/50 transition-colors hover:text-white"
         >
           ← All roles

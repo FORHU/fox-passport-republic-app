@@ -64,7 +64,7 @@ describe("LandingHeader mobile menu", () => {
     const hrefs = within(menu)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/#events", "/#how-it-works", "/#earn"]);
+    expect(hrefs).toEqual(["/#events", "/how-it-works", "/earn", "/#faq"]);
 
     await user.click(within(menu).getByRole("button", { name: "Sign In" }));
     expect(openLogin).toHaveBeenCalled();
@@ -166,7 +166,7 @@ describe("LandingHeader theme switch", () => {
     const hrefs = within(menu)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/#events", "/#how-it-works", "/#earn"]);
+    expect(hrefs).toEqual(["/#events", "/how-it-works", "/earn", "/#faq"]);
 
     const toggle = within(menu).getByRole("switch", { name: "Dark mode" });
     await user.click(toggle);
