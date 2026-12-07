@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   fetch: vi.fn(),
   respond: vi.fn(),
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+  reduce: { value: true },
 }));
 
 vi.mock("@/features/invitation/api/invitations", async (importOriginal) => ({
@@ -19,10 +20,11 @@ vi.mock("@/features/invitation/api/invitations", async (importOriginal) => ({
   respondToInvitation: h.respond,
 }));
 vi.mock("sonner", () => ({ toast: h.toast }));
-// The envelope's reduced-motion path opens on tap with no timers.
+// Reduced motion by default: the cover opens on tap with no timers. A test
+// turns it off to see the cover turn.
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useReducedMotion: () => true,
+  useReducedMotion: () => h.reduce.value,
 }));
 
 import { InvitationPageClient } from "../InvitationPageClient";
@@ -85,6 +87,7 @@ describe("InvitationPageClient", () => {
     h.fetch.mockReset();
     h.respond.mockReset();
     h.toast.mockReset();
+    h.reduce.value = true;
     useAuthStore.setState({ view: "login", isAuthenticated: false });
     sessionStorage.clear();
   });
@@ -170,6 +173,34 @@ describe("InvitationPageClient", () => {
     await waitFor(() => expect(h.respond).toHaveBeenCalledTimes(1));
   });
 
+  it("keeps the ticket behind the cover while it turns, and a second tap skips to it", async () => {
+    h.reduce.value = false;
+    h.fetch.mockResolvedValue(invitation());
+    renderPage();
+    await openSeal();
+    // The cover is turning: the ticket's buttons aren't there yet.
+    expect(screen.queryByRole("button", { name: "I'm going" })).toBeNull();
+    // Tapping the cover again skips the rest.
+    await userEvent.click(screen.getByText("Invitation").closest("button")!);
+    expect(
+      await screen.findByRole("button", { name: "I'm going" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens by itself after the cover has turned when nobody skips it", async () => {
+    h.reduce.value = false;
+    h.fetch.mockResolvedValue(invitation());
+    renderPage();
+    await openSeal();
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "I'm going" },
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("gives the buttons back when the email's answer fails to send", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     h.fetch.mockResolvedValue(invitation());
@@ -251,6 +282,20 @@ describe("InvitationPageClient", () => {
     renderPage();
     await screen.findByText("You're going");
     expect(screen.queryByText("Sign up to get your pass")).toBeNull();
+  });
+
+  it("stamps the ticket like a passport: entry for a yes, declined for a no", async () => {
+    h.fetch.mockResolvedValueOnce(invitation({ status: "accepted" }));
+    const first = renderPage();
+    const going = await screen.findByRole("img", { name: "Going" });
+    expect(going).toHaveTextContent("FoxPassport");
+    expect(going).toHaveTextContent(/entry · 13 dec/i);
+    first.unmount();
+
+    h.fetch.mockResolvedValueOnce(invitation({ status: "declined" }));
+    renderPage();
+    const not = await screen.findByRole("img", { name: "Not going" });
+    expect(not).toHaveTextContent(/declined · 13 dec/i);
   });
 
   it("an answered guest can change their mind", async () => {

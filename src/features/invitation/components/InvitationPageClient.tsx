@@ -3,14 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { EnvelopeReveal } from "./EnvelopeReveal";
+import { PassportReveal, type RevealStage } from "./PassportReveal";
 import { InvitationTicket } from "./InvitationTicket";
 import {
   useInvitation,
   useRespondToInvitation,
 } from "@/features/invitation/hooks/useInvitation";
 import { invitationProblem } from "@/features/invitation/api/invitations";
-import { formatDay, whenWatched } from "@/features/invitation/lib/invitation";
+import { whenWatched } from "@/features/invitation/lib/invitation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { SignUpPanel } from "./SignUpPanel";
 import type {
@@ -20,13 +20,13 @@ import type {
 
 /**
  * The page a guest's invitation link opens (app#456), built to the design
- * canvas (2026-12-04): screen 1, the envelope; screen 2, after "I'm going",
+ * canvas (2026-12-04): screen 1, the passport cover; screen 2, after "I'm going",
  * in a new-guest version (get the app, sign up with the invited email) and
  * an "already on FoxPassport" version (your pass is ready). Public: a guest
  * may have no account. With the app installed the link opens the app instead
  * (app links, mobile#569); this page is for phones without it and computers.
  *
- * Gestalt: one hero per screen (figure/ground: the envelope, then the
+ * Gestalt: one hero per screen (figure/ground: the cover, then the
  * ticket); one lime action per screen (focal point); a top-down line from
  * who invited you to what's next (continuity); each step in its own row or
  * card (common region); "Coming soon" store buttons dashed and dim so they
@@ -57,7 +57,7 @@ export function InvitationPageClient({
 
   return (
     <main
-      className="w-full flex-1 min-h-screen px-4 pb-24 pt-5 text-white"
+      className="w-full flex-1 min-h-screen overflow-x-clip px-4 pb-24 pt-5 text-white"
       // The Creator Studio's background: purple at the sides, lime at the top.
       style={{ background: PAGE_BACKGROUND }}
     >
@@ -174,7 +174,6 @@ function InvitationView({
     );
   }
 
-  const day = formatDay(invitation.event.startAt);
   return (
     <>
       <header className="mt-8 flex flex-col items-center text-center">
@@ -187,58 +186,59 @@ function InvitationView({
         </h1>
       </header>
 
-      <EnvelopeReveal
-        startOpen={false}
-        autoPlay={!!preset}
-        hostFirstName={invitation.hostFirstName}
-        eventName={invitation.event.name}
-        eventDay={day}
-        addressedTo={invitation.guestFirstName}
-        postmark={[day.split(",").slice(0, 2).join(","), invitation.event.city]
-          .filter(Boolean)
-          .join("\n")}
-        onOpened={
-          preset
-            ? () => {
-                stopWatching.current = whenWatched(
-                  () => void answer(preset, true),
-                );
-              }
-            : undefined
-        }
-      >
-        <div className="mt-6">
-          <InvitationTicket invitation={invitation} stamp={null}>
-            {respond.isPending || preset ? (
-              <p className="text-[15px] text-white/75" role="status">
-                Sending your answerâ€¦
-              </p>
-            ) : (
-              <div>
-                <p className="text-[15px] text-white/75">
-                  Hi {invitation.guestFirstName}, are you coming?
+      <div className="mt-6">
+        <PassportReveal
+          startOpen={false}
+          autoPlay={!!preset}
+          hostFirstName={invitation.hostFirstName}
+          addressedTo={invitation.guestFirstName}
+          onOpened={
+            preset
+              ? () => {
+                  stopWatching.current = whenWatched(
+                    () => void answer(preset, true),
+                  );
+                }
+              : undefined
+          }
+        >
+          {(stage) => (
+            <InvitationTicket
+              invitation={invitation}
+              stage={stage}
+              stamp={null}
+            >
+              {respond.isPending || preset ? (
+                <p className="text-[15px] text-white/75" role="status">
+                  Sending your answerâ€¦
                 </p>
-                <div className="mt-3 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void answer("accepted")}
-                    className="h-[52px] rounded-xl bg-accent text-base font-extrabold text-accent-foreground"
-                  >
-                    I&apos;m going
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void answer("declined")}
-                    className="h-11 text-[15px] font-semibold text-white/70 underline underline-offset-4"
-                  >
-                    Can&apos;t make it
-                  </button>
+              ) : (
+                <div>
+                  <p className="text-[15px] text-white/75">
+                    Hi {invitation.guestFirstName}, are you coming?
+                  </p>
+                  <div className="mt-3 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void answer("accepted")}
+                      className="h-[52px] rounded-xl bg-accent text-base font-extrabold text-accent-foreground"
+                    >
+                      I&apos;m going
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void answer("declined")}
+                      className="h-11 text-[15px] font-semibold text-white/70 underline underline-offset-4"
+                    >
+                      Can&apos;t make it
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </InvitationTicket>
-        </div>
-      </EnvelopeReveal>
+              )}
+            </InvitationTicket>
+          )}
+        </PassportReveal>
+      </div>
 
       {preset && (
         <p className="mt-10 border-t border-white/10 pt-4 text-center text-[13px] leading-relaxed text-white/55">
@@ -279,7 +279,7 @@ function GoingView({
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const [later, setLater] = React.useState(false);
   const signingUp = !invitation.hasAccount && !signedIn && !later;
-  // Replay the whole opening: the envelope again, then the stamp and confetti.
+  // Replay the whole opening: the cover again, then the stamp and confetti.
   const [replay, setReplay] = React.useState(0);
   const [replaying, setReplaying] = React.useState(false);
   const confirmation = (
@@ -317,9 +317,10 @@ function GoingView({
     </div>
   );
 
-  const ticket = (
+  const ticket = (stage: RevealStage) => (
     <InvitationTicket
       invitation={invitation}
+      stage={stage}
       stamp="going"
       celebrate={celebrate || replay > 0}
     />
@@ -334,18 +335,16 @@ function GoingView({
       <div className="mt-6 md:col-start-1 md:row-start-2 md:mt-5">
         {/* Always the wrapper: swapping it out after a replay would mount
             the ticket again and stamp it twice. */}
-        <EnvelopeReveal
+        <PassportReveal
           key={replay}
           startOpen={replay === 0}
           autoPlay={replay > 0}
           hostFirstName={invitation.hostFirstName}
-          eventName={invitation.event.name}
-          eventDay={formatDay(invitation.event.startAt)}
           addressedTo={invitation.guestFirstName}
           onOpened={() => setReplaying(false)}
         >
           {ticket}
-        </EnvelopeReveal>
+        </PassportReveal>
         <div className="mt-3 flex justify-center">
           <button
             type="button"

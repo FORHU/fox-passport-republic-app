@@ -15,6 +15,16 @@ export const formatDay = (iso: string) =>
     year: "numeric",
   });
 
+/** "11 DEC", for the stamp. */
+export const formatStampDay = (iso: string) =>
+  new Date(iso)
+    .toLocaleDateString("en-GB", {
+      timeZone: TZ,
+      day: "numeric",
+      month: "short",
+    })
+    .toUpperCase();
+
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
     timeZone: TZ,
