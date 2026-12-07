@@ -101,7 +101,10 @@ function InvitationView({
   // The email's button already chose (`?answer=`): the envelope plays by
   // itself, and the answer goes out when it's open and the page is really
   // being looked at (`whenWatched`), so a link scanner can't answer for them.
-  const preset = status === "pending" ? presetAnswer : null;
+  // If sending it fails, the preset is dropped so the guest gets the buttons
+  // back instead of a "Sendingâ€¦" that never ends.
+  const [presetFailed, setPresetFailed] = React.useState(false);
+  const preset = status === "pending" && !presetFailed ? presetAnswer : null;
   // A yes just given: the ticket shakes as the stamp lands, confetti flies.
   const [celebrate, setCelebrate] = React.useState(false);
   const [fromEmail, setFromEmail] = React.useState(false);
@@ -114,6 +117,7 @@ function InvitationView({
       setCelebrate(value === "accepted");
       setFromEmail(viaEmail);
     } catch (e) {
+      if (viaEmail) setPresetFailed(true);
       const problem = invitationProblem(e);
       toast.error(
         problem === "closed"
@@ -207,7 +211,7 @@ function InvitationView({
           <InvitationTicket invitation={invitation} stamp={null}>
             {respond.isPending || preset ? (
               <p className="text-[15px] text-white/75" role="status">
-                Sending your answer…
+                Sending your answerâ€¦
               </p>
             ) : (
               <div>
@@ -218,7 +222,7 @@ function InvitationView({
                   <button
                     type="button"
                     onClick={() => void answer("accepted")}
-                    className="h-[52px] rounded-xl bg-accent text-base font-extrabold text-[#0B0C0F]"
+                    className="h-[52px] rounded-xl bg-accent text-base font-extrabold text-accent-foreground"
                   >
                     I&apos;m going
                   </button>
@@ -412,7 +416,7 @@ function PassReady({ token }: { token: string }) {
       </div>
       <a
         href={appLink(token)}
-        className="mt-3 flex h-[52px] items-center justify-center rounded-xl bg-accent text-base font-extrabold text-[#0B0C0F] md:inline-flex md:px-10"
+        className="mt-3 flex h-[52px] items-center justify-center rounded-xl bg-accent text-base font-extrabold text-accent-foreground md:inline-flex md:px-10"
       >
         Open FoxPassport
       </a>
@@ -495,7 +499,7 @@ function NewGuestSteps({
         <button
           type="button"
           onClick={signUp}
-          className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-accent text-[15px] font-extrabold text-[#0B0C0F] md:hidden"
+          className="mt-3 flex h-[52px] w-full items-center justify-center rounded-xl bg-accent text-[15px] font-extrabold text-accent-foreground md:hidden"
         >
           Sign up now
         </button>
@@ -632,7 +636,7 @@ function StepNumber({ n, current }: { n: number; current: boolean }) {
       aria-hidden="true"
       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
         current
-          ? "bg-accent text-[#0B0C0F]"
+          ? "bg-accent text-accent-foreground"
           : "border-[1.5px] border-white/25 text-white/70"
       }`}
     >

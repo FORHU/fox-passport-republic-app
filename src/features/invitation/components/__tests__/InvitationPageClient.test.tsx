@@ -26,6 +26,7 @@ vi.mock("motion/react", async (importOriginal) => ({
 }));
 
 import { InvitationPageClient } from "../InvitationPageClient";
+import { AuthFormSlots } from "../AuthFormSlots";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 
 const invitation = (over: Partial<Invitation> = {}): Invitation => ({
@@ -59,7 +60,17 @@ function renderPage(presetAnswer: "accepted" | "declined" | null = null) {
   });
   return render(
     <QueryClientProvider client={client}>
-      <InvitationPageClient token="tok" presetAnswer={presetAnswer} />
+      <AuthFormSlots
+        signup={
+          <label>
+            Email address
+            <input />
+          </label>
+        }
+        other={<p>Enter your code</p>}
+      >
+        <InvitationPageClient token="tok" presetAnswer={presetAnswer} />
+      </AuthFormSlots>
     </QueryClientProvider>,
   );
 }
@@ -157,6 +168,29 @@ describe("InvitationPageClient", () => {
     focus.mockReturnValue(true);
     window.dispatchEvent(new Event("focus"));
     await waitFor(() => expect(h.respond).toHaveBeenCalledTimes(1));
+  });
+
+  it("gives the buttons back when the email's answer fails to send", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    h.fetch.mockResolvedValue(invitation());
+    h.respond.mockRejectedValueOnce(httpError(500));
+    renderPage("accepted");
+
+    await waitFor(() => expect(h.respond).toHaveBeenCalledTimes(1), {
+      timeout: 4000,
+    });
+    // Not stuck on "Sending…": the guest can answer by hand.
+    const going = await screen.findByRole("button", { name: /i'm going/i });
+    expect(screen.queryByText(/sending your answer/i)).toBeNull();
+    expect(screen.queryByText(/we're sending it to rina/i)).toBeNull();
+    expect(h.toast.error).toHaveBeenCalledWith(
+      "Couldn't send your answer. Try again.",
+    );
+
+    h.respond.mockResolvedValueOnce(invitation({ status: "accepted" }));
+    await userEvent.click(going);
+    await waitFor(() => expect(h.respond).toHaveBeenCalledTimes(2));
+    expect(h.respond).toHaveBeenLastCalledWith("tok", "accepted");
   });
 
   it("a new guest is shown how to get the app and sign up", async () => {

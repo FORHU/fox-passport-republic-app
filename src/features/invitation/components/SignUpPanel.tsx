@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import AuthFormView from "@/features/auth/components/AuthFormView";
-import SignupForm from "@/features/auth/components/SignupForm";
+import { useAuthFormSlots } from "./AuthFormSlots";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { rememberReturnTo, takeReturnTo } from "@/shared/auth/returnTo";
 
@@ -25,6 +24,7 @@ export function SignUpPanel({
 }) {
   const view = useAuthStore((s) => s.view);
   const setView = useAuthStore((s) => s.setView);
+  const slots = useAuthFormSlots();
   const ref = React.useRef<HTMLDivElement>(null);
   // The store starts on log-in: draw the form only once it's on sign-up.
   const [ready, setReady] = React.useState(false);
@@ -62,8 +62,7 @@ export function SignUpPanel({
       {/* Sign-up in its compact form, so it fits beside the ticket; the code
           and log-in screens that can follow are the usual ones. */}
       <div className="mt-3">
-        {ready &&
-          (view === "signup" ? <SignupForm compact /> : <AuthFormView />)}
+        {ready && (view === "signup" ? slots.signup : slots.other)}
       </div>
       <button
         type="button"

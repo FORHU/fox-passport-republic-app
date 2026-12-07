@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import AuthFormView from "@/features/auth/components/AuthFormView";
+import SignupForm from "@/features/auth/components/SignupForm";
+import { AuthFormSlots } from "@/features/invitation/components/AuthFormSlots";
 import { InvitationPageClient } from "@/features/invitation/components/InvitationPageClient";
 import { answerFromQuery } from "@/features/invitation/lib/invitation";
 
@@ -25,6 +28,11 @@ export default async function InvitePage({
   const { token } = await params;
   const { answer } = await searchParams;
   return (
-    <InvitationPageClient token={token} presetAnswer={answerFromQuery(answer)} />
+    <AuthFormSlots signup={<SignupForm compact />} other={<AuthFormView />}>
+      <InvitationPageClient
+        token={token}
+        presetAnswer={answerFromQuery(answer)}
+      />
+    </AuthFormSlots>
   );
 }
