@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
     title: "Data Deletion Instructions | FoxPassport",
     description:
       "How to request deletion of your FoxPassport account and Meta/Google platform data.",
-    url: "https://foxpassport.com/data-deletion",
+    url: "/data-deletion",
     type: "website",
+    images: [DEFAULT_SHARE_IMAGE],
   },
 };
 

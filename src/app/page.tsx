@@ -1,11 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { assetUrl } from "@/shared/lib/assets";
 
 // openGraph and twitter replace the layout's whole objects rather than merging
-// into them, so the image and url are repeated here.
-const SHARE_IMAGE = assetUrl("foxonlylogo.png");
-
+// into them, so the url is repeated here. The image is app/opengraph-image.tsx.
 export const metadata: Metadata = {
   title: { absolute: "FoxPassport — Book any event, anywhere" },
   description:
@@ -19,14 +16,12 @@ export const metadata: Metadata = {
     title: "FoxPassport — Book any event, anywhere",
     description:
       "Book the venue, the gear and the crew for any event, in one booking.",
-    images: [{ url: SHARE_IMAGE, width: 1200, height: 630, alt: "FoxPassport" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "FoxPassport — Book any event, anywhere",
     description:
       "Book the venue, the gear and the crew for any event, in one booking.",
-    images: [SHARE_IMAGE],
   },
 };
 

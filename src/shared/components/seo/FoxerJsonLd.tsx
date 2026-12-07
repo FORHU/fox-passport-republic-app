@@ -1,4 +1,7 @@
 import { assetUrl } from "@/shared/lib/assets";
+import { siteUrl } from "@/shared/lib/seo";
+import JsonLd from "./JsonLd";
+
 interface FoxerJsonLdProps {
   foxer: {
     id: string;
@@ -12,9 +15,7 @@ interface FoxerJsonLdProps {
 }
 
 export default function FoxerJsonLd({ foxer }: FoxerJsonLdProps) {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
+  const baseUrl = siteUrl;
 
   const profileUrl = `${baseUrl}/foxer/${foxer.id}`;
   const isOrg = foxer.isOrganization ?? false;
@@ -60,9 +61,6 @@ export default function FoxerJsonLd({ foxer }: FoxerJsonLdProps) {
   };
 
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
+<JsonLd data={schema} />
   );
 }

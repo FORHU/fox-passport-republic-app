@@ -1,8 +1,9 @@
 import { assetUrl } from "@/shared/lib/assets";
+import { siteUrl } from "@/shared/lib/seo";
+import JsonLd from "./JsonLd";
+
 export default function WebsiteJsonLd() {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
+  const baseUrl = siteUrl;
 
   const websiteSchema = {
     "@context": "https://schema.org",
@@ -29,9 +30,6 @@ export default function WebsiteJsonLd() {
   };
 
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-    />
+<JsonLd data={websiteSchema} />
   );
 }

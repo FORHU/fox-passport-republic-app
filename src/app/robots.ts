@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { indexingDisabled } from "@/shared/lib/seo";
+import { indexingDisabled, siteUrl } from "@/shared/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   // A hidden build (dev/staging) blocks all crawling, and its pages also
@@ -8,9 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
 
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
+  const baseUrl = siteUrl;
 
   return {
     rules: [

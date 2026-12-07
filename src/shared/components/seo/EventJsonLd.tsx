@@ -1,18 +1,17 @@
 import { assetUrl } from "@/shared/lib/assets";
+import { siteUrl } from "@/shared/lib/seo";
+import JsonLd from "./JsonLd";
+
 interface EventJsonLdProps {
   event: {
     id: string;
     name?: string;
     description?: string;
-    targetCity?: string;
-    targetState?: string;
-    targetCountry?: string;
-    price?: number;
-    currency?: string;
     images?: Array<{ url: string } | string>;
-    eventDate?: string;
-    publicOpenAt?: string;
-    endDate?: string;
+    /** What the page shows as the price (API estimate, fee included). */
+    estimatedTotal?: number;
+    maxAttendees?: number | null;
+    currentAttendees?: number;
     creator?: {
       id?: string;
       name?: string;
@@ -25,132 +24,75 @@ interface EventJsonLdProps {
       avatar?: string;
       isOrganization?: boolean;
     };
-    lat?: number | null;
-    lng?: number | null;
-    venueName?: string;
   };
 }
 
+/**
+ * Structured data for `/event/[eventId]`. That page is an event template: a
+ * bookable package with no date of its own (dates live on each booking's
+ * `Event`), so it is a schema.org `Product` with an `Offer`, never an `Event`.
+ * `publicOpenAt` is when booking opens, not a start date. A Product without a
+ * price is a Rich Results error, so an unpriced template emits nothing.
+ */
 export default function EventJsonLd({ event }: EventJsonLdProps) {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
-
   if (!event?.id || !event?.name) return null;
+
+  const price = Number(event.estimatedTotal);
+  if (!Number.isFinite(price) || price <= 0) return null;
 
   const images = (event.images || [])
     .map((img) => (typeof img === "string" ? img : img?.url))
     .filter(Boolean);
 
-  const eventUrl = `${baseUrl}/event/${event.id}`;
+  const eventUrl = `${siteUrl}/event/${event.id}`;
   const organizer = event.creator || event.owner;
 
-  // Determine valid startDate
-  const rawStartDate = event.eventDate || event.publicOpenAt;
-  let validStartDate: string | undefined;
-  if (rawStartDate) {
-    const d = new Date(rawStartDate);
-    if (!isNaN(d.getTime())) {
-      validStartDate = d.toISOString();
-    }
-  }
+  const soldOut =
+    typeof event.maxAttendees === "number" &&
+    event.maxAttendees > 0 &&
+    (event.currentAttendees ?? 0) >= event.maxAttendees;
 
-  let validEndDate: string | undefined;
-  if (event.endDate) {
-    const d = new Date(event.endDate);
-    if (!isNaN(d.getTime())) {
-      validEndDate = d.toISOString();
-    }
-  }
+  const offer: Record<string, unknown> = {
+    "@type": "Offer",
+    url: eventUrl,
+    price: String(price),
+    priceCurrency: "PHP",
+    availability: soldOut
+      ? "https://schema.org/SoldOut"
+      : "https://schema.org/InStock",
+  };
 
-  // Build location only if location data is present
-  const locationName =
-    event.venueName ||
-    [event.targetCity, event.targetState].filter(Boolean).join(", ");
-
-  let locationNode: Record<string, unknown> | undefined;
-  if (locationName) {
-    locationNode = {
-      "@type": "Place",
-      name: locationName,
-    };
-
-    if (event.targetCity || event.targetState) {
-      locationNode.address = {
-        "@type": "PostalAddress",
-        ...(event.targetCity ? { addressLocality: event.targetCity } : {}),
-        ...(event.targetState ? { addressRegion: event.targetState } : {}),
-        addressCountry: event.targetCountry || "PH",
-      };
-    }
-
-    if (
-      typeof event.lat === "number" &&
-      !isNaN(event.lat) &&
-      typeof event.lng === "number" &&
-      !isNaN(event.lng)
-    ) {
-      locationNode.geo = {
-        "@type": "GeoCoordinates",
-        latitude: event.lat,
-        longitude: event.lng,
-      };
-    }
-  }
-
-  const eventNode: Record<string, unknown> = {
-    "@type": "Event",
-    "@id": `${eventUrl}#event`,
+  const productNode: Record<string, unknown> = {
+    "@type": "Product",
+    "@id": `${eventUrl}#product`,
     name: event.name,
     url: eventUrl,
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    eventStatus: "https://schema.org/EventScheduled",
+    brand: { "@id": `${siteUrl}/#organization` },
+    offers: offer,
   };
 
   if (event.description) {
-    eventNode.description = event.description;
+    productNode.description = event.description;
   }
 
   if (images.length > 0) {
-    eventNode.image = images;
-  }
-
-  if (validStartDate) {
-    eventNode.startDate = validStartDate;
-  }
-
-  if (validEndDate) {
-    eventNode.endDate = validEndDate;
-  }
-
-  if (locationNode) {
-    eventNode.location = locationNode;
-  }
-
-  if (typeof event.price === "number" && event.price >= 0) {
-    eventNode.offers = {
-      "@type": "Offer",
-      url: eventUrl,
-      price: String(event.price),
-      priceCurrency: event.currency || "PHP",
-      availability: "https://schema.org/InStock",
-    };
+    productNode.image = images;
   }
 
   const graph: Record<string, unknown>[] = [
     {
       "@type": "Organization",
-      "@id": `${baseUrl}/#organization`,
+      "@id": `${siteUrl}/#organization`,
       name: "FoxPassport",
-      url: baseUrl,
-      logo: assetUrl("foxonlylogo.png", baseUrl),
+      url: siteUrl,
+      logo: assetUrl("foxonlylogo.png", siteUrl),
     },
   ];
 
   if (organizer?.id && organizer?.name) {
-    const organizerUrl = `${baseUrl}/foxer/${organizer.id}`;
+    const organizerUrl = `${siteUrl}/foxer/${organizer.id}`;
     const isOrg = organizer.isOrganization ?? false;
-    eventNode.organizer = { "@id": organizerUrl };
+    offer.seller = { "@id": organizerUrl };
     graph.push({
       "@type": isOrg ? "Organization" : "Person",
       "@id": organizerUrl,
@@ -160,17 +102,7 @@ export default function EventJsonLd({ event }: EventJsonLdProps) {
     });
   }
 
-  graph.push(eventNode);
+  graph.push(productNode);
 
-  const schema = {
-    "@context": "https://schema.org",
-    "@graph": graph,
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
+  return <JsonLd data={{ "@context": "https://schema.org", "@graph": graph }} />;
 }

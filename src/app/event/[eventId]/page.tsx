@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getPublicEventTemplateById } from "@/shared/lib/server/data";
 import { EventDetailClient } from "./EventDetailClient";
 import EventJsonLd from "@/shared/components/seo/EventJsonLd";
-import { assetUrl } from "@/shared/lib/assets";
+import { toMetaDescription } from "@/shared/lib/seo";
 
 interface EventPageProps {
   params: Promise<{ eventId: string }>;
@@ -24,18 +24,10 @@ export async function generateMetadata({
 
   const title = template.name || "Event";
   const description =
-    template.description?.slice(0, 160) ||
+    toMetaDescription(template.description) ||
     "Discover curated events and experiences on FoxPassport.";
 
-  const rawImages = template.images ?? [];
-  const images: string[] = rawImages
-    .map((img: string | { url?: string }) =>
-      typeof img === "string" ? img : (img?.url ?? ""),
-    )
-    .filter((url: string) => url.length > 0);
-
-  const ogImages = images.length > 0 ? images : [assetUrl("foxonlylogo.png")];
-
+  // The share image is ./opengraph-image.tsx (and twitter-image.tsx).
   return {
     title,
     description,
@@ -47,13 +39,11 @@ export async function generateMetadata({
       description,
       url: `/event/${eventId}`,
       type: "website",
-      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ogImages,
     },
   };
 }
