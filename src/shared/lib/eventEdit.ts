@@ -1,6 +1,8 @@
 import type {
   ConflictReason,
   EventEditProposal,
+  SupplierDeclineReason,
+  SupplierKind,
 } from "@/shared/types/eventEdit";
 
 /** Why a Supplier needs replacing, in a few words (mobile's wording). */
@@ -13,6 +15,51 @@ export function reasonLabel(
   }
   if (reason === "date_blocked") return "Blocked a day of this event";
   return "No longer available";
+}
+
+/**
+ * The Supplier's own reason for saying no (mobile's wording). A venue is
+ * "closed"; gear and services are "not available".
+ */
+export function supplierDeclineReasonLabel(
+  reason: SupplierDeclineReason,
+  kind: SupplierKind,
+): string {
+  switch (reason) {
+    case "already_booked":
+      return "Already booked that day";
+    case "closed":
+      return kind === "venue" ? "Closed that day" : "Not available that day";
+    case "not_suitable":
+      return "Doesn't suit this event";
+    case "other":
+      return "Something else";
+  }
+}
+
+/**
+ * The calendar day an ISO time falls on where the viewer is, as `YYYY-MM-DD`:
+ * the key the venue calendar blocks and shows. Empty when it isn't a date.
+ */
+export function localDay(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** A date without the time, e.g. "Sat, Dec 12, 2026". */
+export function formatDay(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** A date, with the time, the way the dashboard shows event times. */

@@ -32,6 +32,8 @@ export interface ApiPassportStamp {
   eventName: string;
   eventDate: string;
   location: string | null;
+  /** The Venue or Place, as it was when attended. */
+  locationName?: string | null;
   xpEarned: number;
   imageUrl: string | null;
 }
@@ -94,6 +96,7 @@ export function mapStamps(apiStamps: ApiPassportStamp[]): PassportStamp[] {
     eventTitle: s.eventName,
     eventDate: new Date(s.eventDate),
     location: s.location ?? "",
+    placeName: s.locationName ?? undefined,
     xpEarned: s.xpEarned,
     imageUrl: s.imageUrl ?? undefined,
   }));
@@ -110,6 +113,60 @@ export async function getIncomingMatchRequests(): Promise<
   IncomingMatchRequest[]
 > {
   const res = await api.get("/event-templates/matches/incoming");
+  return res.data.data;
+}
+
+/** One item in a package, as an invited Supplier previews it. */
+export interface MatchPreviewItem {
+  id: string;
+  type: "asset" | "service" | "venue";
+  name: string;
+  category: string | null;
+  quantity: number | null;
+  isOptional: boolean;
+  /** The Supplier's answer, or `open` for an item the host hasn't chosen. */
+  status: "pending" | "accepted" | "declined" | "secured" | "expired" | "open";
+  /** The line this Supplier was asked to join. */
+  isYours: boolean;
+}
+
+/**
+ * The whole package as the Supplier asked to join it sees it before
+ * answering (api#600). The only price is their own line's.
+ */
+export interface MatchPreview {
+  request: {
+    id: string;
+    type: "asset" | "service" | "venue";
+    status: string;
+    agreedPrice: string;
+    currency: string;
+  };
+  package: {
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    status: string;
+    city: string | null;
+    state: string | null;
+    country: string | null;
+    placeName: string | null;
+    maxAttendees: number | null;
+    images: string[];
+    cancellationPolicy: { name: string; description: string | null } | null;
+    host: { id: string; name: string; imgId: string | null };
+  };
+  items: MatchPreviewItem[];
+}
+
+export async function getMatchPreview(
+  matchId: string,
+  type: string,
+): Promise<MatchPreview> {
+  const res = await api.get(`/event-templates/matches/${matchId}/preview`, {
+    params: { type },
+  });
   return res.data.data;
 }
 

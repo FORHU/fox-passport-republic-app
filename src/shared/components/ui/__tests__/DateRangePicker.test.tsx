@@ -225,3 +225,62 @@ describe("DateRangePicker stays open after a pick", () => {
     expect(done()).not.toBeInTheDocument();
   });
 });
+
+// A Foxer's booked or blocked days, passed by the booking pages (package,
+// Match, venue): red, struck through, and never part of a picked range.
+function UnavailableHarness({ unavailable }: { unavailable: string[] }) {
+  const [s, setS] = useState("");
+  const [e, setE] = useState("");
+  return (
+    <>
+      <DateRangePicker
+        startDate={s}
+        endDate={e}
+        onStartChange={setS}
+        onEndChange={setE}
+        disabledDates={new Set(unavailable)}
+      />
+      <output data-testid="range">{`${s}|${e}`}</output>
+    </>
+  );
+}
+
+describe("DateRangePicker unavailable days", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows an unavailable day red and struck through, and can't pick it", () => {
+    render(<UnavailableHarness unavailable={["2026-11-20"]} />);
+    openStart();
+    const blocked = day(20);
+    expect(blocked).toBeDisabled();
+    expect(blocked.className).toContain("line-through");
+    expect(blocked.className).toContain("text-red-400/50");
+    expect(blocked).toHaveAttribute("title", "Not available on this date");
+    fireEvent.click(blocked);
+    expect(range()).toBe("|");
+  });
+
+  it("won't end a range on the far side of an unavailable day", () => {
+    render(<UnavailableHarness unavailable={["2026-11-20"]} />);
+    openStart();
+    fireEvent.click(day(18));
+    openEnd();
+    fireEvent.click(day(22));
+    expect(range()).toBe("2026-11-18|");
+  });
+
+  it("ends a range before an unavailable day", () => {
+    render(<UnavailableHarness unavailable={["2026-11-20"]} />);
+    openStart();
+    fireEvent.click(day(18));
+    openEnd();
+    fireEvent.click(day(19));
+    expect(range()).toBe("2026-11-18|2026-11-19");
+  });
+});

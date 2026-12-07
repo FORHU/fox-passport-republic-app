@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { fetchVenueById, fetchVenuesByViewport } from "@/features/venue/api/venues";
+import {
+  fetchVenueById,
+  fetchVenuesByViewport,
+} from "@/features/venue/api/venues";
 import {
   EntitySearchPicker,
   PickerItem,
@@ -127,10 +130,10 @@ export default function VenueAffiliationDashboardClient() {
         Venue Affiliations
       </h1>
       <p className="text-sm text-text-muted mb-8">
-        Apply to host events at a venue. Approval lets you attach that venue
-        to your templates and manage its calendar — never its listing or its
-        payouts. Managing who may host at your own venue happens on that
-        venue&apos;s edit page.
+        Apply to host events at a venue. Approval makes you partners: the venue
+        joins your packages at once, without asking its Mayor each time, and you
+        can manage its calendar — never its listing or its payouts. Managing who
+        may host at your own venue happens on that venue&apos;s edit page.
       </p>
 
       <section>

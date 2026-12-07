@@ -24,6 +24,8 @@ interface ProposePartnershipModalProps {
   targetName: string;
   /** A line under the target, e.g. when a package's proposal goes to its venue. */
   targetNote?: string;
+  /** Answering an Event Foxer's funding request (api#537). */
+  fundingRequestId?: string;
   onClose: () => void;
 }
 
@@ -32,6 +34,7 @@ export default function ProposePartnershipModal({
   targetVenueId,
   targetName,
   targetNote,
+  fundingRequestId,
   onClose,
 }: ProposePartnershipModalProps) {
   const { mutateAsync: createProposal, isPending } =
@@ -50,6 +53,7 @@ export default function ProposePartnershipModal({
     defaultValues: {
       targetEventId,
       targetVenueId,
+      fundingRequestId,
       partnershipType: "investment",
       title: "",
       description: "",
@@ -63,6 +67,8 @@ export default function ProposePartnershipModal({
     selectedType === "sponsorship" ||
     selectedType === "business_partnership";
   const requireAmountField = selectedType === "investment";
+  // Only an investment proposal can carry a revenue share (api#537).
+  const showShareField = selectedType === "investment";
 
   const onSubmit = async (data: CreatePartnershipProposalDto) => {
     setSubmitError(null);
@@ -74,6 +80,11 @@ export default function ProposePartnershipModal({
         ? Number(data.proposedAmount)
         : undefined,
       proposedBenefits: benefits || undefined,
+      revenueSharePercent:
+        showShareField && data.revenueSharePercent
+          ? Number(data.revenueSharePercent)
+          : undefined,
+      fundingRequestId: fundingRequestId || undefined,
     };
 
     try {
@@ -109,6 +120,11 @@ export default function ProposePartnershipModal({
           <p className="text-white font-medium">{targetName}</p>
           {targetNote && (
             <p className="mt-1 text-xs text-white/50">{targetNote}</p>
+          )}
+          {fundingRequestId && (
+            <p className="mt-1 text-xs text-accent">
+              Answering this event&apos;s funding request
+            </p>
           )}
         </div>
 
@@ -173,6 +189,40 @@ export default function ProposePartnershipModal({
               {errors.proposedAmount && (
                 <p className="text-red-400 text-xs mt-1">
                   {errors.proposedAmount.message}
+                </p>
+              )}
+            </div>
+          )}
+
+          {showShareField && (
+            <div>
+              <label
+                htmlFor="proposal-revenue-share"
+                className="block text-sm font-medium text-white mb-1"
+              >
+                Revenue share (%) (Optional)
+              </label>
+              <input
+                id="proposal-revenue-share"
+                {...register("revenueSharePercent", {
+                  min: { value: 0, message: "The share can't be negative" },
+                  max: {
+                    value: 100,
+                    message: "The share can't be more than 100%",
+                  },
+                })}
+                type="number"
+                step="0.1"
+                placeholder="e.g. 10"
+                className="w-full bg-surface-raised border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent"
+              />
+              <p className="text-xs text-white/40 mt-1">
+                The part of the owner&apos;s payouts you ask for. It applies
+                once they accept this proposal.
+              </p>
+              {errors.revenueSharePercent && (
+                <p className="text-red-400 text-xs mt-1">
+                  {errors.revenueSharePercent.message}
                 </p>
               )}
             </div>

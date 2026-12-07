@@ -1,5 +1,6 @@
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
 import { CalendarView } from "@/shared/components/calendar/CalendarView";
+import { MyAvailabilitySection } from "@/features/availability/components/MyAvailabilitySection";
 
 // The same calendar as /calendar, inside the dashboard chrome — it shows the
 // creator's own bookings too, not just the jobs from their listings.
@@ -11,6 +12,8 @@ export default function HostCalendarPage() {
         <h1 className="text-3xl font-display font-bold text-white mb-6">
           Calendar
         </h1>
+        {/* Providers and Event Foxers only; renders nothing for anyone else. */}
+        <MyAvailabilitySection />
         <CalendarView />
       </main>
     </div>

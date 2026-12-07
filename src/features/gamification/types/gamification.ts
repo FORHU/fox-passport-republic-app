@@ -63,6 +63,8 @@ export interface PassportStamp {
   eventTitle: string;
   eventDate: Date;
   location: string;
+  /** The Venue or Place the stamp was earned at (app#457). */
+  placeName?: string;
   xpEarned: number;
   badgesEarned?: Badge[];
   imageUrl?: string;

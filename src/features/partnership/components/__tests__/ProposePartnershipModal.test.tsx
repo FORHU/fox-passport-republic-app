@@ -169,4 +169,34 @@ describe("ProposePartnershipModal", () => {
     expect(alert).toHaveTextContent(CREATE_PROPOSAL_FALLBACK);
     expect(alert).not.toHaveTextContent(/prisma/i);
   });
+
+  // api#537: an investment proposal can ask for a revenue share, and can
+  // answer an Event Foxer's funding request.
+  it("sends the revenue share and the funding request it answers", async () => {
+    mutateAsync.mockResolvedValue({ id: "p3" });
+    render(
+      <ProposePartnershipModal
+        targetEventId="event-1"
+        targetName="Demo day"
+        fundingRequestId="fr-1"
+        onClose={onClose}
+      />,
+    );
+
+    expect(
+      screen.getByText("Answering this event's funding request"),
+    ).toBeInTheDocument();
+    fillForm();
+    fireEvent.change(screen.getByLabelText("Revenue share (%) (Optional)"), {
+      target: { value: "12.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit Proposal" }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({
+      targetEventId: "event-1",
+      fundingRequestId: "fr-1",
+      revenueSharePercent: 12.5,
+    });
+  });
 });

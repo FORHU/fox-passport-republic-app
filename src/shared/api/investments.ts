@@ -156,9 +156,43 @@ export async function archiveInvestment(
 }
 
 /** Soft delete — the hub disappears from every list; the row is kept. */
-export async function deleteInvestment(
-  id: string,
-): Promise<PartnerInvestment> {
+export async function deleteInvestment(id: string): Promise<PartnerInvestment> {
   const res = await api.delete(`/investments/${id}`);
+  return res.data?.data;
+}
+
+// ── Owner consent (api#537) ────────────────────────────────────────────────
+// A revenue share pays the investor only after the target Venue's Mayor or
+// Event's Owner accepts it. The API says where that stands on each one.
+
+export type OwnerAcceptance = "not_needed" | "pending" | "accepted";
+
+export interface IncomingInvestment extends PartnerInvestment {
+  ownerAcceptedAt?: string | null;
+  ownerAcceptance: OwnerAcceptance;
+  targetEvent?: { id: string; name: string; startAt?: string } | null;
+}
+
+/** Investments aimed at the caller's Venues and Events, pending first. */
+export async function fetchIncomingInvestments(): Promise<
+  IncomingInvestment[]
+> {
+  const res = await api.get("/investments/incoming");
+  return res.data?.data ?? [];
+}
+
+/** The owner agrees to the revenue share; it pays from the next booking. */
+export async function acceptInvestment(
+  id: string,
+): Promise<IncomingInvestment> {
+  const res = await api.patch(`/investments/${id}/accept`);
+  return res.data?.data;
+}
+
+/** The owner turns it down; it stops being listed as active. */
+export async function declineInvestment(
+  id: string,
+): Promise<IncomingInvestment> {
+  const res = await api.patch(`/investments/${id}/decline`);
   return res.data?.data;
 }

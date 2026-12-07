@@ -2,74 +2,9 @@
 
 import React from "react";
 import { PassportStamp } from "@/features/gamification/types/gamification";
-
-type StampMeta = {
-  icon: string;
-  color: string;
-  label: string;
-  shape: "circle" | "rect" | "hex";
-};
-
-function getStampMeta(title: string): StampMeta {
-  const t = title.toLowerCase();
-  if (t.includes("wedding"))
-    return {
-      icon: "💍",
-      color: "var(--periwinkle)",
-      label: "CELEBRATION",
-      shape: "circle",
-    };
-  if (t.includes("birthday") || t.includes("surprise") || t.includes("party"))
-    return {
-      icon: "🎂",
-      color: "var(--warning)",
-      label: "FESTIVITY",
-      shape: "rect",
-    };
-  if (
-    t.includes("corporate") ||
-    t.includes("summit") ||
-    t.includes("demo") ||
-    t.includes("startup") ||
-    t.includes("acme")
-  )
-    return {
-      icon: "🏢",
-      color: "var(--periwinkle)",
-      label: "BUSINESS",
-      shape: "rect",
-    };
-  if (
-    t.includes("social") ||
-    t.includes("rooftop") ||
-    t.includes("festival") ||
-    t.includes("music")
-  )
-    return {
-      icon: "🎊",
-      color: "var(--accent-text)",
-      label: "SOCIAL",
-      shape: "circle",
-    };
-  if (t.includes("concert") || t.includes("band") || t.includes("live"))
-    return {
-      icon: "🎵",
-      color: "var(--periwinkle)",
-      label: "MUSIC",
-      shape: "circle",
-    };
-  return {
-    icon: "⭐",
-    color: "var(--accent-text)",
-    label: "EVENT",
-    shape: "rect",
-  };
-}
-
-// Extract short city name
-function shortLocation(loc: string) {
-  return loc.split(",")[0].toUpperCase();
-}
+import FoxStamp, {
+  formatStampDate,
+} from "@/shared/components/FoxStamp/FoxStamp";
 
 // Deterministic rotation — varies per stamp so the grid looks natural
 const ROTATIONS = [-3, 2, -1.5, 3, -2, 1, -3.5, 2.5, -1];
@@ -80,169 +15,28 @@ interface PassportStampCardProps {
   index?: number;
 }
 
-function CircleStamp({
-  stamp,
-  meta,
-  rotate,
-}: {
-  stamp: PassportStamp;
-  meta: StampMeta;
-  rotate: number;
-}) {
-  const c = meta.color;
-  const date = new Date(stamp.eventDate);
-  const day = date.toLocaleDateString("en-US", { day: "2-digit" });
-  const mon = date
-    .toLocaleDateString("en-US", { month: "short" })
-    .toUpperCase();
-  const yr = date.getFullYear();
-
-  return (
-    <div className="flex items-center justify-center py-5 px-2">
-      <div
-        className="relative flex items-center justify-center"
-        style={{ transform: `rotate(${rotate}deg)` }}
-      >
-        {/* Outer ring */}
-        <div
-          className="h-36 w-36 rounded-full flex items-center justify-center"
-          style={{
-            border: `2.5px solid ${c}`,
-            opacity: 0.9,
-            boxShadow: `0 0 0 5px transparent, 0 0 0 7px ${c}22`,
-          }}
-        >
-          {/* Inner ring */}
-          <div
-            className="h-28 w-28 rounded-full flex flex-col items-center justify-center gap-1"
-            style={{ border: `1.5px solid ${c}` }}
-          >
-            <span
-              className="text-[8px] font-black uppercase tracking-[0.25em]"
-              style={{ color: c }}
-            >
-              {meta.label}
-            </span>
-            <span className="text-3xl leading-none">{meta.icon}</span>
-            <span
-              className="text-[7px] font-black tracking-[0.18em]"
-              style={{ color: c }}
-            >
-              {shortLocation(stamp.location)}
-            </span>
-            <div
-              className="flex items-center gap-0.5 text-[7px] font-bold px-2 py-0.5 rounded-full"
-              style={{ border: `1px solid ${c}44`, color: `${c}99` }}
-            >
-              {day}·{mon}·{yr}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RectStamp({
-  stamp,
-  meta,
-  rotate,
-}: {
-  stamp: PassportStamp;
-  meta: StampMeta;
-  rotate: number;
-}) {
-  const c = meta.color;
-  const date = new Date(stamp.eventDate);
-  const mon = date
-    .toLocaleDateString("en-US", { month: "short" })
-    .toUpperCase();
-  const yr = date.getFullYear();
-
-  // Truncate long titles
-  const title =
-    stamp.eventTitle.length > 22
-      ? stamp.eventTitle.slice(0, 20).toUpperCase() + "…"
-      : stamp.eventTitle.toUpperCase();
-
-  return (
-    <div className="flex items-center justify-center py-5 px-2">
-      <div className="relative" style={{ transform: `rotate(${rotate}deg)` }}>
-        {/* Perforated outer edge */}
-        <div
-          className="px-4 py-3.5 rounded-2xl"
-          style={{ border: `2.5px dashed ${c}`, opacity: 0.92 }}
-        >
-          {/* Inner solid border */}
-          <div
-            className="px-3.5 py-3 rounded-xl flex flex-col items-center gap-1.5"
-            style={{ border: `1.5px solid ${c}`, minWidth: 110 }}
-          >
-            <span
-              className="text-[8px] font-black uppercase tracking-[0.22em]"
-              style={{ color: c }}
-            >
-              {meta.label}
-            </span>
-            <span className="text-[8px]" style={{ color: `${c}66` }}>
-              ★ ★ ★
-            </span>
-            <span className="text-3xl leading-none">{meta.icon}</span>
-            <span
-              className="text-[8px] font-black tracking-[0.12em] text-center leading-snug"
-              style={{ color: c, maxWidth: 110 }}
-            >
-              {title}
-            </span>
-            <div
-              className="w-full h-px"
-              style={{ backgroundColor: `${c}44` }}
-            />
-            <div className="flex items-center justify-between w-full gap-2">
-              <span
-                className="text-[7px] font-bold tracking-wide"
-                style={{ color: `${c}88` }}
-              >
-                {shortLocation(stamp.location)}
-              </span>
-              <span
-                className="text-[7px] font-bold tracking-wide"
-                style={{ color: `${c}88` }}
-              >
-                {mon} {yr}
-              </span>
-            </div>
-            <span
-              className="text-[7px] font-black tracking-[0.25em]"
-              style={{ color: `${c}55` }}
-            >
-              ✓ VERIFIED
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** One passport stamp: the fox stamp with its place and date (app#457). */
 export default function PassportStampCard({
   stamp,
   onClick,
   index = 0,
 }: PassportStampCardProps) {
-  const meta = getStampMeta(stamp.eventTitle);
   const rotate = ROTATIONS[index % ROTATIONS.length];
 
   return (
     <div
       onClick={onClick}
-      className="cursor-pointer hover:scale-105 transition-transform duration-300 flex items-center justify-center"
+      className="cursor-pointer hover:scale-105 transition-transform duration-300 flex flex-col items-center justify-center gap-2 py-4 px-2"
     >
-      {meta.shape === "circle" ? (
-        <CircleStamp stamp={stamp} meta={meta} rotate={rotate} />
-      ) : (
-        <RectStamp stamp={stamp} meta={meta} rotate={rotate} />
-      )}
+      <FoxStamp
+        placeName={stamp.placeName || stamp.location.split(",")[0]}
+        detail={formatStampDate(stamp.eventDate)}
+        size={176}
+        rotate={rotate}
+      />
+      <p className="text-xs text-white/60 text-center line-clamp-2 max-w-[11rem]">
+        {stamp.eventTitle}
+      </p>
     </div>
   );
 }

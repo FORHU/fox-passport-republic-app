@@ -38,6 +38,7 @@ export const PERMISSIONS = [
   "event:manage-organizers",
   "fees:manage",
   "promotions:manage",
+  "rewards:manage",
   "promotions:manage-own",
   "content:moderate",
   "feed:post-for-anyone",
@@ -55,6 +56,7 @@ export const PERMISSIONS = [
   "bid:submit-service",
   "bid:submit-asset",
   "partnership:propose",
+  "calendar:self",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

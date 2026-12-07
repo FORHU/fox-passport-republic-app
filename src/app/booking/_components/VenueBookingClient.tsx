@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import PageLoader from "@/shared/components/ui/PageLoader";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,7 +11,19 @@ import {
 import {
   bookVenueDraft,
   previewVenueBookingPrice,
+  saveBookingVisibility,
 } from "@/features/booking/api/bookings";
+import { publicEventsOn } from "@/features/booking/lib/publicEvents";
+import {
+  PRIVATE,
+  fits,
+  roomFor,
+  toPayload,
+  type EventVisibility,
+} from "@/features/booking/lib/visibility";
+import { WhoCanCome } from "@/features/booking/components/visibility/WhoCanCome";
+import { VisibilitySummaryRow } from "@/features/booking/components/visibility/VisibilitySummaryRow";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { StepperControl } from "@/shared/components/ui/StepperControl";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
@@ -100,6 +112,16 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
             : 1;
   const extraGuests = capacity ? Math.max(0, guestCount - capacity) : 0;
   const needsApproval = extraGuests > 0;
+  // Who can come (mobile#561), while public events are on. This page has no
+  // guest list, so every booked guest can be an open spot.
+  const asksWho = publicEventsOn();
+  const [visibility, setVisibility] = useState<EventVisibility>(PRIVATE);
+  const room = roomFor(guestCount, 0);
+  const visibilityFits = !asksWho || fits(visibility, room);
+  const sendsRequest = asksWho && visibility.isPublic;
+  const whoRef = useRef<HTMLDivElement>(null);
+  // The booking made for these choices, kept if its request couldn't be sent.
+  const bookedFor = useRef<{ key: string; bookingId: string } | null>(null);
   const baseAmount = baseRate * rateMultiplier;
   const overageAmount = extraGuestRate
     ? extraGuestRate * rateMultiplier * extraGuests
@@ -225,16 +247,42 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
     }
 
     setIsSubmitting(true);
+    const payload = {
+      venueId,
+      startDate: new Date(`${startDate}T00:00:00`).toISOString(),
+      endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+      guestCount,
+      totalAmount: total,
+      specialRequests: specialRequests.trim() || undefined,
+      voucherCode: appliedVoucherCode ?? undefined,
+    };
+    // A request that couldn't be sent keeps its booking: pressing again with
+    // the same choices only sends the request again.
+    const key = JSON.stringify(payload);
     try {
-      const result = await bookVenueDraft({
-        venueId,
-        startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-        endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-        guestCount,
-        totalAmount: total,
-        specialRequests: specialRequests.trim() || undefined,
-        voucherCode: appliedVoucherCode ?? undefined,
-      });
+      const result =
+        bookedFor.current?.key === key
+          ? { bookingId: bookedFor.current.bookingId }
+          : await bookVenueDraft(payload);
+      bookedFor.current = { key, bookingId: result.bookingId };
+
+      // A public event asks the venue owner first and is paid once they
+      // agree (api#578), over capacity or not, as on mobile.
+      if (sendsRequest) {
+        try {
+          await saveBookingVisibility(result.bookingId, toPayload(visibility));
+        } catch (err) {
+          toast.error(
+            getApiErrorMessage(
+              err,
+              "We couldn't send your request. Try again.",
+            ),
+          );
+          return;
+        }
+        router.push(`/booking/${result.bookingId}`);
+        return;
+      }
 
       if (needsApproval) {
         router.push(
@@ -389,6 +437,17 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
                 )}
               </FormSection>
 
+              {asksWho && (
+                <WhoCanCome
+                  ref={whoRef}
+                  value={visibility}
+                  onChange={setVisibility}
+                  room={room}
+                  listed={0}
+                  className="rounded-[2rem] sm:rounded-[2rem] p-5 sm:p-8"
+                />
+              )}
+
               {/* Special Requests */}
               <FormSection icon="edit_note" title="Special Requests">
                 <textarea
@@ -453,6 +512,12 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
                         {guestCount}
                       </span>
                     </div>
+                    {asksWho && (
+                      <VisibilitySummaryRow
+                        value={visibility}
+                        section={whoRef}
+                      />
+                    )}
                     <div className="h-px bg-white/10 my-2" />
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">Base package</span>
@@ -557,14 +622,23 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
 
                   <div className="px-6 pb-6">
                     <button
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !visibilityFits}
                       onClick={handleProceed}
                       className="w-full rounded-xl bg-accent py-4 text-black font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       {isSubmitting ? (
                         <>
                           <span className="h-5 w-5 rounded-full border-2 border-black/20 border-t-black animate-spin" />{" "}
-                          {needsApproval ? "Sending request…" : "Creating booking…"}
+                          {needsApproval || sendsRequest
+                            ? "Sending request…"
+                            : "Creating booking…"}
+                        </>
+                      ) : sendsRequest ? (
+                        <>
+                          Send request{" "}
+                          <span className="material-symbols-outlined">
+                            arrow_forward
+                          </span>
                         </>
                       ) : needsApproval ? (
                         <>

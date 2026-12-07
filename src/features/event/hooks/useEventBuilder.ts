@@ -17,6 +17,22 @@ import { countWords } from "@/features/event/utils/textStats";
 import { fetchMyAffiliations } from "@/shared/api/venue-affiliations";
 import { EVENT_DESCRIPTION_MAX, firstLimitError } from "@/shared/lib/limits";
 
+/** Venues load a page at a time, up to 1,000. */
+const VENUE_PAGE_SIZE = 100;
+const VENUE_PAGE_CAP = 10;
+
+/**
+ * A venue that isn't the host's own or a partner's: saving the package sends
+ * its Mayor a request rather than adding it at once (api#459).
+ */
+export function isRequestVenue(item: ResourceItem): boolean {
+  return (
+    item.resourceType === "venue" &&
+    Boolean(item.affiliationStatus) &&
+    item.affiliationStatus !== "approved"
+  );
+}
+
 // `category` on the backend is a fixed enum (corporate/birthday/wedding/
 // social/other) — unlike a venue's free-text category, there's no field to
 // send a custom "Other" label to. It's folded into the description instead,
@@ -70,13 +86,28 @@ export function useEventBuilder() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch Venues
-        const venueResp = await api.get("/venues");
+        // Fetch Venues: every page, since the palette searches what is
+        // loaded and any live venue can be invited (api#459). The API
+        // returns 50 by default and at most 100 a page.
         let venues: ResourceItem[] = [];
-        const rawVenues =
-          venueResp.data.venues ||
-          venueResp.data.data ||
-          (Array.isArray(venueResp.data) ? venueResp.data : []);
+        const rawVenues: Record<string, unknown>[] = [];
+        for (let page = 1; page <= VENUE_PAGE_CAP; page++) {
+          const venueResp = await api.get("/venues", {
+            params: { limit: VENUE_PAGE_SIZE, page },
+          });
+          const rows =
+            venueResp.data.venues ||
+            venueResp.data.data ||
+            (Array.isArray(venueResp.data) ? venueResp.data : []);
+          if (!Array.isArray(rows)) break;
+          rawVenues.push(...rows);
+          const total = Number(venueResp.data.total);
+          if (
+            rows.length < VENUE_PAGE_SIZE ||
+            (Number.isFinite(total) && rawVenues.length >= total)
+          )
+            break;
+        }
 
         if (rawVenues && Array.isArray(rawVenues)) {
           venues = rawVenues
@@ -103,10 +134,11 @@ export function useEventBuilder() {
             }));
         }
 
-        // A venue may only be added to the Core Package if the current user
-        // owns it, or holds an approved affiliation with "template:attach" —
-        // see EventTemplateSvc.attachVenue on the API for the enforcing
-        // check this only mirrors for UX. Owned venues never need a lookup.
+        // Any live venue can go in the Core Package (api#459). One the host
+        // runs, or holds an approved affiliation with (a partner), joins at
+        // once; any other sends its Mayor a request when the package is
+        // saved. "approved" marks the first kind. Owned venues never need a
+        // lookup.
         const affiliationByVenueId = new Map<string, "approved" | "pending">();
         try {
           const mine = await fetchMyAffiliations();
@@ -338,17 +370,20 @@ export function useEventBuilder() {
   }, [store.baseItems, store.targetMargin]);
 
   // Blueprint health: a checklist mirroring what actually gates publishing
-  // (Title, Category, and an approved venue — see handlePublish's own
+  // (Title, Category, and a venue — see handlePublish's own
   // validation) plus two recommended-but-not-required polish items (a
   // gallery of 5+ images and a 100+ word description, matching the
   // textarea's own word-count requirement). `readyToPublish` only depends
   // on the required rows, so it can never disagree with handlePublish.
   const blueprintHealth = useMemo(() => {
-    const hasApprovedVenue = store.baseItems.some(
-      (i) =>
-        (i.resourceType === "venue" || VENUE_ICONS.includes(i.icon)) &&
-        (!i.affiliationStatus || i.affiliationStatus === "approved"),
-    );
+    // Any venue counts: one that isn't a partner's is asked when the
+    // package is saved, and review waits for its answer (api#459).
+    // Or one of the host's own Places instead (api#520).
+    const hasVenue =
+      !!store.placeId ||
+      store.baseItems.some(
+        (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
+      );
 
     const items: BlueprintHealthItem[] = [
       {
@@ -365,8 +400,8 @@ export function useEventBuilder() {
       },
       {
         id: "venue",
-        label: "Approved venue attached",
-        met: hasApprovedVenue,
+        label: "Venue or place chosen",
+        met: hasVenue,
         required: true,
       },
       {
@@ -395,6 +430,7 @@ export function useEventBuilder() {
     store.eventTitle,
     store.category,
     store.baseItems,
+    store.placeId,
     store.gallery.length,
     store.description,
   ]);
@@ -438,17 +474,6 @@ export function useEventBuilder() {
 
       // Only one venue allowed in the Core Package
       if (item.resourceType === "venue") {
-        if (item.affiliationStatus && item.affiliationStatus !== "approved") {
-          toast.error(
-            item.affiliationStatus === "pending"
-              ? "Your affiliation with this venue is still pending approval."
-              : "Apply to this venue first — you need an approved affiliation to host here.",
-          );
-          store.setDraggedItem(null);
-          store.setIsDragOver(false);
-          return false;
-        }
-
         const alreadyHasVenue = store.baseItems.some(
           (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
         );
@@ -462,8 +487,21 @@ export function useEventBuilder() {
         }
       }
 
+      // A package is at a venue or a Place, never both (api#520).
+      if (item.resourceType === "venue" && store.placeId) {
+        store.setPlaceId(null);
+        toast.info("Your place was removed: the event is now at this venue.");
+      }
+
       store.addBaseItem(item);
-      toast.success(`Added ${item.name} to Core Package`);
+      if (isRequestVenue(item)) {
+        toast.success(`Added ${item.name} to Core Package`, {
+          description:
+            "Saving sends its Mayor a request. They have 3 days to accept.",
+        });
+      } else {
+        toast.success(`Added ${item.name} to Core Package`);
+      }
 
       // Auto-fill location fields when the first venue is added and location is empty
       if (item.resourceType === "venue" && !store.location) {
@@ -617,6 +655,18 @@ export function useEventBuilder() {
           try {
             const currentResp = await api.get(`/event-templates/${templateId}`);
             const current = currentResp.data?.template ?? currentResp.data;
+            const currentPlaceId: string | null =
+              current?.placeId ?? current?.place?.id ?? null;
+
+            // ── Place (api#520) ─────────────────────────────────────────────────
+            // Off its Place first, or the API refuses the venue below.
+            if (!store.placeId && currentPlaceId) {
+              try {
+                await api.delete(`/event-templates/${templateId}/place`);
+              } catch (e) {
+                console.error("[syncInclusions] clear place failed", e);
+              }
+            }
 
             // ── Venue ────────────────────────────────────────────────────────────
             const existingVenueIds: string[] = (current?.templateVenues ?? [])
@@ -647,6 +697,20 @@ export function useEventBuilder() {
               } catch (e: any) {
                 console.error(
                   "[syncInclusions] attach venue failed",
+                  e?.response?.data ?? e,
+                );
+              }
+            }
+
+            // On its Place once no venue is left (the loop above removed it).
+            if (store.placeId && store.placeId !== currentPlaceId) {
+              try {
+                await api.put(`/event-templates/${templateId}/place`, {
+                  placeId: store.placeId,
+                });
+              } catch (e: any) {
+                console.error(
+                  "[syncInclusions] set place failed",
                   e?.response?.data ?? e,
                 );
               }
@@ -822,16 +886,9 @@ export function useEventBuilder() {
     const venueItem = store.baseItems.find(
       (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
     );
-    if (!venueItem) {
-      toast.error("Please select a venue for your event");
-      return;
-    }
-    if (venueItem.affiliationStatus && venueItem.affiliationStatus !== "approved") {
-      toast.error(
-        venueItem.affiliationStatus === "pending"
-          ? "Your affiliation with this venue is still pending approval — you can't publish until it's approved."
-          : "You need an approved affiliation with this venue's owner before publishing.",
-      );
+    // A venue or one of the host's own Places (api#520).
+    if (!venueItem && !store.placeId) {
+      toast.error("Please choose a venue or one of your places for your event");
       return;
     }
 
@@ -895,7 +952,28 @@ export function useEventBuilder() {
       if (created?.id) {
         // 4. Attach the venue. Every event has one (api#477), so a failure
         //    stops here with the API's reason instead of a false "published".
-        if (venueItem?.id) {
+        const placeOnRecord: string | null =
+          created.placeId ?? created.place?.id ?? null;
+        if (store.placeId) {
+          // At a Place: no venue line may stay (api#520).
+          const currentResp = await api.get(`/event-templates/${created.id}`);
+          const current = currentResp.data?.template ?? currentResp.data;
+          for (const line of current?.templateVenues ?? []) {
+            if (line?.venueId) {
+              await api.delete(
+                `/event-templates/${created.id}/venues/${line.venueId}`,
+              );
+            }
+          }
+          if (placeOnRecord !== store.placeId) {
+            await api.put(`/event-templates/${created.id}/place`, {
+              placeId: store.placeId,
+            });
+          }
+        } else if (placeOnRecord) {
+          await api.delete(`/event-templates/${created.id}/place`);
+        }
+        if (venueItem?.id && !store.placeId) {
           await api.post(`/event-templates/${created.id}/venues`, {
             venueId: venueItem.id,
             agreedPrice: venueItem.agreedPrice ?? venueItem.cost,
@@ -924,7 +1002,13 @@ export function useEventBuilder() {
           // Other package lines are best-effort — the package and its venue are saved
         }
 
-        toast.success("Event template published!");
+        if (venueItem && !store.placeId && isRequestVenue(venueItem)) {
+          toast.success("Event template saved", {
+            description: `${venueItem.name}'s Mayor has been asked to join. You can submit it for review once they accept.`,
+          });
+        } else {
+          toast.success("Event template published!");
+        }
         setTimeout(() => {
           router.push("/creator-dashboard");
           store.reset();
@@ -940,6 +1024,21 @@ export function useEventBuilder() {
       store.setIsSubmitting(false);
     }
   }, [store, router, uploadFile]);
+
+  /** Holds the package at one of the host's Places: no venue then. */
+  const selectPlace = useCallback(
+    (placeId: string | null) => {
+      if (placeId) {
+        for (const i of store.baseItems) {
+          if (i.resourceType === "venue" || VENUE_ICONS.includes(i.icon)) {
+            store.removeBaseItem(i.id);
+          }
+        }
+      }
+      store.setPlaceId(placeId);
+    },
+    [store],
+  );
 
   return {
     // State
@@ -958,5 +1057,6 @@ export function useEventBuilder() {
     handleBack,
     handleSaveDraft,
     handlePublish,
+    selectPlace,
   };
 }

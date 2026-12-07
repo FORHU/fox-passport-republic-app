@@ -14,6 +14,9 @@ export interface EventTemplate {
   templateVenues?: {
     venue?: { name?: string; city?: string; price?: number };
   }[];
+  /** Held at one of the owner's Places instead of a venue (api#520): its
+   * public fields only, never the street address. */
+  place?: PublicPlace | null;
   owner?: {
     id: string;
     name: string;
@@ -25,6 +28,15 @@ export interface EventTemplate {
   estimatedTotal?: number;
   // The platform fee already inside estimatedTotal (API calculateTotalsBreakdown).
   platformFeeAmount?: number;
+}
+
+/** What anyone may see of a Place: name and area (API `PUBLIC_PLACE_SELECT`). */
+export interface PublicPlace {
+  id: string;
+  name: string;
+  city: string | null;
+  state?: string | null;
+  country?: string | null;
 }
 
 export interface TemplateResource {

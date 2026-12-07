@@ -92,11 +92,7 @@ export function EventsSection({
             return (
               <div
                 key={ev.id}
-                className={`bg-surface border border-white/5 p-5 rounded-3xl hover:bg-white/5 transition-all group border-l-4 ${
-                  ev.status === "published"
-                    ? "border-l-green-500"
-                    : "border-l-yellow-500"
-                } ${onEdit ? "cursor-pointer" : ""}`}
+                className={`bg-surface border border-white/5 p-5 rounded-3xl hover:bg-white/5 transition-all group ${onEdit ? "cursor-pointer" : ""}`}
                 onClick={() => onEdit?.(ev.id)}
                 role={onEdit ? "button" : undefined}
                 tabIndex={onEdit ? 0 : undefined}

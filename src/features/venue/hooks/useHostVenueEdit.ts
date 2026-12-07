@@ -17,6 +17,7 @@ import type {
   VenueUpdatePayload,
   VenueImage,
 } from "@/features/venue/types/venue";
+import { VENUE_COVERAGE_AREAS } from "@/features/venue/types/venue";
 import { LONG_DESCRIPTION_MAX, firstLimitError } from "@/shared/lib/limits";
 
 function belongsToHost(record: Venue, hostId: Id): boolean {
@@ -233,6 +234,8 @@ export function useHostVenueEdit(venueId: string) {
         district: builder.district || undefined,
         country: builder.country,
         boundary: builder.boundary ?? undefined,
+        // Always sent: `null` saves a cleared choice.
+        coverageArea: builder.coverageArea,
         price: builder.baseRate,
         extraGuestRate: builder.extraGuestRate || undefined,
         spaceType: allItems
@@ -415,6 +418,11 @@ export function useHostVenueEdit(venueId: string) {
         builder.setLng(found?.lng != null ? Number(found.lng) : null);
         builder.setBoundary(
           Array.isArray(found?.boundary) ? found.boundary : null,
+        );
+        builder.setCoverageArea(
+          VENUE_COVERAGE_AREAS.includes(found?.coverageArea)
+            ? found.coverageArea
+            : null,
         );
 
         // Gallery

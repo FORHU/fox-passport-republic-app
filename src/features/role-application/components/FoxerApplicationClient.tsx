@@ -28,6 +28,8 @@ import {
   type LocationValue,
 } from "@/shared/components/ui/CascadingLocationFields";
 import { TinField } from "@/shared/components/ui/TinField";
+import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { EVENT_COORDINATOR_SPECIALTY } from "@/shared/lib/event-coordinator";
 import {
   CountryField,
   useCountryName,
@@ -61,6 +63,12 @@ const ORGANIZER_CATEGORY_OPTIONS = [
   { value: "beach_resort", label: "Beach Resorts" },
   { value: "garden", label: "Gardens" },
 ];
+
+// Asked of Providers who pick Event coordinators (api#527).
+const CLEARANCE_DOCUMENT = {
+  field: "backgroundClearanceFileId",
+  label: "Police / Background Clearance *",
+};
 
 type ProviderType = "provider" | "organizer";
 
@@ -136,7 +144,19 @@ export default function FoxerApplicationClient({
   initialType?: ProviderType;
 }) {
   const { mutate: applyRole, isPending } = useApplyRole();
-  const [providerType, setProviderType] = useState<ProviderType>(initialType);
+  // Event Coordinator is a Provider specialty (api#527): a Provider asks for it
+  // with the Event Coordinator application; anyone else applies as a Provider
+  // and picks Event coordinators.
+  const isProvider = useAuthStore((s) =>
+    (s.user?.roleType ?? []).includes("providerFoxer"),
+  );
+  const coordinatorViaProvider = initialType === "organizer" && !isProvider;
+  const [providerType, setProviderType] = useState<ProviderType>(
+    coordinatorViaProvider ? "provider" : initialType,
+  );
+  const [coordinatorHint, setCoordinatorHint] = useState(
+    coordinatorViaProvider,
+  );
 
   // Provider Form State — unified equipment, services & live talent
   const [providerData, setProviderData] = useState({
@@ -156,6 +176,8 @@ export default function FoxerApplicationClient({
     tinIdFileId: "",
     birPermitFileId: "",
     selfieFileId: "",
+    // Required when Event coordinators is picked (api#527).
+    backgroundClearanceFileId: "",
   });
   // The TIN was masked for the old country, so a new country clears it.
   const setTinCountry = useCallback(
@@ -174,7 +196,27 @@ export default function FoxerApplicationClient({
   );
   const [providerSpecializations, setProviderSpecializations] = useState<
     string[]
-  >([]);
+  >(coordinatorViaProvider ? [EVENT_COORDINATOR_SPECIALTY] : []);
+  const picksCoordinator = providerSpecializations.includes(
+    EVENT_COORDINATOR_SPECIALTY,
+  );
+  // Coordinators see guest lists and sales, so they add a clearance.
+  const providerKycDocs = picksCoordinator
+    ? [...FOXER_KYC_DOCUMENTS, CLEARANCE_DOCUMENT]
+    : FOXER_KYC_DOCUMENTS;
+  const chooseTab = (type: ProviderType) => {
+    if (type === "organizer" && !isProvider) {
+      setProviderType("provider");
+      setProviderSpecializations((prev) =>
+        prev.includes(EVENT_COORDINATOR_SPECIALTY)
+          ? prev
+          : [...prev, EVENT_COORDINATOR_SPECIALTY],
+      );
+      setCoordinatorHint(true);
+      return;
+    }
+    setProviderType(type);
+  };
   // A Provider's specialties come from the API's catalog, the list it checks
   // the application against (RR-3).
   const { data: providerSpecialties = [] } = useProviderSpecialties();
@@ -281,6 +323,9 @@ export default function FoxerApplicationClient({
           tinIdFileId: providerData.tinIdFileId || undefined,
           birPermitFileId: providerData.birPermitFileId || undefined,
           selfieFileId: providerData.selfieFileId || undefined,
+          backgroundClearanceFileId: picksCoordinator
+            ? providerData.backgroundClearanceFileId || undefined
+            : undefined,
           specializations: providerSpecializations,
         },
       });
@@ -315,7 +360,7 @@ export default function FoxerApplicationClient({
       ? "Upload all the required documents before continuing."
       : null;
 
-  const providerDocs = countUploaded(FOXER_KYC_DOCUMENTS, providerData);
+  const providerDocs = countUploaded(providerKycDocs, providerData);
   const orgDocs = countUploaded(ORGANIZER_KYC_DOCUMENTS, organizerData);
 
   const docsRow = (done: number, total: number) => ({
@@ -390,7 +435,7 @@ export default function FoxerApplicationClient({
             label: "Specializations",
             value: labelsFor(providerCategoryOptions, providerSpecializations),
           },
-          docsRow(providerDocs, FOXER_KYC_DOCUMENTS.length),
+          docsRow(providerDocs, providerKycDocs.length),
         ];
 
   const intro = (
@@ -403,7 +448,7 @@ export default function FoxerApplicationClient({
             <button
               key={tab.type}
               type="button"
-              onClick={() => setProviderType(tab.type)}
+              onClick={() => chooseTab(tab.type)}
               aria-pressed={active}
               className={`flex-1 cursor-pointer rounded-lg px-1 py-3 text-[11px] font-bold uppercase tracking-wider transition-all sm:text-sm ${
                 active
@@ -417,6 +462,14 @@ export default function FoxerApplicationClient({
           );
         })}
       </div>
+
+      {coordinatorHint && providerType === "provider" && (
+        <p className="rounded-xl bg-white/5 px-4 py-3 text-sm text-white/70">
+          Event Coordinator is a Provider specialty. Apply as a Provider: Event
+          coordinators is picked for you below, and it needs a police or
+          background clearance.
+        </p>
+      )}
 
       {/* Event Foxer and Venue Foxer have their own applications with their
           own fields, so they link out rather than sit in the tab bar. */}
@@ -571,9 +624,7 @@ export default function FoxerApplicationClient({
             label="Verification"
             title="Provider verification"
             description="Provide your verification details to start offering on FoxPassport."
-            validate={() =>
-              docsMessage(providerDocs, FOXER_KYC_DOCUMENTS.length)
-            }
+            validate={() => docsMessage(providerDocs, providerKycDocs.length)}
           >
             <CountryField
               value={providerData.tinCountry}
@@ -603,7 +654,11 @@ export default function FoxerApplicationClient({
               onChange={handleProviderDigitsChange}
               placeholder="XXXX-XXXX-XXXX"
             />
-            <KycDocumentSection onUpload={handleFileUpload} compact />
+            <KycDocumentSection
+              onUpload={handleFileUpload}
+              documents={providerKycDocs}
+              compact
+            />
           </WizardStep>
         </>
       ) : providerType === "organizer" ? (

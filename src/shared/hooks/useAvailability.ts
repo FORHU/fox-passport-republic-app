@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchAssetAvailability,
+  fetchFoxerUnavailableDates,
   fetchServiceAvailability,
   fetchTemplateAvailability,
 } from "@/shared/api/availability";
@@ -36,6 +37,16 @@ export function useTemplateAvailability(templateId: string | undefined) {
     queryKey: ["availability", "template", templateId],
     queryFn: () => fetchTemplateAvailability(templateId!),
     enabled: !!templateId,
+    ...AVAILABILITY_OPTIONS,
+  });
+}
+
+/** A Foxer's unavailable days as a person (booked or blocked). */
+export function useFoxerUnavailableDates(foxerId: string | undefined) {
+  return useQuery({
+    queryKey: ["availability", "foxer", foxerId],
+    queryFn: () => fetchFoxerUnavailableDates(foxerId!),
+    enabled: !!foxerId,
     ...AVAILABILITY_OPTIONS,
   });
 }

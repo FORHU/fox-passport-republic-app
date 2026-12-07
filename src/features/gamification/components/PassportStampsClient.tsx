@@ -6,6 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchStamps, Stamp } from "@/features/gamification/api/stamps";
+import FoxStamp, {
+  formatStampDate,
+} from "@/shared/components/FoxStamp/FoxStamp";
 import { useCategories } from "@/shared/hooks/useCategories";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
@@ -81,34 +84,18 @@ function StampCard({ stamp, index }: { stamp: Stamp; index: number }) {
     >
       {/* Stamp paper */}
       <div className="relative rounded-xl bg-[#FAFAF9] p-2 shadow-[0_10px_22px_rgba(0,0,0,0.55)] ring-1 ring-black/10">
-        <div className="relative aspect-[4/5] overflow-hidden border border-dashed border-black/15 bg-black/10">
-          {stamp.imageUrl ? (
-            <Image
-              fill
-              src={stamp.imageUrl}
-              alt={stamp.eventName}
-              className="object-cover"
-              sizes="(max-width: 640px) 100vw, 320px"
+        <div className="relative aspect-[4/5] overflow-hidden border border-dashed border-black/15 flex flex-col">
+          {/* The fox stamp, inked on the paper (app#457) */}
+          <div className="flex flex-1 items-center justify-center px-1">
+            <FoxStamp
+              placeName={stamp.placeName}
+              detail={formatStampDate(stamp.earnedAt)}
+              size={220}
+              className="h-auto w-full"
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-black">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full ring-2 ring-accent/70">
-                {/* Brand fox as a white silhouette on black — always visible */}
-                <img
-                  src={LOGO_SRC}
-                  alt=""
-                  className="h-12 w-12 object-contain"
-                  style={{
-                    filter:
-                      "brightness(0) invert(1)",
-                  }}
-                />
-              </div>
-            </div>
-          )}
-          <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-3">
-            <h3 className="text-white font-display font-bold text-sm leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] line-clamp-3">
+          </div>
+          <div className="p-3 pt-0">
+            <h3 className="text-zinc-900 font-display font-bold text-sm leading-tight line-clamp-2">
               {stamp.eventName}
             </h3>
             <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[11px] font-bold text-black shadow-[0_2px_8px_rgba(0,0,0,0.35)]">
@@ -214,6 +201,7 @@ export default function PassportStampsClient({ userId }: Props) {
                     eventName: "Your First Event",
                     earnedAt: new Date().toISOString(),
                     imageUrl: "",
+                    placeName: "Your first place",
                   }}
                   index={0}
                 />

@@ -2,13 +2,17 @@
 
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
+import { isShortPayment } from "@/features/booking/lib/payment";
 import { formatCurrency } from "@/shared/lib/currency";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
 
 export default function CheckoutSuccessClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const {
     venueName,
@@ -31,15 +35,19 @@ export default function CheckoutSuccessClient() {
     if (confirmed.current) return;
     const paymentIntentId = searchParams.get("payment_intent");
     const redirectStatus = searchParams.get("redirect_status");
-    if (
-      paymentIntentId &&
-      redirectStatus === "succeeded" &&
-      draftBookingId &&
-      totalAmount > 0
-    ) {
+    if (paymentIntentId && redirectStatus === "succeeded" && draftBookingId) {
       confirmed.current = true;
       confirmBookingPayment(draftBookingId, paymentIntentId, totalAmount).catch(
-        () => {},
+        (err) => {
+          // Kept, but short of what was left: the booking stays pending and
+          // its page shows what is still to pay. Anything else means the
+          // webhook already confirmed it.
+          if (!isShortPayment(err)) return;
+          toast.error(
+            "This payment didn't cover the booking. It's saved; see what's left to pay.",
+          );
+          router.replace(`/booking/${draftBookingId}`);
+        },
       );
     }
   }, []);
@@ -157,6 +165,12 @@ export default function CheckoutSuccessClient() {
                 </div>
               </div>
             </div>
+
+            {draftBookingId && (
+              <div className="mt-6">
+                <UnsavedGuestsNotice bookingId={draftBookingId} />
+              </div>
+            )}
 
             <div className="border-t border-dashed border-white/20 pt-6 mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
               <div>

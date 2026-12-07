@@ -17,15 +17,17 @@ interface EventCardProps {
 }
 
 /**
- * The venue's name (every event has one, api#477), with the template's own
- * city and state, else the venue's city.
+ * Where it happens: the venue (api#477) or the owner's Place (api#520), by
+ * name, with the template's own city and state, else the venue's or Place's
+ * city. A Place's street address is never sent, so never shown.
  */
-function templateLocation(event: EventTemplate): string {
+export function templateLocation(event: EventTemplate): string {
   const venue = event.templateVenues?.[0]?.venue;
-  const place =
+  const site = venue ?? event.place ?? undefined;
+  const area =
     [event.targetCity, event.targetState].filter(Boolean).join(", ") ||
-    venue?.city;
-  return [venue?.name, place].filter(Boolean).join(" · ") || "Location TBD";
+    site?.city;
+  return [site?.name, area].filter(Boolean).join(" · ") || "Location TBD";
 }
 
 export const EventCard: React.FC<EventCardProps> = ({ event }) => {

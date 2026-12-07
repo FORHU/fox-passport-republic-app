@@ -9,6 +9,7 @@ import { JoinRequestButton } from "@/features/appointment/components/JoinRequest
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import type { Venue } from "@/features/venue/hooks/useVenuesByCategory";
 import type { Host } from "@/features/venue/types/venue";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 /**
  * Composes `venue` and `partnership` at the app layer — the feature
@@ -26,9 +27,7 @@ export default function VenueDetailPageClient({
 }) {
   const [isPartnershipOpen, setIsPartnershipOpen] = useState(false);
   const openInbox = useOpenInbox();
-  const isOrganizer = useAuthStore(
-    (s) => s.user?.roleType?.includes("organizer") ?? false,
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
 
   return (
     <>

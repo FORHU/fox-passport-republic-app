@@ -85,6 +85,9 @@ interface EventBuilderState {
   // Cancellation Policy
   cancellationPolicyId: string | null;
 
+  /** Held at one of the owner's Places instead of a venue (api#520). */
+  placeId: string | null;
+
   // Package Items
   baseItems: ResourceItem[];
   targetMargin: number;
@@ -111,6 +114,7 @@ interface EventBuilderState {
   setLng: (lng: number | null) => void;
   setMaxAttendees: (count: number) => void;
   setCancellationPolicyId: (id: string | null) => void;
+  setPlaceId: (id: string | null) => void;
 
   // Actions - Gallery
   addGalleryItem: (item: GalleryItem) => void;
@@ -159,6 +163,7 @@ const initialState = {
   maxAttendees: 100,
   gallery: [],
   cancellationPolicyId: null as string | null,
+  placeId: null as string | null,
   baseItems: [],
   targetMargin: 20,
   activeCategory: "venue",
@@ -190,6 +195,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
       setLng: (lng) => set({ lng }),
       setMaxAttendees: (count) => set({ maxAttendees: count }),
       setCancellationPolicyId: (id) => set({ cancellationPolicyId: id }),
+      setPlaceId: (id) => set({ placeId: id }),
 
       // Gallery Actions
       addGalleryItem: (item) =>
@@ -262,6 +268,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         lng: state.lng,
         maxAttendees: state.maxAttendees,
         cancellationPolicyId: state.cancellationPolicyId,
+        placeId: state.placeId,
         baseItems: state.baseItems,
         targetMargin: state.targetMargin,
         showGuide: state.showGuide,

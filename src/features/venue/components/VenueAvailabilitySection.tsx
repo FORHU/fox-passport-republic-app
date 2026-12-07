@@ -4,29 +4,18 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   blockVenueDate,
+  blockVenueDates,
   fetchVenueUnavailableDates,
   unblockVenueDate,
+  unblockVenueDates,
 } from "@/features/venue/api/venues";
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-function toDateStr(year: number, month: number, day: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
+import { BlockRangeForm } from "@/shared/components/calendar/BlockRangeForm";
+import {
+  MONTHS,
+  WEEKDAYS,
+  monthCells,
+  toDateStr,
+} from "@/features/venue/helpers/calendar";
 
 /**
  * A venue Foxer's own read (and, for the days they control, write) on their
@@ -76,14 +65,10 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
     load();
   }, [load]);
 
-  const cells = useMemo(() => {
-    const offset = new Date(viewYear, viewMonth, 1).getDay();
-    const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
-    const result: (number | null)[] = [];
-    for (let i = 0; i < offset; i++) result.push(null);
-    for (let d = 1; d <= dim; d++) result.push(d);
-    return result;
-  }, [viewYear, viewMonth]);
+  const cells = useMemo(
+    () => monthCells(viewYear, viewMonth),
+    [viewYear, viewMonth],
+  );
 
   const prevMonth = () => {
     if (viewMonth === 0) {
@@ -114,6 +99,26 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
       toast.error(message);
     } finally {
       setBusyDate(null);
+    }
+  };
+
+  // A week off or a renovation: a whole range in one go, not a click per day.
+  const changeRange = async (
+    action: "block" | "unblock",
+    start: string,
+    end: string,
+  ) => {
+    try {
+      if (action === "block") await blockVenueDates(venueId, start, end);
+      else await unblockVenueDates(venueId, start, end);
+      toast.success(action === "block" ? "Days blocked" : "Days unblocked");
+      await load();
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? "Something went wrong";
+      toast.error(message);
+      throw error;
     }
   };
 
@@ -227,6 +232,17 @@ export function VenueAvailabilitySection({ venueId }: { venueId: string }) {
           <span className="h-2.5 w-2.5 rounded-full border border-white/10" />
           Open
         </div>
+      </div>
+
+      <div className="mt-6 pt-5 border-t border-white/10">
+        <h4 className="text-xs uppercase tracking-widest text-white/40 font-bold mb-3">
+          Block or unblock a range
+        </h4>
+        <BlockRangeForm
+          onBlock={(start, end) => changeRange("block", start, end)}
+          onUnblock={(start, end) => changeRange("unblock", start, end)}
+          loading={loading}
+        />
       </div>
     </div>
   );

@@ -7,10 +7,7 @@ import { Bell, ChevronDown } from "lucide-react";
 import { useNotifications } from "@/shared/hooks/useNotifications";
 import type { Notification } from "@/shared/types/notification";
 import { toast } from "sonner";
-import {
-  getNotificationLink,
-  UNAVAILABLE_POST_MESSAGE,
-} from "@/shared/lib/notificationLink";
+import { getNotificationLink } from "@/shared/lib/notificationLink";
 
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,9 +33,9 @@ export default function NotificationBell() {
   const handleItemClick = (n: Notification) => {
     if (!n.isRead) markAsRead(n.id);
 
-    const { href, unavailable } = getNotificationLink(n);
-    if (unavailable) {
-      toast.info(UNAVAILABLE_POST_MESSAGE);
+    const { href, notice } = getNotificationLink(n);
+    if (notice) {
+      toast.info(notice);
       return;
     }
     if (href) {

@@ -196,12 +196,14 @@ export function onAccountChange(reset: () => void) {
 }
 
 // Per-account state kept in sessionStorage: the checkout and item-booking
-// stores (contact details, booking ids, Stripe client secrets) and the
+// stores (contact details, booking ids, Stripe client secrets), the guests
+// not yet saved to a booking, and the
 // investment wizard's draft. Removed by name, because a store whose module
 // hasn't loaded yet would otherwise rehydrate the previous account's copy.
 const ACCOUNT_SESSION_KEYS = [
   "foxpassport-checkout",
   "foxpassport-item-booking",
+  "foxpassport-unsaved-guests",
   "foxpassport_draft_investment_wizard",
 ];
 

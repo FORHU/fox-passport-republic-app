@@ -113,11 +113,15 @@ export function useEventDetail(
 
   /* ── Derived data ── */
   const firstVenue = template?.templateVenues?.[0]?.venue;
-  // Every event has a venue (api#477): name it wherever the location shows.
+  // A venue (api#477) or the owner's Place (api#520): named wherever the
+  // location shows. A Place comes with its name and city only.
+  const site = firstVenue ?? template?.place ?? undefined;
   const location =
     [
-      firstVenue?.name,
-      [template?.targetCity, template?.targetState].filter(Boolean).join(", "),
+      site?.name,
+      [template?.targetCity, template?.targetState]
+        .filter(Boolean)
+        .join(", ") || (firstVenue ? "" : (template?.place?.city ?? "")),
     ]
       .filter(Boolean)
       .join(" · ") || null;
@@ -130,11 +134,7 @@ export function useEventDetail(
   );
   const estimated = template?.estimatedTotal ?? 0;
   const price: number =
-    isPreview && storePrice > 0
-      ? storePrice
-      : estimated > 0
-        ? estimated
-        : 0;
+    isPreview && storePrice > 0 ? storePrice : estimated > 0 ? estimated : 0;
   // The share of `price` that is the platform fee, when the API told us —
   // only for its own estimate, which already includes it. A preview priced
   // from the builder's items has no fee in it yet.

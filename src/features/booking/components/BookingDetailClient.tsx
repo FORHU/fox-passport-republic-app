@@ -16,6 +16,10 @@ import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
+import BookingBalanceCard from "./BookingBalanceCard";
+import { BookingGuestsCard } from "./guests/BookingGuestsCard";
+import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
+import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
@@ -438,6 +442,17 @@ export default function BookingDetailClient({
             </div>
           </div>
 
+          {(booking.guestCount ?? 0) > 0 && (
+            <BookingGuestsCard booking={booking} userId={user?.id} />
+          )}
+
+          {isOwner && publicEventsOn() && (
+            <BookingVisibilityCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
+          )}
+
           <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-display font-bold text-white">
@@ -538,6 +553,14 @@ export default function BookingDetailClient({
               </span>
             </div>
           </div>
+
+          {/* Paid in part: what is left, and a way to pay it (api#559). */}
+          {isOwner && booking.status === "pending" && (
+            <BookingBalanceCard
+              booking={booking}
+              isDirectVenueBooking={isDirectVenueBooking}
+            />
+          )}
 
           {booking.ticketCode &&
             !isCancelled &&

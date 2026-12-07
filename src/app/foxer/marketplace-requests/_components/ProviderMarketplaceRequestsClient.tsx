@@ -8,14 +8,18 @@ import {
   fetchProviderMarketplaceItems,
   isPaidBooked,
   reviewLineItem,
-  type DeclineCause,
   type ProviderDashboard,
   type ProviderLineItem,
 } from "@/features/event/api/marketplaceItems";
+import { blockVenueDate } from "@/features/venue/api/venues";
 import { LineItemStatusBadge } from "@/features/event/components/LineItemStatusBadge";
+import {
+  SupplierDeclineDialog,
+  type SupplierDeclineValue,
+} from "@/features/event/components/SupplierDeclineDialog";
 import { Money } from "@/shared/components/ui/Money";
-import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { formatDay, localDay } from "@/shared/lib/eventEdit";
 
 type Kind = "asset" | "service" | "venue";
 
@@ -36,10 +40,12 @@ export default function ProviderMarketplaceRequestsClient() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // The booked line a Provider or Mayor is about to decline (ADR 0010).
+  // The request (`reject`) or booked line (`decline`, ADR 0010) a Provider or
+  // Mayor is saying no to, and why (api#476).
   const [declining, setDeclining] = useState<{
     item: ProviderLineItem;
     kind: Kind;
+    action: "reject" | "decline";
   } | null>(null);
 
   const load = useCallback(async () => {
@@ -58,15 +64,11 @@ export default function ProviderMarketplaceRequestsClient() {
     load();
   }, [load]);
 
-  const handleReview = async (
-    item: ProviderLineItem,
-    kind: Kind,
-    action: "confirm" | "reject",
-  ) => {
+  const handleConfirm = async (item: ProviderLineItem, kind: Kind) => {
     setBusyId(item.id);
     try {
-      await reviewLineItem(item.id, kind, action);
-      toast.success(action === "confirm" ? "Confirmed" : "Declined");
+      await reviewLineItem(item.id, kind, "confirm");
+      toast.success("Confirmed");
       await load();
     } catch (error: unknown) {
       const message =
@@ -78,18 +80,42 @@ export default function ProviderMarketplaceRequestsClient() {
     }
   };
 
-  const handleDecline = async (cause: DeclineCause) => {
+  /**
+   * Says no with the Supplier's reason and note. Rejects to keep the dialog
+   * open when the API refuses. Blocking the venue's day runs afterwards and on
+   * its own: if it fails the decline still stands, and the venue is told to
+   * block the day from its calendar.
+   */
+  const handleDecline = async ({ reason, note, blockDay }: SupplierDeclineValue) => {
     if (!declining) return;
-    const { item, kind } = declining;
+    const { item, kind, action } = declining;
     setBusyId(item.id);
     try {
-      await reviewLineItem(item.id, kind, "decline", cause);
-      toast.success("You declined. The host and the citizen were told.");
-    } catch (error: unknown) {
-      // Paid meanwhile, or already answered: the API says which.
-      toast.error(
-        getApiErrorMessage(error, "We couldn't update that request. Try again."),
+      try {
+        await reviewLineItem(item.id, kind, action, { reason, note });
+      } catch (error: unknown) {
+        // Paid meanwhile, or already answered: the API says which.
+        toast.error(
+          getApiErrorMessage(error, "We couldn't update that request. Try again."),
+        );
+        throw error;
+      }
+      toast.success(
+        action === "decline"
+          ? "You declined. The host and the citizen were told."
+          : "Declined. They've been told.",
       );
+
+      const day = localDay(item.event.startAt);
+      if (blockDay && kind === "venue" && item.venueId && day) {
+        try {
+          await blockVenueDate(item.venueId, day);
+        } catch {
+          toast.warning(
+            `We couldn't block ${formatDay(item.event.startAt)}. Block it from your venue's calendar.`,
+          );
+        }
+      }
     } finally {
       setBusyId(null);
       await load();
@@ -184,14 +210,16 @@ export default function ProviderMarketplaceRequestsClient() {
                     {isPending && (
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleReview(item, kind, "confirm")}
+                          onClick={() => handleConfirm(item, kind)}
                           disabled={isBusy}
                           className="h-8 px-3 rounded-full bg-accent text-black text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {isBusy ? "…" : "Confirm"}
                         </button>
                         <button
-                          onClick={() => handleReview(item, kind, "reject")}
+                          onClick={() =>
+                            setDeclining({ item, kind, action: "reject" })
+                          }
                           disabled={isBusy}
                           className="h-8 px-3 rounded-full bg-white/10 text-white/70 text-xs font-bold hover:bg-red-500/20 hover:text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
@@ -201,7 +229,9 @@ export default function ProviderMarketplaceRequestsClient() {
                     )}
                     {declinable && (
                       <button
-                        onClick={() => setDeclining({ item, kind })}
+                        onClick={() =>
+                          setDeclining({ item, kind, action: "decline" })
+                        }
                         disabled={isBusy}
                         className="h-8 px-3 rounded-full border border-red-500/40 text-red-400 text-xs font-bold hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
@@ -224,25 +254,30 @@ export default function ProviderMarketplaceRequestsClient() {
         )}
       </div>
 
-      <ConfirmDialog
-        open={declining !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeclining(null);
-        }}
-        tone="danger"
-        title="Decline this booking?"
-        description={
-          declining
-            ? `${itemName(declining.item)} for ${declining.item.event.name}. The event host and the citizen are told, and the host is asked to replace you. You cannot undo this.`
-            : undefined
-        }
-        confirmLabel="Decline this booking"
-        onConfirm={() => handleDecline("other")}
-        secondaryAction={{
-          label: "I'm busy then",
-          onConfirm: () => handleDecline("busy"),
-        }}
-      />
+      {declining && (
+        <SupplierDeclineDialog
+          // A fresh form for each line.
+          key={`${declining.action}:${declining.item.id}`}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeclining(null);
+          }}
+          name={itemName(declining.item)}
+          kind={declining.kind}
+          eventName={declining.item.event.name}
+          eventDate={declining.item.event.startAt}
+          canBlockDay={declining.kind === "venue" && !!declining.item.venueId}
+          helper={
+            declining.action === "decline"
+              ? "The event host and the citizen are told, and the host is asked to replace you. You cannot undo this."
+              : "They'll be told you can't host it."
+          }
+          confirmLabel={
+            declining.action === "decline" ? "Decline this booking" : "Decline"
+          }
+          onSubmit={handleDecline}
+        />
+      )}
     </div>
   );
 }
