@@ -11,7 +11,10 @@ import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
-import { isShortPayment } from "@/features/booking/lib/payment";
+import {
+  isAwaitingAgreement,
+  isShortPayment,
+} from "@/features/booking/lib/payment";
 import StripePaymentForm from "./StripePaymentForm";
 import PaymentIntentError from "./PaymentIntentError";
 import { toast } from "sonner";
@@ -204,6 +207,7 @@ export default function CheckoutClient() {
                     failure={intentError}
                     onRetry={fetchPaymentIntent}
                     bookingHref={bookingHref}
+                    waiting={isAwaitingAgreement(intentError)}
                   />
                 )}
 

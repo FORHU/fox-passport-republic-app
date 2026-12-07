@@ -11,7 +11,10 @@ import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
-import { isShortPayment } from "@/features/booking/lib/payment";
+import {
+  isAwaitingAgreement,
+  isShortPayment,
+} from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
 import StripePaymentForm from "./StripePaymentForm";
 import PaymentIntentError from "./PaymentIntentError";
@@ -170,7 +173,7 @@ export default function VenueCheckoutClient() {
       failure={intentError}
       onRetry={fetchPaymentIntent}
       bookingHref={bookingId ? `/booking/${bookingId}` : undefined}
-      waiting={isAwaitingApproval}
+      waiting={isAwaitingApproval || isAwaitingAgreement(intentError)}
       retryLabel={isAwaitingApproval ? "Check again" : "Try again"}
     />
   );

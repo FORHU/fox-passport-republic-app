@@ -216,3 +216,28 @@ describe("notifications with nothing to open (api#600)", () => {
     ).toBe("/foxer/resubmit/r1");
   });
 });
+
+// app#445: a match request step opens that request, not the Passport.
+describe("match request notifications", () => {
+  it("open the request's own page", () => {
+    expect(
+      getNotificationLink(
+        n({
+          type: "MATCH_REQUEST_STATE_CHANGED",
+          metadata: { link: "/user/passport", matchRequestId: "mr-1" },
+        }),
+      ).href,
+    ).toBe("/match-requests/mr-1");
+  });
+
+  it("fall back to the stored link without a request id", () => {
+    expect(
+      getNotificationLink(
+        n({
+          type: "MATCH_REQUEST_STATE_CHANGED",
+          metadata: { link: "/user/passport" },
+        }),
+      ).href,
+    ).toBe("/user/passport");
+  });
+});

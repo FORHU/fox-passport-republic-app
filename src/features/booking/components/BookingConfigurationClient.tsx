@@ -1,6 +1,12 @@
 ﻿"use client";
 
-import React, { useState, useEffect, useMemo, type ReactNode } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,7 +16,19 @@ import { useQuery } from "@tanstack/react-query";
 import {
   bookFromTemplate,
   getPublicTemplate,
+  saveBookingVisibility,
 } from "@/features/booking/api/bookings";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { publicEventsOn } from "@/features/booking/lib/publicEvents";
+import {
+  PRIVATE,
+  fits,
+  roomFor,
+  toPayload,
+  type EventVisibility,
+} from "@/features/booking/lib/visibility";
+import { WhoCanCome } from "@/features/booking/components/visibility/WhoCanCome";
+import { VisibilitySummaryRow } from "@/features/booking/components/visibility/VisibilitySummaryRow";
 import { useTemplateAvailability } from "@/features/booking/hooks/useAvailability";
 import DateRangePicker from "@/shared/components/ui/DateRangePicker";
 import { toast } from "sonner";
@@ -147,6 +165,17 @@ export default function BookingConfigurationClient({
   // exists, since booking from a template takes no guests (mobile#559).
   const [guestList, setGuestList] = useState<GuestInput[]>([]);
   const guestListTooLong = guestList.length > guests;
+  // Who can come (mobile#561), while public events are on. Only a package
+  // booking is made on this page, so only then is it asked.
+  const asksWho = !!templateId && publicEventsOn();
+  const [visibility, setVisibility] = useState<EventVisibility>(PRIVATE);
+  const room = roomFor(guests, guestList.length);
+  const visibilityFits = !asksWho || fits(visibility, room);
+  // A public event asks the venue owner first; it's paid once they agree.
+  const sendsRequest = asksWho && visibility.isPublic;
+  const whoRef = useRef<HTMLDivElement>(null);
+  // The booking made for these choices, kept if its request couldn't be sent.
+  const bookedFor = useRef<{ key: string; bookingId: string } | null>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const { data: availability, isLoading: availabilityLoading } =
@@ -476,6 +505,16 @@ export default function BookingConfigurationClient({
                     )}
                   </div>
 
+                  {asksWho && (
+                    <WhoCanCome
+                      ref={whoRef}
+                      value={visibility}
+                      onChange={setVisibility}
+                      room={room}
+                      listed={guestList.length}
+                    />
+                  )}
+
                   {/* Included Services */}
                   <div className="glass-card rounded-2xl sm:rounded-[2rem] p-3 sm:p-8 border border-white/10">
                     <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-6">
@@ -709,6 +748,13 @@ export default function BookingConfigurationClient({
                         </p>
                       </div>
                     </div>
+
+                    {asksWho && (
+                      <VisibilitySummaryRow
+                        value={visibility}
+                        section={whoRef}
+                      />
+                    )}
                   </div>
                   <div className="bg-surface-highlight/30 p-6 space-y-3">
                     <div className="flex justify-between text-sm">
@@ -778,7 +824,8 @@ export default function BookingConfigurationClient({
                             isCreatingBooking ||
                             isLoadingTemplate ||
                             !(totalAmount > 0) ||
-                            guestListTooLong
+                            guestListTooLong ||
+                            !visibilityFits
                           }
                           onClick={async () => {
                             setConfig({
@@ -817,39 +864,72 @@ export default function BookingConfigurationClient({
 
                             if (templateId) {
                               setIsCreatingBooking(true);
-                              try {
-                                const startAt = new Date(
-                                  `${startDate}T18:00:00`,
-                                );
-                                const endDateToUse = endDate || startDate;
-                                const endAt = new Date(
-                                  `${endDateToUse}T18:00:00`,
-                                );
-                                endAt.setHours(endAt.getHours() + 6);
-                                const result = await bookFromTemplate({
-                                  templateId,
-                                  guestCount: guests,
-                                  startAt: startAt.toISOString(),
-                                  endAt: endAt.toISOString(),
-                                  excludedAssetIds: optionalAssets
-                                    .filter((ta) => excludedItemIds.has(ta.id))
-                                    .map((ta) => ta.id),
-                                  excludedServiceIds: optionalServices
-                                    .filter((ts) => excludedItemIds.has(ts.id))
-                                    .map((ts) => ts.id),
-                                });
-                                setDraftIds(result.eventId, result.booking.id);
-                                // Not awaited: the booking stands whether or
-                                // not this works, and a failure is kept with
-                                // a Retry on the booking page.
-                                void useUnsavedGuestsStore
-                                  .getState()
-                                  .save(result.booking.id, guestList);
+                              const startAt = new Date(`${startDate}T18:00:00`);
+                              const endDateToUse = endDate || startDate;
+                              const endAt = new Date(
+                                `${endDateToUse}T18:00:00`,
+                              );
+                              endAt.setHours(endAt.getHours() + 6);
+                              const payload = {
+                                templateId,
+                                guestCount: guests,
+                                startAt: startAt.toISOString(),
+                                endAt: endAt.toISOString(),
+                                excludedAssetIds: optionalAssets
+                                  .filter((ta) => excludedItemIds.has(ta.id))
+                                  .map((ta) => ta.id),
+                                excludedServiceIds: optionalServices
+                                  .filter((ts) => excludedItemIds.has(ts.id))
+                                  .map((ts) => ts.id),
+                              };
+                              // A request that couldn't be sent keeps its
+                              // booking: pressing again with the same choices
+                              // only sends the request again.
+                              const key = JSON.stringify([payload, guestList]);
+                              let bookingId: string;
+                              if (bookedFor.current?.key === key) {
+                                bookingId = bookedFor.current.bookingId;
+                              } else {
+                                try {
+                                  const result =
+                                    await bookFromTemplate(payload);
+                                  bookingId = result.booking.id;
+                                  bookedFor.current = { key, bookingId };
+                                  setDraftIds(result.eventId, bookingId);
+                                  // Not awaited: the booking stands whether
+                                  // or not this works, and a failure is kept
+                                  // with a Retry on the booking page.
+                                  void useUnsavedGuestsStore
+                                    .getState()
+                                    .save(bookingId, guestList);
+                                } catch (err: any) {
+                                  toast.error(
+                                    err?.response?.data?.message ||
+                                      "Could not create booking. Please try again.",
+                                  );
+                                  setIsCreatingBooking(false);
+                                  return;
+                                }
+                              }
+                              if (!sendsRequest) {
                                 router.push("/checkout");
-                              } catch (err: any) {
+                                return;
+                              }
+                              // A public event is paid only once the venue
+                              // owner agrees (api#578): the request is sent,
+                              // and the booking page says it's waiting.
+                              try {
+                                await saveBookingVisibility(
+                                  bookingId,
+                                  toPayload(visibility),
+                                );
+                                router.push(`/booking/${bookingId}`);
+                              } catch (err) {
                                 toast.error(
-                                  err?.response?.data?.message ||
-                                    "Could not create booking. Please try again.",
+                                  getApiErrorMessage(
+                                    err,
+                                    "We couldn't send your request. Try again.",
+                                  ),
                                 );
                                 setIsCreatingBooking(false);
                               }
@@ -867,7 +947,9 @@ export default function BookingConfigurationClient({
                               </>
                             ) : (
                               <>
-                                Proceed to Payment{" "}
+                                {sendsRequest
+                                  ? "Send request"
+                                  : "Proceed to Payment"}{" "}
                                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">
                                   arrow_forward
                                 </span>

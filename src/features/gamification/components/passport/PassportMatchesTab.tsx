@@ -113,6 +113,23 @@ export function PassportMatchesTab({
       exit={{ opacity: 0, x: -20 }}
       className="relative z-20 space-y-12"
     >
+      {/* New match requests (with the venue step and quotations) live on
+          their own page (app#445); this tab keeps the older matches. */}
+      <Link
+        href="/match-requests"
+        className="flex items-center justify-between gap-4 rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4 text-sm text-white transition-colors hover:border-accent/50"
+      >
+        <span>
+          <span className="block font-bold">Match requests</span>
+          <span className="block text-white/60">
+            Requests you sent to Event Foxers, and ones waiting for your answer.
+          </span>
+        </span>
+        <span aria-hidden className="text-accent">
+          →
+        </span>
+      </Link>
+
       {/* A switcher only when there is something to switch between; one
           list is shown at once under its heading. */}
       {subTabs.length > 1 && (
