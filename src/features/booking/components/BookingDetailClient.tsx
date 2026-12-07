@@ -22,6 +22,7 @@ import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 
@@ -338,7 +339,7 @@ export default function BookingDetailClient({
                 chevron_right
               </span>
               <span className="text-accent font-semibold truncate max-w-50">
-                #{bookingId.slice(0, 12)}
+                {shortBookingReference(bookingId)}
               </span>
             </div>
           </div>
@@ -493,7 +494,7 @@ export default function BookingDetailClient({
                     : "—"}
                 </p>
                 <p className="text-text-muted font-mono text-xs mt-1">
-                  #{bookingId.slice(0, 12)}
+                  {shortBookingReference(bookingId)}
                 </p>
               </div>
             </div>

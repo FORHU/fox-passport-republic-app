@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 export default function VenueBookingSuccessClient() {
@@ -87,7 +88,7 @@ export default function VenueBookingSuccessClient() {
                       <span className="material-symbols-outlined text-[16px] text-accent">
                         receipt
                       </span>
-                      {bookingId ? `#${bookingId.slice(0, 12)}` : "—"}
+                      {bookingId ? shortBookingReference(bookingId) : "—"}
                     </p>
                   </div>
                   <div>
