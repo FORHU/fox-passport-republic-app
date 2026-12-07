@@ -378,9 +378,12 @@ export function useEventBuilder() {
   const blueprintHealth = useMemo(() => {
     // Any venue counts: one that isn't a partner's is asked when the
     // package is saved, and review waits for its answer (api#459).
-    const hasVenue = store.baseItems.some(
-      (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
-    );
+    // Or one of the host's own Places instead (api#520).
+    const hasVenue =
+      !!store.placeId ||
+      store.baseItems.some(
+        (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
+      );
 
     const items: BlueprintHealthItem[] = [
       {
@@ -397,7 +400,7 @@ export function useEventBuilder() {
       },
       {
         id: "venue",
-        label: "Venue attached",
+        label: "Venue or place chosen",
         met: hasVenue,
         required: true,
       },
@@ -427,6 +430,7 @@ export function useEventBuilder() {
     store.eventTitle,
     store.category,
     store.baseItems,
+    store.placeId,
     store.gallery.length,
     store.description,
   ]);
@@ -481,6 +485,12 @@ export function useEventBuilder() {
           store.setIsDragOver(false);
           return false;
         }
+      }
+
+      // A package is at a venue or a Place, never both (api#520).
+      if (item.resourceType === "venue" && store.placeId) {
+        store.setPlaceId(null);
+        toast.info("Your place was removed: the event is now at this venue.");
       }
 
       store.addBaseItem(item);
@@ -645,6 +655,18 @@ export function useEventBuilder() {
           try {
             const currentResp = await api.get(`/event-templates/${templateId}`);
             const current = currentResp.data?.template ?? currentResp.data;
+            const currentPlaceId: string | null =
+              current?.placeId ?? current?.place?.id ?? null;
+
+            // ── Place (api#520) ─────────────────────────────────────────────────
+            // Off its Place first, or the API refuses the venue below.
+            if (!store.placeId && currentPlaceId) {
+              try {
+                await api.delete(`/event-templates/${templateId}/place`);
+              } catch (e) {
+                console.error("[syncInclusions] clear place failed", e);
+              }
+            }
 
             // ── Venue ────────────────────────────────────────────────────────────
             const existingVenueIds: string[] = (current?.templateVenues ?? [])
@@ -675,6 +697,20 @@ export function useEventBuilder() {
               } catch (e: any) {
                 console.error(
                   "[syncInclusions] attach venue failed",
+                  e?.response?.data ?? e,
+                );
+              }
+            }
+
+            // On its Place once no venue is left (the loop above removed it).
+            if (store.placeId && store.placeId !== currentPlaceId) {
+              try {
+                await api.put(`/event-templates/${templateId}/place`, {
+                  placeId: store.placeId,
+                });
+              } catch (e: any) {
+                console.error(
+                  "[syncInclusions] set place failed",
                   e?.response?.data ?? e,
                 );
               }
@@ -850,8 +886,9 @@ export function useEventBuilder() {
     const venueItem = store.baseItems.find(
       (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
     );
-    if (!venueItem) {
-      toast.error("Please select a venue for your event");
+    // A venue or one of the host's own Places (api#520).
+    if (!venueItem && !store.placeId) {
+      toast.error("Please choose a venue or one of your places for your event");
       return;
     }
 
@@ -915,7 +952,28 @@ export function useEventBuilder() {
       if (created?.id) {
         // 4. Attach the venue. Every event has one (api#477), so a failure
         //    stops here with the API's reason instead of a false "published".
-        if (venueItem?.id) {
+        const placeOnRecord: string | null =
+          created.placeId ?? created.place?.id ?? null;
+        if (store.placeId) {
+          // At a Place: no venue line may stay (api#520).
+          const currentResp = await api.get(`/event-templates/${created.id}`);
+          const current = currentResp.data?.template ?? currentResp.data;
+          for (const line of current?.templateVenues ?? []) {
+            if (line?.venueId) {
+              await api.delete(
+                `/event-templates/${created.id}/venues/${line.venueId}`,
+              );
+            }
+          }
+          if (placeOnRecord !== store.placeId) {
+            await api.put(`/event-templates/${created.id}/place`, {
+              placeId: store.placeId,
+            });
+          }
+        } else if (placeOnRecord) {
+          await api.delete(`/event-templates/${created.id}/place`);
+        }
+        if (venueItem?.id && !store.placeId) {
           await api.post(`/event-templates/${created.id}/venues`, {
             venueId: venueItem.id,
             agreedPrice: venueItem.agreedPrice ?? venueItem.cost,
@@ -944,7 +1002,7 @@ export function useEventBuilder() {
           // Other package lines are best-effort — the package and its venue are saved
         }
 
-        if (isRequestVenue(venueItem)) {
+        if (venueItem && !store.placeId && isRequestVenue(venueItem)) {
           toast.success("Event template saved", {
             description: `${venueItem.name}'s Mayor has been asked to join. You can submit it for review once they accept.`,
           });
@@ -967,6 +1025,21 @@ export function useEventBuilder() {
     }
   }, [store, router, uploadFile]);
 
+  /** Holds the package at one of the host's Places: no venue then. */
+  const selectPlace = useCallback(
+    (placeId: string | null) => {
+      if (placeId) {
+        for (const i of store.baseItems) {
+          if (i.resourceType === "venue" || VENUE_ICONS.includes(i.icon)) {
+            store.removeBaseItem(i.id);
+          }
+        }
+      }
+      store.setPlaceId(placeId);
+    },
+    [store],
+  );
+
   return {
     // State
     ...store,
@@ -984,5 +1057,6 @@ export function useEventBuilder() {
     handleBack,
     handleSaveDraft,
     handlePublish,
+    selectPlace,
   };
 }

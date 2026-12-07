@@ -8,7 +8,6 @@ import {
   getMatchRequest,
   listMatchRequestInbox,
   listMyMatchRequests,
-  listMyPlaces,
   listQuotableListings,
   payMatchRequest,
   respondAsFoxer,
@@ -28,7 +27,6 @@ export const matchRequestKeys = {
   mine: ["match-requests", "mine"] as const,
   inbox: ["match-requests", "inbox"] as const,
   detail: (id: string) => ["match-requests", "detail", id] as const,
-  places: ["match-requests", "my-places"] as const,
   listings: (ownerId: string) =>
     ["match-requests", "quotable", ownerId] as const,
 };
@@ -59,13 +57,8 @@ export function useMatchRequest(id: string | null | undefined) {
   });
 }
 
-export function useMyPlaces(enabled = true) {
-  return useQuery({
-    queryKey: matchRequestKeys.places,
-    queryFn: listMyPlaces,
-    enabled,
-  });
-}
+/** The person's Places: shared, so a Place added anywhere shows here. */
+export { useMyPlaces } from "@/shared/hooks/usePlaces";
 
 /** The Foxer's own available services and gear, for a quotation. */
 export function useQuotableListings(ownerId: string | null | undefined) {
