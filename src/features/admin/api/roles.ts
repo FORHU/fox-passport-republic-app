@@ -22,13 +22,22 @@ function toError(e: unknown): Error {
   return new Error(res?.data?.message ?? "Could not change roles");
 }
 
+/** The API keeps up to 500 characters of the admin's reason (api#608). */
+export const ROLE_REASON_MAX = 500;
+
+/**
+ * `reason` is why the admin made the change; the API records it in the audit
+ * log (api#608). The console always sends one (app#476).
+ */
 export async function changeSystemRole(
   userId: string,
   systemRole: SystemRole,
+  reason: string,
 ): Promise<RoleAssignmentResult> {
   try {
     const { data } = await api.patch(`/admin/users/${userId}/system-role`, {
       systemRole,
+      reason,
     });
     return data.data;
   } catch (e) {
@@ -39,10 +48,12 @@ export async function changeSystemRole(
 export async function changeRoleTypes(
   userId: string,
   roleType: RoleType[],
+  reason: string,
 ): Promise<RoleAssignmentResult> {
   try {
     const { data } = await api.patch(`/admin/users/${userId}/role-types`, {
       roleType,
+      reason,
     });
     return data.data;
   } catch (e) {
