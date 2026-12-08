@@ -82,6 +82,71 @@ describe("RoleAssignmentControls", () => {
   });
 });
 
+// app#482: the panel compares against what was last saved, not the row it
+// opened with, so changes in a row work without a reload.
+describe("RoleAssignmentControls — changes in a row", () => {
+  const admin = {
+    id: "admin-1",
+    permissions: ["admin:access", "roles:assign"],
+  };
+
+  it("applies a second platform-role change straight after the first", async () => {
+    renderFor(admin);
+    const apply = () => screen.getByRole("button", { name: /apply roles/i });
+
+    fireEvent.click(screen.getByRole("button", { name: /venue foxer/i }));
+    fireEvent.click(apply());
+    await waitFor(() =>
+      expect(rolesApi.changeRoleTypes).toHaveBeenLastCalledWith("citizen-1", [
+        "venueFoxer",
+      ]),
+    );
+    // Saved: nothing left to apply.
+    await waitFor(() => expect(apply()).toBeDisabled());
+
+    fireEvent.click(screen.getByRole("button", { name: /venue foxer/i }));
+    expect(apply()).toBeEnabled();
+    fireEvent.click(apply());
+    await waitFor(() =>
+      expect(rolesApi.changeRoleTypes).toHaveBeenLastCalledWith(
+        "citizen-1",
+        [],
+      ),
+    );
+  });
+
+  it("applies a second system-role change straight after the first", async () => {
+    rolesApi.changeSystemRole.mockImplementation(
+      async (id: string, systemRole: string) => ({
+        id,
+        email: "someone@example.com",
+        systemRole,
+        roleType: [],
+      }),
+    );
+    renderFor(admin);
+    // StyledSelect is a button that opens a listbox of options.
+    const choose = (name: RegExp) => {
+      fireEvent.click(screen.getByLabelText(/system role/i));
+      fireEvent.click(screen.getByRole("option", { name }));
+    };
+    const apply = () => screen.getByRole("button", { name: /^apply$/i });
+
+    choose(/queue secretary/i);
+    fireEvent.click(apply());
+    await waitFor(() =>
+      expect(rolesApi.changeSystemRole).toHaveBeenLastCalledWith(
+        "citizen-1",
+        "admin_secretary",
+      ),
+    );
+    await waitFor(() => expect(apply()).toBeDisabled());
+
+    choose(/citizen/i);
+    expect(apply()).toBeEnabled();
+  });
+});
+
 // api#463: Event Coordinator comes from an approved application, not here.
 describe("RoleAssignmentControls — Event Coordinator", () => {
   const admin = {
