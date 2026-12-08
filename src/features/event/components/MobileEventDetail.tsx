@@ -158,7 +158,7 @@ export default function MobileEventDetail({
           type="button"
           onClick={() => canSave && toggleFavorite(event.id, { type: "event" })}
           disabled={!canSave}
-          aria-label={saved ? "Remove from favorites" : "Save to favorites"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={saved}
           style={{
             width: 36,
