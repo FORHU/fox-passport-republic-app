@@ -14,6 +14,8 @@ export interface TemplateResource {
   lat?: number | null;
   lng?: number | null;
   description?: string | null;
+  /** Who supplies it (app#466): name and username only. */
+  owner?: { id: string; name: string | null; username?: string | null } | null;
 }
 
 export interface EventTemplateDetail extends EventTemplate {
@@ -23,10 +25,15 @@ export interface EventTemplateDetail extends EventTemplate {
   lng?: number | null;
   date?: string | null;
   templateVenues?: {
-    venue: TemplateResource & { mayorId?: string };
+    venue: TemplateResource & { mayorId?: string; city?: string };
+    isOptional?: boolean;
   }[];
-  templateAssets?: { asset: TemplateResource }[];
-  templateServices?: { service: TemplateResource }[];
+  templateAssets?: {
+    asset: TemplateResource;
+    quantity?: number;
+    isOptional?: boolean;
+  }[];
+  templateServices?: { service: TemplateResource; isOptional?: boolean }[];
 }
 
 export async function fetchEventTemplateById(
