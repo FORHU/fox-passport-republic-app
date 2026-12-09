@@ -146,7 +146,9 @@ function getMeta(type: string) {
 
 export default function NotificationListClient() {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  // `isLoading` is the saved login still being read: until it is done,
+  // `isAuthenticated` is `false` for everyone, signed in or not.
+  const { isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead } =
     useNotifications();
   const [isInitial, setIsInitial] = useState(true);
@@ -186,9 +188,12 @@ export default function NotificationListClient() {
     document.getElementById(`notif-tab-${next}`)?.focus();
   };
 
+  // A signed-in person opening this page by link or refresh is "signed out"
+  // for a moment while the saved login loads (app#506): only send someone
+  // away once that is settled.
   useEffect(() => {
-    if (isAuthenticated === false) router.replace("/");
-  }, [isAuthenticated, router]);
+    if (!authLoading && isAuthenticated === false) router.replace("/");
+  }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
     const t = setTimeout(() => setIsInitial(false), 300);
@@ -205,7 +210,7 @@ export default function NotificationListClient() {
     if (href) router.push(href);
   };
 
-  if (isInitial || isLoading) {
+  if (isInitial || isLoading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <span className="h-10 w-10 rounded-full border-2 border-white/20 border-t-accent animate-spin" />
