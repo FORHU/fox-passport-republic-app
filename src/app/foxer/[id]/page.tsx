@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getFoxerById } from "@/shared/lib/server/data";
 import FoxerProfile from "@/features/match/components/FoxerProfile";
 import FoxerJsonLd from "@/shared/components/seo/FoxerJsonLd";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 
 interface FoxerProfilePageProps {
   params: Promise<{ id: string }>;
@@ -37,9 +38,10 @@ export async function generateMetadata({
   const title = `${name} (${roleLabel})${locationSuffix}`;
   const description = `${name} is a ${roleLabel} on FoxPassport${locationSuffix}. Explore public services, venues, and experiences.`;
 
-  // Their photo when they have one; otherwise the site's default share card
-  // (app/opengraph-image.tsx).
-  const ogImages = foxer.imgId ? [foxer.imgId] : undefined;
+  // Their photo when they have one; otherwise the site's default share card,
+  // listed explicitly: setting `openGraph` and `twitter` here replaces the
+  // layout's, image included (app#508).
+  const ogImages = foxer.imgId ? [foxer.imgId] : [DEFAULT_SHARE_IMAGE];
 
   return {
     title,
@@ -52,13 +54,13 @@ export async function generateMetadata({
       description,
       url: `/foxer/${id}`,
       type: "profile",
-      ...(ogImages ? { images: ogImages } : {}),
+      images: ogImages,
     },
     twitter: {
       card: "summary",
       title,
       description,
-      ...(ogImages ? { images: ogImages } : {}),
+      images: ogImages,
     },
   };
 }
