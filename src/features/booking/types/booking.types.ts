@@ -85,6 +85,9 @@ export interface BookingGuest {
   email?: string | null;
   inviteStatus?: GuestAnswer;
   checkedIn?: boolean;
+  /** When their invitation went out, and when they answered (api#569). */
+  invitedAt?: string | null;
+  respondedAt?: string | null;
 }
 
 /** A guest as the citizen types them in; email is optional (api#542). */
@@ -93,3 +96,26 @@ export interface GuestInput {
   lastName: string;
   email?: string;
 }
+
+/**
+ * Who can come to a booked event, as `GET /bookings/:id/visibility` answers
+ * it to the citizen who booked (api#547). `maxOpenSpots` is the booked guests
+ * not on the guest list.
+ */
+export interface BookingVisibilityResponse {
+  visibility: "private" | "public";
+  name: string | null;
+  description: string | null;
+  openSpots: number;
+  maxOpenSpots: number;
+}
+
+/** The body of `PUT /bookings/:id/visibility`. */
+export type BookingVisibilityBody =
+  | { visibility: "private" }
+  | {
+      visibility: "public";
+      name: string;
+      description: string;
+      openSpots: number;
+    };

@@ -1550,7 +1550,7 @@ export function StopCard({
                     {image && (
                       <img
                         src={image}
-                        alt=""
+                        alt={feature.photo.alt}
                         loading="lazy"
                         decoding="async"
                         className="absolute inset-0 h-full w-full object-cover"
@@ -1698,7 +1698,7 @@ export function StopCard({
                           {image && (
                             <img
                               src={image}
-                              alt=""
+                              alt={feature.photo.alt}
                               loading="lazy"
                               decoding="async"
                               className="h-full w-full object-cover"

@@ -28,6 +28,12 @@ vi.mock("@/shared/hooks/useAvailability", () => ({
   useFoxerUnavailableDates: () => ({ data: undefined }),
 }));
 
+// Sending isn't exercised here; the form only needs the mutation to exist.
+vi.mock("@/features/match/hooks/useMatchRequests", () => ({
+  useSubmitMatchRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useMyPlaces: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 import MatchConfig from "@/features/match/components/MatchConfig";
 
 const foxer = (overrides: Partial<Foxer> = {}): Foxer => ({
@@ -59,7 +65,9 @@ describe("Match page View Details", () => {
     vi.clearAllMocks();
   });
 
-  it("opens a Provider's service, with a link to its page", async () => {
+  // app#445: only Event Foxers take match requests; a Provider's services
+  // aren't offered as one.
+  it("doesn't offer a Provider's services as a match request", async () => {
     api.foxer = foxer({
       services: [
         {
@@ -76,16 +84,49 @@ describe("Match page View Details", () => {
     });
     render(<MatchConfig fetchTemplate={fetchTemplate} />);
 
+    expect(
+      await screen.findByText(/Match requests go to Event Foxers/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Dessert Buffet/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /your idea/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  // app#470: the Logistics step's guest count box grows with the number.
+  it("widens the guest count box for a bigger number", async () => {
+    api.foxer = foxer({
+      roleType: ["eventFoxer"],
+      eventTemplates: [
+        {
+          id: "tmpl-1",
+          name: "Garden Wedding",
+          category: "wedding",
+          images: [],
+        },
+      ],
+    });
+    render(<MatchConfig fetchTemplate={fetchTemplate} />);
     fireEvent.click(
-      await screen.findByRole("button", { name: /Dessert Buffet/ }),
+      await screen.findByRole("button", { name: /my own idea in mind/ }),
     );
 
-    expect(
-      await screen.findByRole("link", { name: /See full details/ }),
-    ).toHaveAttribute("href", "/booking/service/svc-1");
-    expect(screen.getAllByText("Service").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Past Creation")).not.toBeInTheDocument();
-    expect(fetchTemplate).not.toHaveBeenCalled();
+    const box = await screen.findByRole("textbox", {
+      name: "Number of guests",
+    });
+    const width = () => parseFloat(box.style.width);
+    const small = width();
+
+    fireEvent.change(box, { target: { value: "1250" } });
+    expect(box).toHaveValue("1250");
+    expect(width()).toBe(6); // 4 digits + room on each side, in ch
+    expect(width()).toBeGreaterThan(small);
+
+    // The + and − buttons still change it.
+    fireEvent.click(screen.getByRole("button", { name: "add" }));
+    expect(box).toHaveValue("1251");
   });
 
   it("links an Event Foxer's package to the package page", async () => {
@@ -113,8 +154,12 @@ describe("Match page View Details", () => {
     expect(fetchTemplate).toHaveBeenCalledWith("tmpl-1");
   });
 
-  it("shows a Provider's gear when they have no services", async () => {
+  // app#445: gear isn't a match request style; the Event Foxer's own idea
+  // path stays.
+  it("doesn't offer an Event Foxer's gear as a style", async () => {
     api.foxer = foxer({
+      name: "Jahziel",
+      roleType: ["eventFoxer"],
       assets: [
         {
           id: "gear-1",
@@ -128,17 +173,16 @@ describe("Match page View Details", () => {
     });
     render(<MatchConfig fetchTemplate={fetchTemplate} />);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Cold Spark Machine/ }),
-    );
-
     expect(
-      await screen.findByRole("link", { name: /See full details/ }),
-    ).toHaveAttribute("href", "/booking/asset/gear-1");
+      await screen.findByRole("button", { name: "Tell Jahziel your idea" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Cold Spark Machine/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no dead card when the Foxer has listed nothing", async () => {
-    api.foxer = foxer({ name: "Jahziel" });
+    api.foxer = foxer({ name: "Jahziel", roleType: ["eventFoxer"] });
     render(<MatchConfig fetchTemplate={fetchTemplate} />);
 
     expect(

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
     title: "Privacy Policy | FoxPassport",
     description:
       "Learn how FoxPassport collects, uses, protects, and manages your personal data.",
-    url: "https://foxpassport.com/privacy",
+    url: "/privacy",
     type: "website",
+    images: [DEFAULT_SHARE_IMAGE],
   },
 };
 

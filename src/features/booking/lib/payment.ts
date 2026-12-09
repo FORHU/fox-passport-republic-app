@@ -14,9 +14,22 @@ export type PaymentFailure = {
 /**
  * Refusals that a second try gets again: the booking is paid or closed
  * (`NOT_PAYABLE`), something on it is priced in another currency
- * (`CURRENCY_MISMATCH`), or it isn't this person's (`FORBIDDEN`).
+ * (`CURRENCY_MISMATCH`), it isn't this person's (`FORBIDDEN`), or it is a
+ * public event the venue owner hasn't agreed to yet (`AWAITING_AGREEMENT`)
+ * or whose time to pay is over (`PAY_DEADLINE_PASSED`, api#578). The booking
+ * page says what happens next.
  */
-const FINAL = new Set(["NOT_PAYABLE", "CURRENCY_MISMATCH", "FORBIDDEN"]);
+const FINAL = new Set([
+  "NOT_PAYABLE",
+  "CURRENCY_MISMATCH",
+  "FORBIDDEN",
+  "AWAITING_AGREEMENT",
+  "PAY_DEADLINE_PASSED",
+]);
+
+/** Not a "no" but a "not yet": a public event waiting on the venue owner. */
+export const isAwaitingAgreement = (failure: PaymentFailure | null) =>
+  failure?.code === "AWAITING_AGREEMENT";
 
 export function paymentFailure(error: unknown): PaymentFailure {
   const code = apiErrorCode(error);

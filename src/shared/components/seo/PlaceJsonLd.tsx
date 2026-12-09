@@ -1,4 +1,7 @@
 import { assetUrl } from "@/shared/lib/assets";
+import { siteUrl } from "@/shared/lib/seo";
+import JsonLd from "./JsonLd";
+
 interface PlaceJsonLdProps {
   venue: {
     id: string;
@@ -27,9 +30,7 @@ interface PlaceJsonLdProps {
 }
 
 export default function PlaceJsonLd({ venue }: PlaceJsonLdProps) {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
+  const baseUrl = siteUrl;
 
   const venueName = venue.title || venue.name;
   if (!venueName) return null;
@@ -117,9 +118,6 @@ export default function PlaceJsonLd({ venue }: PlaceJsonLdProps) {
   };
 
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
+<JsonLd data={schema} />
   );
 }

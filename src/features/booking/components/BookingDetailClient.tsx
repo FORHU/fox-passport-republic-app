@@ -18,8 +18,11 @@ import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
 import BookingBalanceCard from "./BookingBalanceCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
+import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
+import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { formatCurrency } from "@/shared/lib/currency";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 
@@ -336,7 +339,7 @@ export default function BookingDetailClient({
                 chevron_right
               </span>
               <span className="text-accent font-semibold truncate max-w-50">
-                #{bookingId.slice(0, 12)}
+                {shortBookingReference(bookingId)}
               </span>
             </div>
           </div>
@@ -444,6 +447,13 @@ export default function BookingDetailClient({
             <BookingGuestsCard booking={booking} userId={user?.id} />
           )}
 
+          {isOwner && publicEventsOn() && (
+            <BookingVisibilityCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
+          )}
+
           <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-display font-bold text-white">
@@ -484,7 +494,7 @@ export default function BookingDetailClient({
                     : "—"}
                 </p>
                 <p className="text-text-muted font-mono text-xs mt-1">
-                  #{bookingId.slice(0, 12)}
+                  {shortBookingReference(bookingId)}
                 </p>
               </div>
             </div>

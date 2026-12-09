@@ -70,14 +70,25 @@ describe("FacebookAuthCallbackPage errors", () => {
   });
 
   it("keeps the code in the message for other errors", async () => {
-    mocks.params = { error: "access_denied" };
+    mocks.params = { error: "invalid_code" };
 
     render(<FacebookAuthCallbackPage />);
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
-        "Facebook sign-in failed (access_denied). Please try again.",
+        "Facebook sign-in failed (invalid_code). Please try again.",
       ),
     );
+  });
+
+  // app#297: cancelling on Facebook's consent screen is not an error.
+  it("goes home without an error toast when the person cancels at Facebook", async () => {
+    mocks.params = { error: "access_denied" };
+
+    render(<FacebookAuthCallbackPage />);
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
+    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(mocks.refreshSession).not.toHaveBeenCalled();
   });
 });

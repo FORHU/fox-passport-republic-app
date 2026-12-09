@@ -71,6 +71,13 @@ export function getNotificationLink(n: Notification): NotificationLink {
     return { ...nowhere, notice: REMOVED_FROM_EVENT_MESSAGE };
   }
 
+  // A match request step opens that request on the web (app#445). The API's
+  // stored link is the Passport, which mobile keeps using for now.
+  if (n.type === "MATCH_REQUEST_STATE_CHANGED") {
+    const id = str(n.metadata?.matchRequestId);
+    if (id) return to(`/match-requests/${encodeURIComponent(id)}`);
+  }
+
   const stored = str(n.metadata?.link);
   const link = stored ? repairLegacyLink(stored) : null;
   if (link) return to(link);

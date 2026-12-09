@@ -29,7 +29,34 @@ export interface GuestListProps {
   lockedNote?: string;
   /** Shown under the rows, e.g. closing or reopening the list. */
   footer?: React.ReactNode;
+  /**
+   * Each guest's answer to their invitation, and a new link for one who was
+   * invited (app#456): for the citizen who booked, once the list is closed.
+   */
+  invitations?: {
+    onResend: (guest: BookingGuest) => void;
+    isResending: (guest: BookingGuest) => boolean;
+  };
 }
+
+/** What a guest answered, as the citizen who booked reads it. */
+export function invitationState(guest: BookingGuest): {
+  label: string;
+  tone: "going" | "no" | "waiting" | "none";
+} {
+  if (guest.inviteStatus === "accepted") return { label: "Going", tone: "going" };
+  if (guest.inviteStatus === "declined")
+    return { label: "Can't make it", tone: "no" };
+  if (guest.invitedAt) return { label: "No answer yet", tone: "waiting" };
+  return { label: "Not invited yet", tone: "none" };
+}
+
+const TONE_CLASS: Record<ReturnType<typeof invitationState>["tone"], string> = {
+  going: "bg-accent/15 text-accent",
+  no: "bg-white/5 text-white/60",
+  waiting: "bg-periwinkle/15 text-periwinkle",
+  none: "bg-white/5 text-white/45",
+};
 
 /** The letters in a guest's circle. */
 export function initials({ firstName, lastName }: GuestInput | BookingGuest) {
@@ -50,6 +77,7 @@ export function GuestList({
   notice,
   lockedNote = "The guest list is closed, so nobody can be added or removed.",
   footer,
+  invitations,
 }: GuestListProps) {
   const [adding, setAdding] = React.useState(false);
   const total = count ?? guests.length;
@@ -113,6 +141,14 @@ export function GuestList({
                     </p>
                   )}
                 </div>
+                {invitations && "id" in guest && guest.id && (
+                  <InvitationCell
+                    guest={guest}
+                    name={name}
+                    onResend={invitations.onResend}
+                    resending={invitations.isResending(guest)}
+                  />
+                )}
                 {canEdit && (
                   <button
                     type="button"
@@ -144,6 +180,41 @@ export function GuestList({
         takenEmails={emailsOf(guests)}
         onAdd={onAdd}
       />
+    </div>
+  );
+}
+
+/** A guest's answer, and "Resend" once they were invited. */
+function InvitationCell({
+  guest,
+  name,
+  onResend,
+  resending,
+}: {
+  guest: BookingGuest;
+  name: string;
+  onResend: (guest: BookingGuest) => void;
+  resending: boolean;
+}) {
+  const state = invitationState(guest);
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <span
+        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${TONE_CLASS[state.tone]}`}
+      >
+        {state.label}
+      </span>
+      {guest.invitedAt && guest.inviteStatus !== "accepted" && (
+        <button
+          type="button"
+          aria-label={`Send ${name} a new invitation link`}
+          disabled={resending}
+          onClick={() => onResend(guest)}
+          className="h-8 rounded-lg px-2 text-xs font-bold text-white/60 hover:bg-white/5 hover:text-white disabled:opacity-40"
+        >
+          {resending ? "Sending…" : "Resend"}
+        </button>
+      )}
     </div>
   );
 }

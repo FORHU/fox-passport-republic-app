@@ -27,6 +27,7 @@ import {
 } from "next/navigation";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { signInThen } from "@/shared/auth/returnTo";
+import { hasPermission } from "@/shared/lib/permissions";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { smartBack } from "@/shared/lib/navigation";
 
@@ -125,17 +126,11 @@ export function EventDetailView({
     router.replace(`/event/${eventId}`, { scroll: false });
   }, [searchParams, user, eventId, router]);
 
-  // Signed out, sign in and come back here: an investor then gets the modal,
-  // anyone else the Partner Foxer application.
-  const handleProposePartnership = () => {
-    if (!user) {
-      signInThen(`/event/${eventId}`);
-    } else if (!user.roleType?.includes("investor")) {
-      router.push("/foxer/apply-investor");
-    } else {
-      setIsPartnershipOpen(true);
-    }
-  };
+  // Only someone who may propose a partnership sees the button (app#468): the
+  // API grants `partnership:propose` to investors alone and refuses anyone
+  // else, so other Citizens and signed-out visitors aren't offered it.
+  const canPropose = hasPermission(user, "partnership:propose");
+  const handleProposePartnership = () => setIsPartnershipOpen(true);
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body">
@@ -154,6 +149,7 @@ export function EventDetailView({
           isOpen={isCustomBookingOpen}
           onClose={() => setIsCustomBookingOpen(false)}
           venuePrice={price}
+          template={template}
         />
         {isPartnershipOpen && proposalTarget && (
           <ProposePartnershipModal
@@ -220,7 +216,7 @@ export function EventDetailView({
               </h2>
             </Link>
             <div className="flex items-center gap-4">
-              {!isPreview && proposalTarget && (
+              {!isPreview && proposalTarget && canPropose && (
                 <button
                   onClick={handleProposePartnership}
                   className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 hover:bg-accent/10 hover:border-accent/30 text-sm font-medium text-white hover:text-accent transition-colors cursor-pointer"
@@ -253,7 +249,7 @@ export function EventDetailView({
                 >
                   {saved ? "favorite" : "favorite_border"}
                 </span>{" "}
-                {saved ? "Saved" : "Save"}
+                {saved ? "In your wishlist" : "Add to wishlist"}
               </button>
             </div>
           </div>

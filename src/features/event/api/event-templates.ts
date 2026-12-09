@@ -17,6 +17,8 @@ export interface TemplateResource {
   lat?: number | null;
   lng?: number | null;
   description?: string | null;
+  /** Who supplies it (app#466): name and username only. */
+  owner?: { id: string; name: string | null; username?: string | null } | null;
 }
 
 export interface EventTemplateDetail extends EventTemplate {
@@ -28,9 +30,12 @@ export interface EventTemplateDetail extends EventTemplate {
   /** Set by the admin when it was not approved. */
   rejectionReason?: string | null;
   templateVenues?: ({
-    venue: TemplateResource & { mayorId?: string };
+    venue: TemplateResource & { mayorId?: string; city?: string };
   } & TemplateLineAnswer)[];
-  templateAssets?: ({ asset: TemplateResource } & TemplateLineAnswer)[];
+  templateAssets?: ({
+    asset: TemplateResource;
+    quantity?: number;
+  } & TemplateLineAnswer)[];
   templateServices?: ({ service: TemplateResource } & TemplateLineAnswer)[];
 }
 

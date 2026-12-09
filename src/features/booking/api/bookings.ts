@@ -3,6 +3,8 @@ import type {
   BookingEditRequest,
   BookingGuest,
   BookingKind,
+  BookingVisibilityBody,
+  BookingVisibilityResponse,
   GuestAnswer,
   GuestInput,
 } from "@/features/booking/types/booking.types";
@@ -139,6 +141,38 @@ export async function addGuest(
 /** Removes a guest from the guest list they are on. */
 export async function removeGuest(attendeeId: string): Promise<void> {
   await api.delete(`/bookings/attendees/${attendeeId}`);
+}
+
+// Who can come (api#547): private, or public with a name, a description and
+// open spots. Only the citizen who booked may read or change it; the API
+// refuses open spots that don't fit beside the guest list.
+
+/** Reads who can come to a booking. */
+export async function fetchBookingVisibility(
+  bookingId: string,
+): Promise<BookingVisibilityResponse> {
+  const resp = await api.get(`/bookings/${bookingId}/visibility`);
+  return resp.data?.data;
+}
+
+/**
+ * Saves who can come. Saving a public event asks the venue owner to agree,
+ * and the booking is paid only once they do (api#578).
+ */
+export async function saveBookingVisibility(
+  bookingId: string,
+  body: BookingVisibilityBody,
+): Promise<BookingVisibilityResponse> {
+  const resp = await api.put(`/bookings/${bookingId}/visibility`, body);
+  return resp.data?.data;
+}
+
+/**
+ * A new invitation link for one guest (api#569, app#456): the old one stops
+ * working. The citizen who booked only.
+ */
+export async function resendInvitation(attendeeId: string): Promise<void> {
+  await api.post(`/bookings/attendees/${attendeeId}/invitation/resend`);
 }
 
 /**

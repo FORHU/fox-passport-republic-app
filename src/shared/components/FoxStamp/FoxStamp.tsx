@@ -7,6 +7,80 @@ export const FOX_STAMP_INK = "#D6246E";
 /** The band is 306 units wide; text keeps a margin inside it. */
 const BAND_TEXT_WIDTH = 286;
 
+/**
+ * Each character's width, in em, in the widest font the band can be drawn
+ * in. Without Arial Narrow or Roboto Condensed, a browser draws weight 800 in
+ * Arial Black (measured in Chromium on Windows, app#495), much wider than the
+ * narrow font, so names are sized for it: a name that fits here fits in any of
+ * the band's fonts.
+ */
+const WIDE_EM: Record<string, number> = {
+  I: 0.389,
+  F: 0.667,
+  J: 0.667,
+  L: 0.667,
+  E: 0.722,
+  P: 0.722,
+  S: 0.722,
+  T: 0.722,
+  Z: 0.722,
+  A: 0.778,
+  B: 0.778,
+  C: 0.778,
+  D: 0.778,
+  R: 0.778,
+  V: 0.778,
+  X: 0.778,
+  Y: 0.778,
+  G: 0.833,
+  H: 0.833,
+  K: 0.833,
+  N: 0.833,
+  O: 0.833,
+  Q: 0.833,
+  U: 0.833,
+  M: 0.944,
+  W: 1,
+  " ": 0.333,
+  "-": 0.333,
+  ".": 0.333,
+  ",": 0.333,
+  "'": 0.278,
+  "/": 0.278,
+  "(": 0.389,
+  ")": 0.389,
+  "&": 0.889,
+};
+/** Digits are 0.667; anything not listed counts as a wide letter. */
+const DIGIT_EM = 0.667;
+const OTHER_EM = 0.833;
+/** Room for fonts a little wider than the one measured. */
+const SAFETY = 1.04;
+
+/** The name's `letterSpacing`, added after every letter but the last. */
+const NAME_LETTER_SPACING = 1;
+
+/** The name's width at 1px, in the widest font, without letter spacing. */
+function widthInEm(text: string) {
+  let em = 0;
+  for (const char of text) {
+    // "Ñ" and "É" are as wide as "N" and "E".
+    const base = char.normalize("NFD")[0];
+    em += WIDE_EM[base] ?? (/\d/.test(base) ? DIGIT_EM : OTHER_EM);
+  }
+  return em * SAFETY;
+}
+
+/** Letter spacing the name adds after every character but the last. */
+function spacingOf(text: string) {
+  return Math.max(0, [...text].length - 1) * NAME_LETTER_SPACING;
+}
+
+/** How wide `text` can be at `size`, in the widest font. */
+export function estimateWidth(text: string, size: number) {
+  return widthInEm(text) * size + spacingOf(text);
+}
+
 export interface FoxStampProps {
   /** The Venue or Place, in the band's first line. */
   placeName?: string | null;
@@ -34,12 +108,12 @@ export function formatStampDate(value: string | Date): string {
 }
 
 /**
- * A size that fits the band: about 0.62em per uppercase letter, between
+ * A size that fits the band in any font the stamp can be drawn in, between
  * `min` and `max`. Past `min`, `textLength` squeezes the rest.
  */
 function fitFontSize(text: string, max: number, min: number) {
   if (!text) return max;
-  const size = BAND_TEXT_WIDTH / (text.length * 0.62);
+  const size = (BAND_TEXT_WIDTH - spacingOf(text)) / widthInEm(text);
   return Math.max(min, Math.min(max, size));
 }
 
@@ -59,7 +133,7 @@ export default function FoxStamp({
   const name = (placeName ?? "").trim().toUpperCase() || "FOXPASSPORT";
   const second = (detail ?? "").trim().toUpperCase();
   const nameSize = fitFontSize(name, second ? 21 : 26, 11);
-  const nameTooLong = name.length * 0.62 * nameSize > BAND_TEXT_WIDTH;
+  const nameTooLong = estimateWidth(name, nameSize) > BAND_TEXT_WIDTH;
   const label = ["Passport stamp", placeName, detail]
     .filter(Boolean)
     .join(", ");
@@ -119,7 +193,7 @@ export default function FoxStamp({
               x="175"
               y={second ? 131 : 139}
               fontSize={nameSize}
-              letterSpacing={1}
+              letterSpacing={NAME_LETTER_SPACING}
               {...(nameTooLong
                 ? {
                     textLength: BAND_TEXT_WIDTH,

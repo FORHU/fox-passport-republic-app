@@ -7,6 +7,12 @@ export interface InclusionItem {
   icon: string;
   desc: string;
   imageUrl?: string;
+  /** What it is: "Event Foxer", "Venue · Makati", "Service · Photography". */
+  kind?: string;
+  /** Who supplies it, when that's someone other than the item itself. */
+  provider?: string;
+  /** An add-on the Citizen can leave out. */
+  optional?: boolean;
 }
 
 export interface EventInclusionsProps {
@@ -25,9 +31,15 @@ export function EventInclusions({
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-2xl font-display font-bold text-white">
-          Included in this Build
-        </h3>
+        <div>
+          <h3 className="text-2xl font-display font-bold text-white">
+            What&apos;s in this package
+          </h3>
+          <p className="text-xs text-text-muted mt-1">
+            Who runs it, where it&apos;s held, and every service and item it
+            includes.
+          </p>
+        </div>
         {onCustomizeClick && (
           <button
             onClick={onCustomizeClick}
@@ -57,11 +69,26 @@ export function EventInclusions({
                   <span className="material-symbols-outlined">{svc.icon}</span>
                 </div>
               )}
-              <div>
+              <div className="min-w-0">
+                {svc.kind && (
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-accent/80">
+                    {svc.kind}
+                    {svc.optional && (
+                      <span className="ml-2 text-white/40">Optional add-on</span>
+                    )}
+                  </p>
+                )}
                 <h4 className="font-bold text-white text-sm">{svc.name}</h4>
-                <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                  {svc.desc}
-                </p>
+                {svc.provider && (
+                  <p className="text-xs text-white/60 mt-0.5">
+                    by {svc.provider}
+                  </p>
+                )}
+                {svc.desc && (
+                  <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                    {svc.desc}
+                  </p>
+                )}
               </div>
             </div>
           ))}

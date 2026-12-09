@@ -35,6 +35,20 @@ import { POST_MAX, POST_MESSAGE } from "@/shared/lib/limits";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
 import { checkUploadFile, UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
 import { isVideoUrl } from "@/shared/lib/media";
+import {
+  PostingProgress,
+  UPLOAD_SHARE,
+  type PostingState,
+} from "@/features/republic/components/PostingProgress";
+
+/** How long "Posted." stays before the composer resets (mobile#497). */
+const POSTED_PAUSE_MS = 600;
+
+interface PostBar {
+  state: PostingState;
+  progress: number | null;
+  failedLabel?: string;
+}
 
 interface PendingTag extends PendingMediaTag {
   mediaUrl: string;
@@ -82,6 +96,7 @@ export function ComposePostBox({
   const [taggingUrl, setTaggingUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [postBar, setPostBar] = useState<PostBar | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(embedded);
   const [resourceId, setResourceId] = useState("");
@@ -271,6 +286,7 @@ export function ComposePostBox({
       .find(Boolean);
     if (problem) {
       setError(problem);
+      setPostBar(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -278,12 +294,32 @@ export function ComposePostBox({
     setUploading(true);
     setError(null);
 
+    // Every file's size, so the bar moves with the bytes sent, not the count
+    // of files done (mobile#497). The last 5% waits for the server's answer:
+    // the Next proxy receives the whole body before it forwards it.
+    const picked = Array.from(files);
+    const total = picked.reduce((sum, f) => sum + f.size, 0);
+    const sent = picked.map(() => 0);
+    const report = () => {
+      if (total <= 0) return;
+      const done = sent.reduce((sum, n) => sum + n, 0);
+      setPostBar({
+        state: "uploading",
+        progress: UPLOAD_SHARE * Math.min(1, done / total),
+      });
+    };
+    setPostBar({ state: "uploading", progress: total > 0 ? 0 : null });
+
     try {
-      const uploadPromises = Array.from(files).map(async (file) => {
+      const uploadPromises = picked.map(async (file, i) => {
         const formData = new FormData();
         formData.append("file", file);
         const res = await api.post("/files/upload-direct", formData, {
           headers: { "Content-Type": "multipart/form-data" },
+          onUploadProgress: (event) => {
+            sent[i] = Math.min(event.loaded, file.size);
+            report();
+          },
         });
         return res.data.file?.url || res.data.url;
       });
@@ -291,9 +327,16 @@ export function ComposePostBox({
       const uploaded = await Promise.all(uploadPromises);
       const validUrls = uploaded.filter(Boolean) as string[];
       setMediaUrls((prev) => [...prev, ...validUrls]);
+      // The files are on the post now; the bar comes back when it is sent.
+      setPostBar(null);
     } catch (err: any) {
       console.error("Upload error:", err);
       setError(uploadErrorMessage(err));
+      setPostBar({
+        state: "failed",
+        progress: null,
+        failedLabel: "We couldn't upload that. Try again.",
+      });
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -341,6 +384,8 @@ export function ComposePostBox({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!content.trim() && mediaUrls.length === 0) || submitting) return;
+    // A failure from an earlier attempt doesn't belong next to a new error.
+    setPostBar(null);
     if (resourceConfig && !resourceId) {
       setError(`Select a ${resourceConfig.label.toLowerCase()} to spotlight.`);
       return;
@@ -356,6 +401,12 @@ export function ComposePostBox({
 
     setSubmitting(true);
     setError(null);
+    // The files are already up, so the bar starts where their upload ends;
+    // a text-only post has nothing to measure.
+    setPostBar({
+      state: "posting",
+      progress: mediaUrls.length > 0 ? UPLOAD_SHARE : null,
+    });
 
     const payload: CreatePostPayload = {
       type,
@@ -378,6 +429,10 @@ export function ComposePostBox({
 
     try {
       await createPost(payload);
+      // Full, and "Posted." for a moment, so the person sees it went.
+      setPostBar({ state: "posted", progress: 1 });
+      await new Promise((resolve) => setTimeout(resolve, POSTED_PAUSE_MS));
+      setPostBar(null);
       setContent("");
       setMediaUrls([]);
       setMediaTags([]);
@@ -388,6 +443,7 @@ export function ComposePostBox({
       onPostCreated?.();
       onClose?.();
     } catch (err: unknown) {
+      setPostBar({ state: "failed", progress: null });
       setError(
         getApiErrorMessage(
           err,
@@ -632,6 +688,14 @@ export function ComposePostBox({
               ]);
             }}
             onClose={() => setTaggingUrl(null)}
+          />
+        )}
+
+        {postBar && (
+          <PostingProgress
+            state={postBar.state}
+            progress={postBar.progress}
+            failedLabel={postBar.failedLabel}
           />
         )}
 
