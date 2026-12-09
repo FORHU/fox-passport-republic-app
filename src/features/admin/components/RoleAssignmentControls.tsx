@@ -72,6 +72,15 @@ export function RoleAssignmentControls({
   const [roleTypes, setRoleTypes] = useState<RoleType[]>(
     (citizen.roleType ?? []) as RoleType[],
   );
+  // What the server holds now. The `citizen` prop is the row as it was when
+  // the panel opened and isn't refreshed by a save here, so comparing against
+  // it made a second change in a row look like no change (app#482).
+  const [savedSystemRole, setSavedSystemRole] = useState<SystemRole>(
+    (citizen.systemRole as SystemRole) ?? "user",
+  );
+  const [savedRoleTypes, setSavedRoleTypes] = useState<RoleType[]>(
+    (citizen.roleType ?? []) as RoleType[],
+  );
 
   const mayAssign = hasPermission(viewer, "roles:assign");
   // The server refuses this too; hiding it first saves someone finding out the
@@ -86,6 +95,7 @@ export function RoleAssignmentControls({
   const roleMutation = useMutation({
     mutationFn: () => changeSystemRole(citizen.id, systemRole),
     onSuccess: (updated) => {
+      setSavedSystemRole(updated.systemRole);
       toast.success(
         `${citizen.email ?? "User"} is now ${SYSTEM_ROLE_LABEL[updated.systemRole]}. Their sessions were ended.`,
       );
@@ -96,7 +106,8 @@ export function RoleAssignmentControls({
 
   const typesMutation = useMutation({
     mutationFn: () => changeRoleTypes(citizen.id, roleTypes),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      setSavedRoleTypes(updated.roleType);
       toast.success("Platform roles updated. Their sessions were ended.");
       refresh();
     },
@@ -105,8 +116,8 @@ export function RoleAssignmentControls({
 
   if (!mayAssign) return null;
 
-  const roleDirty = systemRole !== (citizen.systemRole ?? "user");
-  const current = new Set(citizen.roleType ?? []);
+  const roleDirty = systemRole !== savedSystemRole;
+  const current = new Set(savedRoleTypes);
   const typesDirty =
     roleTypes.length !== current.size || roleTypes.some((r) => !current.has(r));
 
