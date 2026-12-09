@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getFoxerById } from "@/shared/lib/server/data";
 import FoxerProfile from "@/features/match/components/FoxerProfile";
 import FoxerJsonLd from "@/shared/components/seo/FoxerJsonLd";
-import { assetUrl } from "@/shared/lib/assets";
 
 interface FoxerProfilePageProps {
   params: Promise<{ id: string }>;
@@ -38,7 +37,9 @@ export async function generateMetadata({
   const title = `${name} (${roleLabel})${locationSuffix}`;
   const description = `${name} is a ${roleLabel} on FoxPassport${locationSuffix}. Explore public services, venues, and experiences.`;
 
-  const ogImages = foxer.imgId ? [foxer.imgId] : [assetUrl("foxonlylogo.png")];
+  // Their photo when they have one; otherwise the site's default share card
+  // (app/opengraph-image.tsx).
+  const ogImages = foxer.imgId ? [foxer.imgId] : undefined;
 
   return {
     title,
@@ -51,13 +52,13 @@ export async function generateMetadata({
       description,
       url: `/foxer/${id}`,
       type: "profile",
-      images: ogImages,
+      ...(ogImages ? { images: ogImages } : {}),
     },
     twitter: {
       card: "summary",
       title,
       description,
-      images: ogImages,
+      ...(ogImages ? { images: ogImages } : {}),
     },
   };
 }

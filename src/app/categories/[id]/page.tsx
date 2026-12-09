@@ -7,7 +7,6 @@ import {
   getTrendingEventsByCategory,
 } from "@/shared/lib/server/data";
 import CategoryDetailClient from "@/features/category/components/CategoryDetailClient";
-import { assetUrl } from "@/shared/lib/assets";
 import { categoryLabel } from "@/shared/lib/categoryLabel";
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
@@ -53,13 +52,12 @@ export async function generateMetadata({
       description,
       url: `/categories/${id}`,
       type: "website",
-      images: [assetUrl("foxonlylogo.png")],
+      // No image: the site's default share card (app/opengraph-image.tsx).
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [assetUrl("foxonlylogo.png")],
     },
   };
 }

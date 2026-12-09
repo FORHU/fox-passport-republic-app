@@ -6,6 +6,7 @@ import {
   getPublicFoxers,
 } from "@/shared/lib/server/data";
 import { ROLES } from "@/shared/data/roleCatalog";
+import { siteUrl } from "@/shared/lib/seo";
 
 // Hourly ISR revalidation for sitemap (3600 seconds)
 export const revalidate = 3600;
@@ -50,9 +51,7 @@ interface SitemapFoxer {
  * are indexed. Private booked Events, customer bookings, checkouts, and admin paths are strictly excluded.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-  ).replace(/\/+$/, "");
+  const baseUrl = siteUrl;
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

@@ -4,7 +4,7 @@ import { getVenueById } from "@/shared/lib/server/data";
 import { notFound } from "next/navigation";
 import VenueDetailPageClient from "./_components/VenueDetailPageClient";
 import PlaceJsonLd from "@/shared/components/seo/PlaceJsonLd";
-import { assetUrl } from "@/shared/lib/assets";
+import { toMetaDescription } from "@/shared/lib/seo";
 
 interface VenueDetailPageProps {
   params: Promise<{ id: string }>;
@@ -27,18 +27,10 @@ export async function generateMetadata({
   const city = venue.city ? ` in ${venue.city}` : "";
   const title = `${name}${city}`;
   const description =
-    venue.description?.slice(0, 160) ||
+    toMetaDescription(venue.description) ||
     `Book ${name} on FoxPassport. Perfect for curated experiences, private gatherings, and events.`;
 
-  const rawImages = venue.images ?? [];
-  const images: string[] = rawImages
-    .map((img: string | { url?: string }) =>
-      typeof img === "string" ? img : (img?.url ?? ""),
-    )
-    .filter((url: string) => url.length > 0);
-
-  const ogImages = images.length > 0 ? images : [assetUrl("foxonlylogo.png")];
-
+  // The share image is ./opengraph-image.tsx (and twitter-image.tsx).
   return {
     title,
     description,
@@ -50,13 +42,11 @@ export async function generateMetadata({
       description,
       url: `/venues/${id}`,
       type: "website",
-      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ogImages,
     },
   };
 }
