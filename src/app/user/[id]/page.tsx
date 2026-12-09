@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import { publicServerFetch } from "@/shared/lib/server/data";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import PublicCitizenProfileClient from "./PublicCitizenProfileClient";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: name,
     description,
     alternates: { canonical: `/user/${id}` },
-    openGraph: { title: name, description, url: `/user/${id}`, type: "profile" },
+    // The default share card is listed explicitly: setting `openGraph` here
+    // replaces the layout's, image included (app#508).
+    openGraph: {
+      title: name,
+      description,
+      url: `/user/${id}`,
+      type: "profile",
+      images: [DEFAULT_SHARE_IMAGE],
+    },
   };
 }
 
