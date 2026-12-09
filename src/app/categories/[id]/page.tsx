@@ -8,6 +8,7 @@ import {
 } from "@/shared/lib/server/data";
 import CategoryDetailClient from "@/features/category/components/CategoryDetailClient";
 import { categoryLabel } from "@/shared/lib/categoryLabel";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
   birthday: "from-lime-300 via-green-400 to-emerald-500",
@@ -52,12 +53,15 @@ export async function generateMetadata({
       description,
       url: `/categories/${id}`,
       type: "website",
-      // No image: the site's default share card (app/opengraph-image.tsx).
+      // The site's default share card, listed explicitly: setting `openGraph`
+      // and `twitter` here replaces the layout's, image included (app#508).
+      images: [DEFAULT_SHARE_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
+      images: [DEFAULT_SHARE_IMAGE],
     },
   };
 }

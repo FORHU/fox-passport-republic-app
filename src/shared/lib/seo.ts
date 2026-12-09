@@ -14,9 +14,10 @@ export const siteUrl = (
 
 /**
  * The site's default share card, drawn by `app/opengraph-image.tsx`. Pages
- * inherit it on their own, except pages whose static `metadata` sets an
- * `openGraph` object (the legal pages): the build left those without an
- * `og:image`, so they list this one explicitly.
+ * inherit it on their own, except pages whose metadata sets an `openGraph` or
+ * `twitter` object: Next.js merges metadata shallowly, so that replaces the
+ * layout's object, image included. Those pages (legal, category, Foxer and
+ * citizen profiles) list this one explicitly.
  */
 export const DEFAULT_SHARE_IMAGE = {
   url: "/opengraph-image",

@@ -170,6 +170,10 @@ export type OwnerAcceptance = "not_needed" | "pending" | "accepted";
 export interface IncomingInvestment extends PartnerInvestment {
   ownerAcceptedAt?: string | null;
   ownerAcceptance: OwnerAcceptance;
+  /** Set once the owner withdrew the accepted share (api#630). */
+  withdrawnAt?: string | null;
+  /** When a withdrawn share stops: bookings paid before it still pay it. */
+  shareEndsAt?: string | null;
   targetEvent?: { id: string; name: string; startAt?: string } | null;
 }
 
@@ -194,5 +198,16 @@ export async function declineInvestment(
   id: string,
 ): Promise<IncomingInvestment> {
   const res = await api.patch(`/investments/${id}/decline`);
+  return res.data?.data;
+}
+
+/**
+ * The owner withdraws an accepted revenue share (api#630). The API sets the
+ * end date (30 days on) and decides which bookings still pay it.
+ */
+export async function withdrawInvestment(
+  id: string,
+): Promise<IncomingInvestment> {
+  const res = await api.patch(`/investments/${id}/withdraw`);
   return res.data?.data;
 }

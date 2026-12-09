@@ -1,17 +1,27 @@
 "use client";
 
 import React from "react";
-import { Check, X } from "lucide-react";
+import { Check, LogOut, X } from "lucide-react";
 import type {
   IncomingInvestment,
   OwnerAcceptance,
 } from "@/shared/api/investments";
 import { Money } from "@/shared/components/ui/Money";
+import { useConfirm } from "@/shared/components/ui/ConfirmDialog";
 import {
   useAcceptInvestment,
   useDeclineInvestment,
   useIncomingInvestments,
+  useWithdrawInvestment,
 } from "../hooks/useIncomingInvestments";
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-PH", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "Asia/Manila",
+  });
 
 const ACCEPTANCE_BADGE: Record<
   OwnerAcceptance,
@@ -38,16 +48,33 @@ function IncomingInvestmentCard({
 }) {
   const { mutate: accept, isPending: accepting } = useAcceptInvestment();
   const { mutate: decline, isPending: declining } = useDeclineInvestment();
-  const busy = accepting || declining;
+  const { mutate: withdraw, isPending: withdrawing } = useWithdrawInvestment();
+  const { confirm, dialog } = useConfirm();
+  const busy = accepting || declining || withdrawing;
   const badge = ACCEPTANCE_BADGE[investment.ownerAcceptance];
   const target =
     investment.targetVenue?.name ?? investment.targetEvent?.name ?? "";
   // Only a revenue share needs the owner; a plain pledge can still be declined.
   const canAccept = investment.ownerAcceptance === "pending";
   const canDecline = investment.ownerAcceptance !== "accepted";
+  // An accepted share can be withdrawn once; the API enforces every rule.
+  const endsAt = investment.shareEndsAt ?? null;
+  const canWithdraw =
+    investment.ownerAcceptance === "accepted" && !investment.withdrawnAt;
+
+  const confirmWithdraw = async () => {
+    const ok = await confirm({
+      title: "Withdraw this revenue share?",
+      description: `${investment.partner?.name ?? "The investor"} keeps ${investment.revenueSharePercent}% of your payouts for ${target} for 30 more days, for bookings paid before then. After that it stops. You can't undo this.`,
+      confirmLabel: "Withdraw",
+      tone: "danger",
+    });
+    if (ok) withdraw(investment.id);
+  };
 
   return (
     <div className="bg-surface border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-colors duration-200">
+      {dialog}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
         <div className="flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -91,6 +118,13 @@ function IncomingInvestmentCard({
             {investment.description}
           </div>
 
+          {endsAt && (
+            <p className="text-xs text-yellow-500/90">
+              Withdrawn. The share ends on {formatDate(endsAt)}; bookings paid
+              before then still pay it.
+            </p>
+          )}
+
           {canAccept && (
             <p className="text-xs text-white/50">
               Accepting gives this investor {investment.revenueSharePercent}% of
@@ -100,7 +134,7 @@ function IncomingInvestmentCard({
           )}
         </div>
 
-        {(canAccept || canDecline) && (
+        {(canAccept || canDecline || canWithdraw) && (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {canAccept && (
               <button
@@ -122,6 +156,17 @@ function IncomingInvestmentCard({
               >
                 <X className="w-4 h-4" />
                 Decline
+              </button>
+            )}
+            {canWithdraw && (
+              <button
+                type="button"
+                onClick={confirmWithdraw}
+                disabled={busy}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 text-sm font-medium transition disabled:opacity-50"
+              >
+                <LogOut className="w-4 h-4" />
+                Withdraw
               </button>
             )}
           </div>
