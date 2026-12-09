@@ -152,7 +152,9 @@ export function PassportReveal({
           <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
             Invitation
           </span>
-          <span className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-1 font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
+          {/* At the foot of the cover; on a short screen, where the foot is
+              below the fold, right under the title instead. */}
+          <span className="absolute inset-x-0 bottom-5 flex flex-col items-center gap-1 font-mono text-[11px] uppercase tracking-[0.2em] text-white/55 [@media(max-height:820px)]:static [@media(max-height:820px)]:mt-4">
             {addressedTo && <span>For {addressedTo}</span>}
             <span className="text-white/70">
               {autoPlay ? "Opening…" : "Tap to open"}
