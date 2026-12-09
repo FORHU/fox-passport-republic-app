@@ -52,6 +52,7 @@ export const PERMISSIONS = [
   "template:manage",
   "booking:check-in",
   "payouts:onboard",
+  "payouts:hold",
   "bid:manage",
   "bid:submit-service",
   "bid:submit-asset",
