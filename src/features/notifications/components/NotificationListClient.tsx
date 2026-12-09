@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
@@ -9,6 +9,14 @@ import { Notification } from "../types";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { toast } from "sonner";
 import { getNotificationLink } from "@/shared/lib/notificationLink";
+import {
+  CATEGORY_ICON,
+  NOTIFICATION_TABS,
+  TAB_LABEL,
+  categoryOfType,
+  inTab,
+  type NotificationTab,
+} from "../lib/notificationCategory";
 
 const TYPE_META: Record<string, { icon: string; color: string; bg: string }> = {
   BOOKING_CONFIRMED: {
@@ -126,8 +134,14 @@ const fallbackMeta = {
   bg: "bg-accent/10",
 };
 
+/** A type with its own look keeps it; any other wears its kind's icon. */
 function getMeta(type: string) {
-  return TYPE_META[type] ?? fallbackMeta;
+  return (
+    TYPE_META[type] ?? {
+      ...fallbackMeta,
+      icon: CATEGORY_ICON[categoryOfType(type)],
+    }
+  );
 }
 
 export default function NotificationListClient() {
@@ -136,6 +150,41 @@ export default function NotificationListClient() {
   const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead } =
     useNotifications();
   const [isInitial, setIsInitial] = useState(true);
+  const [tab, setTab] = useState<NotificationTab>("all");
+
+  // Each tab's unread count, and what the open tab shows.
+  const unreadByTab = useMemo(() => {
+    const counts = Object.fromEntries(
+      NOTIFICATION_TABS.map((t) => [t, 0]),
+    ) as Record<NotificationTab, number>;
+    for (const n of notifications) {
+      if (n.isRead) continue;
+      counts.all += 1;
+      counts[categoryOfType(n.type)] += 1;
+    }
+    return counts;
+  }, [notifications]);
+  const shown = useMemo(
+    () => notifications.filter((n) => inTab(tab, categoryOfType(n.type))),
+    [notifications, tab],
+  );
+
+  // Arrow keys move between tabs, as a tab list does.
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const i = NOTIFICATION_TABS.indexOf(tab);
+    const next =
+      e.key === "ArrowRight"
+        ? NOTIFICATION_TABS[(i + 1) % NOTIFICATION_TABS.length]
+        : e.key === "ArrowLeft"
+          ? NOTIFICATION_TABS[
+              (i - 1 + NOTIFICATION_TABS.length) % NOTIFICATION_TABS.length
+            ]
+          : null;
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    document.getElementById(`notif-tab-${next}`)?.focus();
+  };
 
   useEffect(() => {
     if (isAuthenticated === false) router.replace("/");
@@ -202,7 +251,66 @@ export default function NotificationListClient() {
             </div>
           </div>
 
-          {notifications.length === 0 ? (
+          {notifications.length > 0 && (
+            <div
+              role="tablist"
+              aria-label="Notification types"
+              onKeyDown={onTabKeyDown}
+              className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:gap-1.5 sm:px-0"
+            >
+              {NOTIFICATION_TABS.map((t) => {
+                const active = t === tab;
+                const unread = unreadByTab[t];
+                return (
+                  <button
+                    key={t}
+                    id={`notif-tab-${t}`}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    aria-controls="notif-panel"
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setTab(t)}
+                    className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm sm:px-2.5 font-bold transition-colors ${
+                      active
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {TAB_LABEL[t]}
+                    {unread > 0 && (
+                      <span
+                        aria-label={`${unread} unread`}
+                        className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                          active
+                            ? "bg-black/20 text-accent-foreground"
+                            : "bg-accent text-accent-foreground"
+                        }`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {notifications.length > 0 && shown.length === 0 ? (
+            <div
+              role="tabpanel"
+              id="notif-panel"
+              aria-labelledby={`notif-tab-${tab}`}
+              className="py-16 text-center"
+            >
+              <span className="material-symbols-outlined mb-3 text-5xl text-white/20">
+                {tab === "all" ? "notifications_off" : CATEGORY_ICON[tab]}
+              </span>
+              <p className="text-text-muted">
+                Nothing in {TAB_LABEL[tab].toLowerCase()} yet.
+              </p>
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-white/20 text-6xl mb-4">
                 notifications_off
@@ -221,8 +329,13 @@ export default function NotificationListClient() {
               </Link>
             </div>
           ) : (
-            <ul className="grid gap-3">
-              {notifications.map((n) => {
+            <ul
+              role="tabpanel"
+              id="notif-panel"
+              aria-labelledby={`notif-tab-${tab}`}
+              className="grid gap-3"
+            >
+              {shown.map((n) => {
                 const meta = getMeta(n.type);
                 const { href: link, notice } = getNotificationLink(n);
                 return (
