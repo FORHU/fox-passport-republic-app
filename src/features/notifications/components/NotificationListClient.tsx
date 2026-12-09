@@ -256,7 +256,7 @@ export default function NotificationListClient() {
               role="tablist"
               aria-label="Notification types"
               onKeyDown={onTabKeyDown}
-              className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+              className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:gap-1.5 sm:px-0"
             >
               {NOTIFICATION_TABS.map((t) => {
                 const active = t === tab;
@@ -271,7 +271,7 @@ export default function NotificationListClient() {
                     aria-controls="notif-panel"
                     tabIndex={active ? 0 : -1}
                     onClick={() => setTab(t)}
-                    className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                    className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm sm:px-2.5 font-bold transition-colors ${
                       active
                         ? "bg-accent text-accent-foreground"
                         : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
