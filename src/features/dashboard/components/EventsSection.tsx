@@ -13,6 +13,10 @@ import { PaginationBar } from "./PaginationBar";
 
 import { Money } from "@/shared/components/ui/Money";
 import { assetUrl } from "@/shared/lib/assets";
+import {
+  STATUS_TONE_CLASS,
+  packageStatusLine,
+} from "@/shared/lib/packageStanding";
 
 /** What the card says when the venue isn't settled; nothing when it is. */
 const VENUE_NOTES: Record<
@@ -89,6 +93,7 @@ export function EventsSection({
         {events.length > 0 ? (
           events.map((ev) => {
             const venueNote = venueNoteFor(ev);
+            const standing = ev.package ? packageStatusLine(ev.package) : null;
             return (
               <div
                 key={ev.id}
@@ -135,6 +140,23 @@ export function EventsSection({
                             {ev.loc}
                           </span>
                         </div>
+                        {standing && (
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span
+                              className={`text-xs ${STATUS_TONE_CLASS[standing.tone]}`}
+                            >
+                              {standing.text}
+                            </span>
+                            <Link
+                              href={`/creator-dashboard/events/${ev.id}/status`}
+                              className="text-xs font-bold text-accent hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              See status
+                            </Link>
+                          </div>
+                        )}
                       </div>
                       {/* Display only: an event's status is set by review. */}
                       <StatusBadge currentStatus={ev.status} type="event" />

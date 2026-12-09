@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { EventsSection } from "@/features/dashboard/components/EventsSection";
 import type { EventItem } from "@/features/dashboard/data/dashboardData";
+import { packageStandingFromTemplate } from "@/shared/lib/packageStanding";
 
 vi.mock("next/image", () => ({
   default: ({ alt, fill: _fill, ...props }: any) => (
@@ -28,6 +29,7 @@ function event(overrides: Partial<EventItem>): EventItem {
     type: "corporate",
     status: "published",
     venueConfirmation: "confirmed",
+    package: null,
     booked: null,
     capacity: 120,
     revenue: null,
@@ -147,5 +149,85 @@ describe("EventsSection status badge", () => {
     expect(badge.closest("[aria-expanded]")).toBeNull();
     fireEvent.click(badge);
     expect(within(card).queryByText("Ongoing")).not.toBeInTheDocument();
+  });
+});
+
+describe("EventsSection package status line (mobile#509 parity)", () => {
+  const line = (matchRequestStatus: string, name: string) => ({
+    id: name,
+    matched: true,
+    matchRequestStatus,
+    asset: { name, ownerId: `owner-${name}` },
+  });
+
+  it("counts agreed Suppliers and shows a declined one in red", () => {
+    const card = renderCard(
+      event({
+        status: "draft",
+        package: packageStandingFromTemplate({
+          status: "draft",
+          templateAssets: [
+            line("accepted", "Speakers"),
+            line("accepted", "Lights"),
+            line("declined", "Stage"),
+          ],
+        }),
+      }),
+    );
+    const text = within(card).getByText("2 of 3 Suppliers agreed · 1 declined");
+    expect(text).toHaveClass("text-red-400");
+  });
+
+  it("shows an expired Supplier in amber", () => {
+    const card = renderCard(
+      event({
+        status: "draft",
+        package: packageStandingFromTemplate({
+          status: "draft",
+          templateAssets: [
+            line("accepted", "Speakers"),
+            line("expired", "Stage"),
+          ],
+        }),
+      }),
+    );
+    expect(
+      within(card).getByText("1 of 2 Suppliers agreed · 1 didn't answer"),
+    ).toHaveClass("text-amber-400");
+  });
+
+  it("links to the status page without opening the editor", () => {
+    const onEdit = vi.fn();
+    render(
+      <EventsSection
+        events={[
+          event({
+            id: "t7",
+            status: "pending",
+            package: packageStandingFromTemplate({
+              status: "pending",
+              templateAssets: [line("accepted", "Speakers")],
+            }),
+          }),
+        ]}
+        onEdit={onEdit}
+      />,
+    );
+    expect(
+      screen.getByText("Sent · the admin is checking it"),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "See status" });
+    expect(link).toHaveAttribute("href", "/creator-dashboard/events/t7/status");
+    // jsdom can't navigate; only whether the card also opened matters.
+    link.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it("says nothing when there is no package standing", () => {
+    renderCard(event({ package: null }));
+    expect(
+      screen.queryByRole("link", { name: "See status" }),
+    ).not.toBeInTheDocument();
   });
 });

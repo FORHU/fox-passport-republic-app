@@ -52,17 +52,36 @@ export interface TemplateResource {
   description?: string | null;
 }
 
+/**
+ * A package line's Supplier answer (api#462, api#469). Only the package's
+ * owner and admins get `declineReason`, `declineNote` and `requestedAt`.
+ */
+export interface TemplateLineAnswer {
+  id?: string;
+  /** True when the Supplier was asked to join; any other line joined at once. */
+  matched?: boolean;
+  matchRequestStatus?:
+    "pending" | "accepted" | "declined" | "secured" | "expired" | null;
+  declineReason?: string | null;
+  declineNote?: string | null;
+  requestedAt?: string | null;
+  /** An optional line is not needed to publish. */
+  isOptional?: boolean;
+}
+
 export interface EventTemplateDetail extends EventTemplate {
   status?: string;
   cancellationPolicyId?: string | null;
   lat?: number | null;
   lng?: number | null;
   date?: string | null;
-  templateVenues?: {
+  /** Set by the admin when it was not approved. */
+  rejectionReason?: string | null;
+  templateVenues?: ({
     venue: TemplateResource & { mayorId?: string };
-  }[];
-  templateAssets?: { asset: TemplateResource }[];
-  templateServices?: { service: TemplateResource }[];
+  } & TemplateLineAnswer)[];
+  templateAssets?: ({ asset: TemplateResource } & TemplateLineAnswer)[];
+  templateServices?: ({ service: TemplateResource } & TemplateLineAnswer)[];
 }
 
 export async function fetchTrendingTemplates(
