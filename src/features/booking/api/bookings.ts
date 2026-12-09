@@ -5,43 +5,56 @@ import type {
   BookingKind,
   BookingVisibilityBody,
   BookingVisibilityResponse,
-  GuestAnswer,
   GuestInput,
 } from "@/features/booking/types/booking.types";
 
-// Host: scan citizen QR at event door.
-// Scanning completes check-in AND triggers payout release in one call.
-export interface CheckInResult {
-  id: string;
-  checkedIn: boolean;
-  status: string;
-  payoutTriggered: boolean;
-  message?: string;
+/** Who a scan was for, as the door shows them. */
+export interface ScannedPerson {
+  name: string;
+  photo: string | null;
 }
 
-export async function checkInBooking(
-  ticketCode: string,
-): Promise<CheckInResult> {
-  const resp = await api.patch("/bookings/check-in", { ticketCode });
-  return resp.data?.data;
-}
+/**
+ * What scanning a citizen's personal QR at the door came back with (api#605):
+ * the person is in; they are on two events now and the door picks one; or a
+ * guest said no and is stopped until they say yes.
+ */
+export type CheckInPersonResult =
+  | {
+      status: "checked_in";
+      person: ScannedPerson;
+      event: { id: string; name: string | null };
+      bookingId: string;
+      role: "booker" | "guest";
+      payoutTriggered: boolean;
+    }
+  | {
+      status: "choose";
+      person: { name: string };
+      choices: {
+        eventId: string;
+        eventName: string | null;
+        startAt: string;
+        endAt: string;
+      }[];
+    }
+  | {
+      status: "declined";
+      person: ScannedPerson;
+      event: { id: string; name: string | null };
+      bookingId: string;
+    };
 
-/** One guest as the door team gets them back from their own code. */
-export interface CheckedInGuest {
-  bookingId: string;
-  id: string;
-  firstName: string;
-  lastName: string;
-  inviteStatus: GuestAnswer;
-  checkedIn: boolean;
-}
-
-// Door team: check one guest in with the guest's own code. The API checks the
-// code against the event, not a booking, so `bookingId` says whose guest it was.
-export async function checkInGuest(
-  ticketCode: string,
-): Promise<CheckedInGuest> {
-  const resp = await api.patch("/bookings/attendees/check-in", { ticketCode });
+// Door team: scan a citizen's own QR. Checking in also settles the booking
+// (attended, payout released) on the first person in.
+export async function checkInPerson(input: {
+  personalCode: string;
+  /** Once the door knows which event, or after a choice. */
+  eventId?: string;
+  /** A declined guest's yes. */
+  changeAnswer?: boolean;
+}): Promise<CheckInPersonResult> {
+  const resp = await api.patch("/bookings/check-in/person", input);
   return resp.data?.data;
 }
 
