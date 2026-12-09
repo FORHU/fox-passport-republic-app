@@ -22,6 +22,12 @@ export interface LiveService {
   icon: string;
   desc: string;
   category: string;
+  /** Who offers it (app#467): its provider's id and name. */
+  ownerId?: string;
+  ownerName?: string;
+  /** The listing's own category ("catering", "sound_system"). */
+  rawCategory?: string;
+  kind?: "service" | "gear";
 }
 
 // --- API Response Types --------------------------------------------------------
@@ -43,6 +49,8 @@ interface ApiService {
   price: number;
   category: string;
   description?: string;
+  ownerId?: string;
+  owner?: { id: string; name?: string | null } | null;
 }
 
 interface ApiAsset {
@@ -51,6 +59,8 @@ interface ApiAsset {
   price: number;
   category: string;
   description?: string;
+  ownerId?: string;
+  owner?: { id: string; name?: string | null } | null;
 }
 
 // --- Category icon map ---------------------------------------------------------
@@ -129,6 +139,10 @@ async function fetchServices(): Promise<LiveService[]> {
     icon: SERVICE_CATEGORY_ICON[s.category] ?? "star",
     desc: s.description ?? "",
     category: SERVICE_CAT_TO_TAB[s.category] ?? "catering",
+    ownerId: s.ownerId ?? s.owner?.id,
+    ownerName: s.owner?.name ?? undefined,
+    rawCategory: s.category,
+    kind: "service" as const,
   }));
 }
 
@@ -144,6 +158,10 @@ async function fetchAssets(): Promise<LiveService[]> {
     icon: ASSET_CATEGORY_ICON[a.category] ?? "category",
     desc: a.description ?? "",
     category: ASSET_CAT_TO_TAB[a.category] ?? "tech",
+    ownerId: a.ownerId ?? a.owner?.id,
+    ownerName: a.owner?.name ?? undefined,
+    rawCategory: a.category,
+    kind: "gear" as const,
   }));
 }
 

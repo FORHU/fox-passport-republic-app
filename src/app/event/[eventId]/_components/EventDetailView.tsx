@@ -149,6 +149,7 @@ export function EventDetailView({
           isOpen={isCustomBookingOpen}
           onClose={() => setIsCustomBookingOpen(false)}
           venuePrice={price}
+          template={template}
         />
         {isPartnershipOpen && proposalTarget && (
           <ProposePartnershipModal
