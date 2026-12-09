@@ -39,6 +39,7 @@ import { OpenToOrganizersSection } from "@/features/appointment/components/OpenT
 import { PartnershipsOverview } from "@/features/partnership/components/PartnershipsOverview";
 import { RoleGettingStarted } from "./RoleGettingStarted";
 import { NeedsAttentionSection } from "@/features/event/components/booked/NeedsAttentionSection";
+import { PackagesWaitingCard } from "@/features/dashboard/components/PackagesWaitingCard";
 import {
   ProductTour,
   TourReplayButton,
@@ -265,6 +266,8 @@ export default function HostDashboardClient({
               {access.canManageEvents && (
                 <NeedsAttentionSection enabled={access.canManageEvents} />
               )}
+
+              {access.canManageEvents && <PackagesWaitingCard />}
 
               {access.canManageEvents && (
                 <div data-tour="host-events">

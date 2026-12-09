@@ -704,12 +704,18 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                             remove
                           </span>
                         </button>
-                        <div className="flex flex-col items-center">
+                        <div className="flex min-w-0 flex-col items-center">
                           <input
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
+                            aria-label="Number of guests"
                             value={guests}
+                            // Grows with the number so every digit shows
+                            // (app#470); `ch` is a digit's width in this font.
+                            style={{
+                              width: `${String(guests).length + 2}ch`,
+                            }}
                             onChange={(e) => {
                               const digits = e.target.value.replace(/\D/g, "");
                               setGuests(
@@ -717,7 +723,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                               );
                             }}
                             onBlur={() => setGuests((g) => Math.max(1, g))}
-                            className="w-16 bg-transparent text-center text-lg font-display font-bold text-white outline-none"
+                            className="min-w-16 max-w-48 bg-transparent text-center text-lg font-display font-bold text-white outline-none"
                           />
                           <span className="text-[9px] uppercase tracking-widest text-white/30 font-bold -mt-1">
                             Guests

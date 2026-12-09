@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatCurrency } from "@/shared/lib/currency";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 export default function VenueRequestPendingClient() {
@@ -97,7 +98,7 @@ export default function VenueRequestPendingClient() {
                   Reference
                 </p>
                 <p className="text-white font-bold">
-                  {bookingId ? `#${bookingId.slice(0, 12)}` : "—"}
+                  {bookingId ? shortBookingReference(bookingId) : "—"}
                 </p>
               </div>
               {extraGuests > 0 && (

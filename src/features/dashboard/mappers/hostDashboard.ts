@@ -1,3 +1,4 @@
+import { packageStandingFromTemplate } from "@/shared/lib/packageStanding";
 import type {
   EventItem,
   VenueItem,
@@ -64,6 +65,7 @@ export function mapTemplateToEventItem(template: unknown): EventItem {
     type: t?.category ?? "other",
     status: t?.status,
     venueConfirmation: t?.venueConfirmation ?? null,
+    package: packageStandingFromTemplate(t),
     // A template has no bookings or revenue of its own; its events do.
     booked: null,
     capacity: t?.maxAttendees ?? null,

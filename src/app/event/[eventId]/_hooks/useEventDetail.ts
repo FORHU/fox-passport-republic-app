@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
 import type { EventTemplateDetail } from "@/features/event/api/event-templates";
 import { InclusionItem } from "../_components/EventInclusions";
+import { packageContents } from "./packageContents";
 
 export function formatEventDate(dateStr: string | null | undefined) {
   if (!dateStr) return null;
@@ -147,26 +148,7 @@ export function useEventDetail(
   const isDraft =
     template?.status === "draft" || template?.status === "pending";
 
-  const dbInclusions: InclusionItem[] = [
-    ...(template?.templateVenues ?? []).map((v) => ({
-      name: v.venue?.name ?? "Venue",
-      icon: "apartment",
-      desc: v.venue?.description ?? "",
-      imageUrl: v.venue?.images?.[0]?.url ?? undefined,
-    })),
-    ...(template?.templateAssets ?? []).map((a) => ({
-      name: a.asset?.name ?? "Asset",
-      icon: "category",
-      desc: a.asset?.description ?? "",
-      imageUrl: a.asset?.images?.[0]?.url ?? undefined,
-    })),
-    ...(template?.templateServices ?? []).map((s) => ({
-      name: s.service?.name ?? "Service",
-      icon: "star",
-      desc: s.service?.description ?? "",
-      imageUrl: s.service?.images?.[0]?.url ?? undefined,
-    })),
-  ];
+  const dbInclusions: InclusionItem[] = packageContents(template);
 
   const inclusions: InclusionItem[] =
     isPreview && clientMounted && storeItems.length > 0

@@ -85,6 +85,9 @@ export interface BookingGuest {
   email?: string | null;
   inviteStatus?: GuestAnswer;
   checkedIn?: boolean;
+  /** When their invitation went out, and when they answered (api#569). */
+  invitedAt?: string | null;
+  respondedAt?: string | null;
 }
 
 /** A guest as the citizen types them in; email is optional (api#542). */

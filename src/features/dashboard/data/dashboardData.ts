@@ -1,4 +1,5 @@
 // Host Dashboard Data Constants
+import type { PackageStanding } from "@/shared/lib/packageStanding";
 
 export interface ScheduleItem {
   id: number | string;
@@ -27,6 +28,8 @@ export interface EventItem {
   status: string;
   /** The API's own value (api#165); null until the API sends it — then no venue line. */
   venueConfirmation: VenueConfirmation | null;
+  /** Each Supplier's answer and what comes next (mobile#509 parity). */
+  package: PackageStanding | null;
   booked: number | null;
   capacity: number | null;
   revenue: number | null;

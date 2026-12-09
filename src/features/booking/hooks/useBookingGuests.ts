@@ -4,6 +4,7 @@ import {
   checkInGuest,
   fetchBookingById,
   removeGuest,
+  resendInvitation,
   setGuestListLocked,
 } from "@/features/booking/api/bookings";
 import type { GuestInput } from "@/features/booking/types/booking.types";
@@ -31,6 +32,16 @@ export function useRemoveGuest(bookingId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (attendeeId: string) => removeGuest(attendeeId),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
+  });
+}
+
+/** Sends one guest a new invitation link (app#456). */
+export function useResendInvitation(bookingId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (attendeeId: string) => resendInvitation(attendeeId),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
   });

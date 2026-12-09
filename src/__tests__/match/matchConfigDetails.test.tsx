@@ -95,6 +95,40 @@ describe("Match page View Details", () => {
     ).not.toBeInTheDocument();
   });
 
+  // app#470: the Logistics step's guest count box grows with the number.
+  it("widens the guest count box for a bigger number", async () => {
+    api.foxer = foxer({
+      roleType: ["eventFoxer"],
+      eventTemplates: [
+        {
+          id: "tmpl-1",
+          name: "Garden Wedding",
+          category: "wedding",
+          images: [],
+        },
+      ],
+    });
+    render(<MatchConfig fetchTemplate={fetchTemplate} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /my own idea in mind/ }),
+    );
+
+    const box = await screen.findByRole("textbox", {
+      name: "Number of guests",
+    });
+    const width = () => parseFloat(box.style.width);
+    const small = width();
+
+    fireEvent.change(box, { target: { value: "1250" } });
+    expect(box).toHaveValue("1250");
+    expect(width()).toBe(6); // 4 digits + room on each side, in ch
+    expect(width()).toBeGreaterThan(small);
+
+    // The + and − buttons still change it.
+    fireEvent.click(screen.getByRole("button", { name: "add" }));
+    expect(box).toHaveValue("1251");
+  });
+
   it("links an Event Foxer's package to the package page", async () => {
     api.foxer = foxer({
       name: "Rafael Gonzales",

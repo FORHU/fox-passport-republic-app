@@ -19,15 +19,15 @@ import { GoldFoilDefs } from "@/shared/components/ui/GoldFoilDefs";
 import Providers from "@/shared/providers";
 import WebsiteJsonLd from "@/shared/components/seo/WebsiteJsonLd";
 import { THEME_INIT_SCRIPT } from "@/shared/lib/theme";
-import { assetUrl } from "@/shared/lib/assets";
-import { indexingDisabled, robotsMetadata } from "@/shared/lib/seo";
-
-const appUrl = (
-  process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
-).replace(/\/+$/, "");
+import {
+  indexingDisabled,
+  robotsMetadata,
+  siteUrl,
+  verificationMetadata,
+} from "@/shared/lib/seo";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "FoxPassport — Let's Make Life an Event",
     template: "%s | FoxPassport",
@@ -39,28 +39,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: appUrl,
+    url: "/",
     siteName: "FoxPassport",
     title: "FoxPassport — Let's Make Life an Event",
     description:
       "FoxPassport returns the power of Happiness & Experience to You. Discover curated events, unique venues, and local experiences.",
-    images: [
-      {
-        url: assetUrl("foxonlylogo.png"),
-        width: 1200,
-        height: 630,
-        alt: "FoxPassport",
-      },
-    ],
+    // The image is app/opengraph-image.tsx (and twitter-image.tsx).
   },
   twitter: {
     card: "summary_large_image",
     title: "FoxPassport — Let's Make Life an Event",
     description:
       "FoxPassport returns the power of Happiness & Experience to You. Discover curated events, unique venues, and local experiences.",
-    images: [assetUrl("foxonlylogo.png")],
   },
   robots: robotsMetadata(indexingDisabled),
+  // Written out in full so Next inlines them at build time.
+  verification: verificationMetadata(
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION,
+  ),
 };
 
 export const viewport: Viewport = {

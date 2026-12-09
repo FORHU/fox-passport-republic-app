@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
@@ -19,8 +20,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Terms of Service | FoxPassport",
     description: "The Republic Charter governing your use of FoxPassport.",
-    url: "https://foxpassport.com/terms",
+    url: "/terms",
     type: "website",
+    images: [DEFAULT_SHARE_IMAGE],
   },
 };
 

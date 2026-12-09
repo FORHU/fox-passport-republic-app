@@ -30,7 +30,9 @@ describe("GuestList", () => {
     expect(screen.getByText("1 of 3 guests")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove Ana Cruz" }));
     expect(onRemove).toHaveBeenCalledWith(0);
-    expect(screen.getByRole("button", { name: /add guest/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /add guest/i }),
+    ).toBeInTheDocument();
   });
 
   it("shows no controls to anyone else, or on a locked list", () => {
@@ -41,7 +43,9 @@ describe("GuestList", () => {
 
   it("offers no add once the list is full", () => {
     setup({ capacity: 1 });
-    expect(screen.queryByRole("button", { name: /add guest/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /add guest/i }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/the list is full/i)).toBeInTheDocument();
   });
 
@@ -56,7 +60,9 @@ describe("GuestList", () => {
     await user.type(screen.getByLabelText(/last name/i), "Lim");
     await user.type(screen.getByLabelText(/email/i), "ANA@x.io");
     await user.click(screen.getByRole("button", { name: "Add guest" }));
-    expect(screen.getByText("This email is already on the list.")).toBeInTheDocument();
+    expect(
+      screen.getByText("This email is already on the list."),
+    ).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
   });
 
@@ -68,7 +74,11 @@ describe("GuestList", () => {
     await user.type(screen.getByLabelText(/last name/i), "Lim");
     await user.click(screen.getByRole("button", { name: "Add guest" }));
 
-    expect(onAdd).toHaveBeenCalledWith({ firstName: "Ben", lastName: "Lim", email: "" });
+    expect(onAdd).toHaveBeenCalledWith({
+      firstName: "Ben",
+      lastName: "Lim",
+      email: "",
+    });
     expect(await screen.findByText("Guest list is locked")).toBeInTheDocument();
     expect(screen.getByLabelText(/first name/i)).toHaveValue("Ben");
   });
@@ -78,8 +88,89 @@ describe("GuestList", () => {
     await user.click(screen.getByRole("button", { name: /add guest/i }));
     await user.type(screen.getByLabelText(/first name/i), "Ben");
     await user.type(screen.getByLabelText(/last name/i), "Lim");
-    await user.click(screen.getByRole("button", { name: "Add and add another" }));
+    await user.click(
+      screen.getByRole("button", { name: "Add and add another" }),
+    );
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText(/first name/i)).toHaveValue("");
+  });
+});
+
+/** app#456: the citizen who booked sees each guest's answer, and resends. */
+describe("GuestList invitations", () => {
+  const guests = [
+    {
+      id: "a",
+      firstName: "Ana",
+      lastName: "Going",
+      inviteStatus: "accepted" as const,
+      invitedAt: "2026-12-04",
+    },
+    {
+      id: "b",
+      firstName: "Ben",
+      lastName: "No",
+      inviteStatus: "declined" as const,
+      invitedAt: "2026-12-04",
+    },
+    {
+      id: "c",
+      firstName: "Cy",
+      lastName: "Waiting",
+      inviteStatus: "pending" as const,
+      invitedAt: "2026-12-04",
+    },
+    {
+      id: "d",
+      firstName: "Di",
+      lastName: "Later",
+      inviteStatus: "pending" as const,
+      invitedAt: null,
+    },
+  ];
+
+  it("shows each answer, and Resend only for invited guests who haven't said yes", async () => {
+    const onResend = vi.fn();
+    render(
+      <GuestList
+        guests={guests}
+        capacity={4}
+        canEdit={false}
+        locked
+        onAdd={vi.fn()}
+        onRemove={vi.fn()}
+        invitations={{ onResend, isResending: () => false }}
+      />,
+    );
+    expect(screen.getByText("Going")).toBeInTheDocument();
+    expect(screen.getByText("Can't make it")).toBeInTheDocument();
+    expect(screen.getByText("No answer yet")).toBeInTheDocument();
+    expect(screen.getByText("Not invited yet")).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", { name: /new invitation link.*ana/i }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /new invitation link.*di/i }),
+    ).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: /send cy waiting a new invitation link/i,
+      }),
+    );
+    expect(onResend).toHaveBeenCalledWith(guests[2]);
+  });
+
+  it("shows no answers while the list is still open", () => {
+    render(
+      <GuestList
+        guests={guests}
+        capacity={4}
+        canEdit
+        onAdd={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("No answer yet")).toBeNull();
   });
 });

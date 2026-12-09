@@ -1,6 +1,62 @@
 import type { Metadata } from "next";
 
 /**
+ * The site's own origin, with no trailing slash: every absolute URL search
+ * engines and link previews see (metadataBase, canonical, Open Graph,
+ * JSON-LD, robots.txt, sitemap.xml) is built from it. The launch domain is
+ * not final, so it comes from `NEXT_PUBLIC_APP_URL` alone; never write the
+ * domain anywhere else. Page metadata uses relative paths (`url: "/terms"`),
+ * which `metadataBase` resolves against this.
+ */
+export const siteUrl = (
+  process.env.NEXT_PUBLIC_APP_URL || "https://foxpassport.com"
+).replace(/\/+$/, "");
+
+/**
+ * The site's default share card, drawn by `app/opengraph-image.tsx`. Pages
+ * inherit it on their own, except pages whose static `metadata` sets an
+ * `openGraph` object (the legal pages): the build left those without an
+ * `og:image`, so they list this one explicitly.
+ */
+export const DEFAULT_SHARE_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "FoxPassport: book any event, anywhere",
+};
+
+/**
+ * Creator-written text as a `<meta name="description">`: markdown stripped,
+ * whitespace collapsed, and at most `max` characters (156, what Google shows),
+ * cut at a whole word with "…" when it had to be shortened. Returns "" for
+ * empty input so callers can fall back with `||`.
+ */
+export function toMetaDescription(
+  text: string | null | undefined,
+  max = 156,
+): string {
+  if (!text) return "";
+  const plain = text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // images: keep the alt text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links: keep the label
+    .replace(/^[ \t]{0,3}(?:#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, "") // headings, quotes, lists
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/\*+|~~|`+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Count code points, so an emoji is never cut in half.
+  const chars = Array.from(plain);
+  if (chars.length <= max) return plain;
+
+  const cut = chars.slice(0, max - 1).join(""); // room for the "…"
+  const lastSpace = cut.lastIndexOf(" ");
+  // Without a space in the last 40%, one very long word: cut it.
+  const words = lastSpace > cut.length * 0.6 ? cut.slice(0, lastSpace) : cut;
+  return `${words.replace(/[\s,;:.\-–—]+$/, "")}…`;
+}
+
+/**
  * Whether this build asks search engines to stay away. Set
  * `NEXT_PUBLIC_DISABLE_INDEXING=true` for dev/staging builds (deploy-dev.yml
  * does); unset, the site is indexable, so production can never be hidden by
@@ -9,6 +65,25 @@ import type { Metadata } from "next";
  */
 export const indexingDisabled =
   process.env.NEXT_PUBLIC_DISABLE_INDEXING === "true";
+
+/**
+ * Search Console and Bing Webmaster Tools ownership tags, from
+ * `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION`
+ * (the token only). Each tag renders only when its token is set, so dev and
+ * preview builds carry none. Undefined when neither is set.
+ */
+export function verificationMetadata(
+  google?: string,
+  bing?: string,
+): Metadata["verification"] {
+  const googleToken = google?.trim();
+  const bingToken = bing?.trim();
+  if (!googleToken && !bingToken) return undefined;
+  return {
+    ...(googleToken ? { google: googleToken } : {}),
+    ...(bingToken ? { other: { "msvalidate.01": bingToken } } : {}),
+  };
+}
 
 /** The root layout's `robots` metadata for an indexable or a hidden build. */
 export function robotsMetadata(disabled: boolean): Metadata["robots"] {

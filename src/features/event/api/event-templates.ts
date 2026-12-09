@@ -1,7 +1,10 @@
 export * from "@/shared/api/event-templates";
 
 import api from "@/shared/lib/axios";
-import { EventTemplate } from "@/shared/api/event-templates";
+import type {
+  EventTemplate,
+  TemplateLineAnswer,
+} from "@/shared/api/event-templates";
 
 export interface TemplateResource {
   id: string;
@@ -14,6 +17,8 @@ export interface TemplateResource {
   lat?: number | null;
   lng?: number | null;
   description?: string | null;
+  /** Who supplies it (app#466): name and username only. */
+  owner?: { id: string; name: string | null; username?: string | null } | null;
 }
 
 export interface EventTemplateDetail extends EventTemplate {
@@ -22,11 +27,16 @@ export interface EventTemplateDetail extends EventTemplate {
   lat?: number | null;
   lng?: number | null;
   date?: string | null;
-  templateVenues?: {
-    venue: TemplateResource & { mayorId?: string };
-  }[];
-  templateAssets?: { asset: TemplateResource }[];
-  templateServices?: { service: TemplateResource }[];
+  /** Set by the admin when it was not approved. */
+  rejectionReason?: string | null;
+  templateVenues?: ({
+    venue: TemplateResource & { mayorId?: string; city?: string };
+  } & TemplateLineAnswer)[];
+  templateAssets?: ({
+    asset: TemplateResource;
+    quantity?: number;
+  } & TemplateLineAnswer)[];
+  templateServices?: ({ service: TemplateResource } & TemplateLineAnswer)[];
 }
 
 export async function fetchEventTemplateById(

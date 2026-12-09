@@ -20,6 +20,11 @@ export function signUpThen(path: string, summary: BookingSummary) {
   useAuthStore.getState().openSignupFor(summary);
 }
 
+/** Signing up in place on a page: come back to `path` afterwards. */
+export function rememberReturnTo(path: string) {
+  sessionStorage.setItem(KEY, path);
+}
+
 /**
  * Where to go after authenticating: the remembered path (once), else
  * `fallback`. Sign-in passes the user's dashboard here, so a fresh login lands

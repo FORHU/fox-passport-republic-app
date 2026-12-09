@@ -22,6 +22,7 @@ import api from "@/shared/lib/axios";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 const stripePromise = loadStripe(
@@ -496,7 +497,7 @@ export default function VenueCheckoutClient() {
                         <span className="material-symbols-outlined text-[14px]">
                           receipt
                         </span>
-                        Booking ID: {bookingId.slice(0, 8)}…
+                        Booking ID: {shortBookingReference(bookingId)}
                       </p>
                     </div>
                   </div>
@@ -504,7 +505,7 @@ export default function VenueCheckoutClient() {
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">Booking Reference</span>
                       <span className="text-white font-medium">
-                        #{bookingId.slice(0, 12)}
+                        {shortBookingReference(bookingId)}
                       </span>
                     </div>
                     {subtotalAmount > 0 && (

@@ -47,13 +47,23 @@ describe("GoogleAuthCallbackPage", () => {
   });
 
   it("redirects home when Better Auth reports an error", async () => {
-    mocks.params = { error: "access_denied" };
+    mocks.params = { error: "invalid_code" };
 
     render(<GoogleAuthCallbackPage />);
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
     expect(mocks.refreshSession).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalled();
+  });
+
+  it("goes home without an error toast when the person cancels at Google", async () => {
+    mocks.params = { error: "access_denied" };
+
+    render(<GoogleAuthCallbackPage />);
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
+    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(mocks.refreshSession).not.toHaveBeenCalled();
   });
 
   it("explains account_not_linked instead of showing the raw code", async () => {
@@ -69,13 +79,13 @@ describe("GoogleAuthCallbackPage", () => {
   });
 
   it("keeps the code in the message for other errors", async () => {
-    mocks.params = { error: "access_denied" };
+    mocks.params = { error: "invalid_code" };
 
     render(<GoogleAuthCallbackPage />);
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
-        "Google sign-in failed (access_denied). Please try again.",
+        "Google sign-in failed (invalid_code). Please try again.",
       ),
     );
   });
