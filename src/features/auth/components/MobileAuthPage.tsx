@@ -213,27 +213,59 @@ function Divider() {
   );
 }
 
+const socialButtonStyle: React.CSSProperties = {
+  width: "100%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 10,
+  border: "1.5px solid color-mix(in srgb, var(--color-white) 15%, transparent)",
+  background: "transparent",
+  color: "var(--color-white)",
+  fontSize: 14,
+  fontWeight: 700,
+  borderRadius: 14,
+  padding: "12px 0",
+  cursor: "pointer",
+  boxSizing: "border-box",
+};
+
+function SocialButtons({ disabled }: { disabled?: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <GoogleButton disabled={disabled} />
+      <FacebookButton disabled={disabled} />
+    </div>
+  );
+}
+
+function FacebookButton({ disabled }: { disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      style={socialButtonStyle}
+      onClick={() => {
+        void startSocialSignIn("facebook");
+      }}
+    >
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+        <path
+          d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24V15.563H7.078V12.073H10.125V9.429C10.125 6.423 11.916 4.761 14.656 4.761C15.968 4.761 17.344 4.995 17.344 4.995V7.948H15.83C14.34 7.948 13.875 8.873 13.875 9.822V12.073H17.203L16.671 15.563H13.875V24C19.612 23.094 24 18.1 24 12.073Z"
+          fill="#1877F2"
+        />
+      </svg>
+      Continue with Facebook
+    </button>
+  );
+}
+
 function GoogleButton({ disabled }: { disabled?: boolean }) {
   return (
     <button
       type="button"
       disabled={disabled}
-      style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        border: "1.5px solid color-mix(in srgb, var(--color-white) 15%, transparent)",
-        background: "transparent",
-        color: "var(--color-white)",
-        fontSize: 14,
-        fontWeight: 700,
-        borderRadius: 14,
-        padding: "12px 0",
-        cursor: "pointer",
-        boxSizing: "border-box",
-      }}
+      style={socialButtonStyle}
       onClick={() => {
         void startSocialSignIn("google");
       }}
@@ -387,7 +419,7 @@ function LoginView({
       </form>
 
       <Divider />
-      <GoogleButton disabled={loginMutation.isPending} />
+      <SocialButtons disabled={loginMutation.isPending} />
 
       <p
         style={{
@@ -692,7 +724,7 @@ function SignupView({
       </form>
 
       <Divider />
-      <GoogleButton disabled={signupMutation.isPending} />
+      <SocialButtons disabled={signupMutation.isPending} />
 
       <p
         style={{

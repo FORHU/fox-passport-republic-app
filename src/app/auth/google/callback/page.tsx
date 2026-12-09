@@ -42,6 +42,12 @@ export default function GoogleAuthCallbackPage() {
       router.replace("/");
     };
     const error = searchParams.get("error");
+    // Cancelling on Google's consent screen comes back as `access_denied`:
+    // the person chose not to continue, so there is nothing to report.
+    if (error === "access_denied") {
+      router.replace("/");
+      return;
+    }
     if (error) return fail(error);
 
     const isNewUser = searchParams.get("new") === "1";
