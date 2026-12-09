@@ -12,6 +12,7 @@ import { guestListState } from "@/features/booking/lib/guests";
 import {
   useAddGuest,
   useRemoveGuest,
+  useResendInvitation,
 } from "@/features/booking/hooks/useBookingGuests";
 import type { BookingGuest } from "@/features/booking/types/booking.types";
 
@@ -36,7 +37,22 @@ export function BookingGuestsCard({
   const list = guestListState(booking, userId);
   const add = useAddGuest(booking.id);
   const remove = useRemoveGuest(booking.id);
+  const resend = useResendInvitation(booking.id);
+  const [resending, setResending] = React.useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
+
+  const resendInvitation = async (guest: BookingGuest) => {
+    if (!guest.id || resending) return;
+    setResending(guest.id);
+    try {
+      await resend.mutateAsync(guest.id);
+      toast.success(`A new invitation link is on its way to ${guest.firstName}.`);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Couldn't send a new link. Try again."));
+    } finally {
+      setResending(null);
+    }
+  };
   // Guests being removed, so a second click doesn't ask twice.
   const [removing, setRemoving] = React.useState<Set<string>>(new Set());
 
@@ -98,6 +114,14 @@ export function BookingGuestsCard({
             !!(g as BookingGuest).id && removing.has((g as BookingGuest).id!)
           }
           notice={<UnsavedGuestsNotice bookingId={booking.id} />}
+          invitations={
+            list.locked
+              ? {
+                  onResend: (g) => void resendInvitation(g),
+                  isResending: (g) => !!g.id && resending === g.id,
+                }
+              : undefined
+          }
           lockedNote={
             list.canLock
               ? "This guest list is closed. The host can see the names."

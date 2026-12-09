@@ -23,8 +23,10 @@ import { startSocialSignIn } from "@/shared/auth/session-api";
 import { PASSWORD_HINT } from "@/shared/lib/passwordPolicy";
 
 // Social buttons component
-const SocialButtons = () => (
-  <div className="grid grid-cols-2 gap-3 mb-4 sm:mb-6">
+const SocialButtons = ({ compact }: { compact: boolean }) => (
+  <div
+    className={`grid grid-cols-2 gap-3 ${compact ? "mb-1" : "mb-4 sm:mb-6"}`}
+  >
     <a
       // No-JS fallback: the sign-in page. The click starts Better Auth.
       href="/auth"
@@ -86,7 +88,12 @@ const SocialButtons = () => (
   </div>
 );
 
-export default function SignupForm() {
+export default function SignupForm({
+  compact = false,
+}: {
+  /** Set inside a page that has its own heading: no title, fields in pairs. */
+  compact?: boolean;
+}) {
   const signupMutation = useSignup();
   const { toggleView } = useAuthStore();
   const [showPassword, setShowPassword] = React.useState(false);
@@ -125,7 +132,7 @@ export default function SignupForm() {
 
   return (
     <div className="animate-in fade-in slide-in-from-left-8 duration-300">
-      <div className="text-center mb-5 sm:mb-8">
+      <div className={compact ? "hidden" : "text-center mb-5 sm:mb-8"}>
         <AuthDialogTitle className="text-2xl sm:text-3xl font-display font-bold text-white mb-2">
           Join the <span className="text-gradient-lime">Hype</span>
         </AuthDialogTitle>
@@ -134,9 +141,11 @@ export default function SignupForm() {
         </p>
       </div>
 
-      <SocialButtons />
+      <SocialButtons compact={compact} />
 
-      <div className="relative flex py-2 items-center mb-4 sm:mb-6">
+      <div
+        className={`relative flex items-center ${compact ? "py-1 mb-2" : "py-2 mb-4 sm:mb-6"}`}
+      >
         <div className="grow border-t border-white/10"></div>
         <span className="shrink-0 mx-4 text-xs font-medium text-white/30 uppercase tracking-widest">
           Or sign up with email
@@ -147,7 +156,11 @@ export default function SignupForm() {
       {/* noValidate: the browser's own checks (the required checkbox, the
           email format) would cancel the submit before zod shows any error. */}
       <form
-        className="space-y-4"
+        className={
+          compact
+            ? "grid items-start gap-2.5 sm:grid-cols-2 [&_input[type=email]]:py-2.5! [&_input[type=password]]:py-2.5! [&_input[type=text]]:py-2.5!"
+            : "space-y-4"
+        }
         noValidate
         onSubmit={handleSubmit(onSignup, onInvalid)}
       >
@@ -172,6 +185,7 @@ export default function SignupForm() {
         />
 
         <TextField
+          className={compact ? "sm:col-span-2" : undefined}
           {...register("username")}
           label="USERNAME"
           placeholder="fox_mulder"
@@ -219,7 +233,7 @@ export default function SignupForm() {
           control={control}
           name="acceptedTerms"
           render={({ field, fieldState }) => (
-            <div className="pt-2">
+            <div className={compact ? "sm:col-span-2" : "pt-2"}>
               <div className="flex items-center gap-3">
                 <div className="relative flex h-5 w-5 shrink-0 items-center">
                   <input
@@ -295,7 +309,7 @@ export default function SignupForm() {
         <button
           type="submit"
           disabled={signupMutation.isPending}
-          className="btn-neon w-full py-3 sm:py-4 mt-2 rounded-xl bg-accent text-black font-bold text-sm sm:text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-70 disabled:cursor-not-allowed text-center relative overflow-hidden"
+          className={`btn-neon w-full ${compact ? "sm:col-span-2 py-3" : "py-3 sm:py-4 mt-2"} rounded-xl bg-accent text-black font-bold text-sm sm:text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-70 disabled:cursor-not-allowed text-center relative overflow-hidden`}
         >
           {signupMutation.isPending ? (
             <>
@@ -320,7 +334,7 @@ export default function SignupForm() {
       </form>
 
       {/* Footer Switch */}
-      <div className="text-center mt-6">
+      <div className={`text-center ${compact ? "mt-3" : "mt-6"}`}>
         <p className="text-sm text-gray-400">
           Already have an account?{" "}
           <button
