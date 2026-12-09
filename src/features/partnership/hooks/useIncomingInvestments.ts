@@ -4,6 +4,7 @@ import {
   acceptInvestment,
   declineInvestment,
   fetchIncomingInvestments,
+  withdrawInvestment,
 } from "@/shared/api/investments";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
 
@@ -52,6 +53,27 @@ export const useDeclineInvestment = () => {
         getApiErrorMessage(
           error,
           "Couldn't decline the investment. Try again.",
+        ),
+      );
+    },
+  });
+};
+
+export const useWithdrawInvestment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: withdrawInvestment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: INCOMING_KEY });
+      toast.success("Revenue share withdrawn", {
+        description: "It ends in 30 days. The investor has been told.",
+      });
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Couldn't withdraw the revenue share. Try again.",
         ),
       );
     },
