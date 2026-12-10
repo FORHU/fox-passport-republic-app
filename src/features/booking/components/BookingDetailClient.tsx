@@ -25,6 +25,7 @@ import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { DoorTeamSection } from "@/shared/components/door-team/DoorTeamSection";
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   pending: { label: "Pending", color: "text-yellow-400 bg-yellow-500/10" },
@@ -613,6 +614,9 @@ export default function BookingDetailClient({
                 </div>
               </div>
             )}
+
+          {/* The API sends it to the person who booked and to guests only. */}
+          <DoorTeamSection team={booking.doorTeam} className="mt-6" />
 
           {payments.length > 0 && (
             <div className="glass-panel rounded-3xl p-4 sm:p-8 mt-6">

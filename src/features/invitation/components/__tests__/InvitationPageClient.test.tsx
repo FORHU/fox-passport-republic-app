@@ -309,3 +309,27 @@ describe("InvitationPageClient", () => {
     expect(h.respond).toHaveBeenCalledWith("tok", "accepted");
   });
 });
+
+describe("InvitationPageClient door team (app#511)", () => {
+  beforeEach(() => {
+    h.fetch.mockReset();
+    h.reduce.value = true;
+  });
+
+  it.each(["pending", "accepted", "declined"] as const)(
+    "shows who runs the door while the answer is %s",
+    async (status) => {
+      h.fetch.mockResolvedValue(
+        invitation({
+          status,
+          hasAccount: true,
+          doorTeam: [{ name: "Ana", photo: null, role: "check_in_helper" }],
+        }),
+      );
+      renderPage();
+      expect(
+        await screen.findByRole("region", { name: "Who runs the door" }),
+      ).toHaveTextContent("AnaDoor helper");
+    },
+  );
+});

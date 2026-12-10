@@ -1,3 +1,5 @@
+import type { DoorTeamMember } from "@/shared/components/door-team/door-team.types";
+
 /**
  * A guest's invitation as `GET /invitations/:token` returns it (api#569,
  * api#570). Never other guests, contact details or the payment; the
@@ -33,6 +35,8 @@ export interface Invitation {
   inviteEmail: string | null;
   /** Only once accepted. */
   address: string | null;
+  /** Who runs the door, so the guest knows who may scan them (app#511). */
+  doorTeam?: DoorTeamMember[];
 }
 
 /** Why an invitation can't be shown. */
