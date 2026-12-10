@@ -23,6 +23,7 @@ import { RepostComposer } from "./RepostComposer";
 import { ActionCount } from "./ActionCount";
 import { usePostViewTracker } from "../hooks/usePostViewTracker";
 import { formatCount } from "@/shared/lib/formatCount";
+import { useCanPost } from "@/features/republic/hooks/useCanPost";
 import { MediaTagOverlay } from "@/shared/components/ui/MediaTagOverlay";
 import { ImageLightbox } from "@/shared/components/ui/ImageLightbox";
 import {
@@ -69,7 +70,9 @@ function PollCard({
       const updated = await voteOnPoll(postId, optionId);
       onVoted(updated);
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, "Could not cast your vote. Try again."));
+      toast.error(
+        getApiErrorMessage(err, "Could not cast your vote. Try again."),
+      );
     } finally {
       setVoting(false);
     }
@@ -194,6 +197,7 @@ export function PostCard({
   const [copied, setCopied] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRepostModal, setShowRepostModal] = useState(false);
+  const canPost = useCanPost();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   // The full-screen viewer has its own player: feed videos wait.
   useSuspendFeedAutoplay(lightboxIndex !== null);
@@ -274,7 +278,10 @@ export function PostCard({
       setIsEditing(false);
     } catch (error: unknown) {
       toast.error(
-        getApiErrorMessage(error, "Could not save your changes. Check your connection and try again."),
+        getApiErrorMessage(
+          error,
+          "Could not save your changes. Check your connection and try again.",
+        ),
       );
     }
   };
@@ -852,8 +859,13 @@ export function PostCard({
         <div className="mt-4 p-4 rounded-xl bg-gradient-to-r from-gold-tint to-transparent border border-gold-edge flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <span className="text-xs font-extrabold flex items-center gap-1">
-              <Handshake className="h-[15px] w-[15px] gold-foil-svg" strokeWidth={2} />
-              <span className="gold-foil">Official Partner Foxer Opportunity</span>
+              <Handshake
+                className="h-[15px] w-[15px] gold-foil-svg"
+                strokeWidth={2}
+              />
+              <span className="gold-foil">
+                Official Partner Foxer Opportunity
+              </span>
             </span>
             <p className="text-[11px] text-zinc-400 mt-0.5">
               Available for funding, package allocations & co-host production.
@@ -923,8 +935,10 @@ export function PostCard({
             postId={post.id}
             onCopyLink={handleShare}
             onSendInMessage={renderShareModal ? handleSendClick : undefined}
-            // A repost can't itself be reposted.
-            onRepost={post.originalPostId ? undefined : handleRepostClick}
+            // A repost can't itself be reposted, and only Foxers repost.
+            onRepost={
+              post.originalPostId || !canPost ? undefined : handleRepostClick
+            }
             copied={copied}
             canShareToFacebook={canShareToFacebook}
             sharesCount={sharesCount}
