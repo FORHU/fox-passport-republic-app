@@ -67,34 +67,49 @@ const facebookButton = () => {
 
 beforeEach(() => {
   usePostStatsStore.getState().reset();
-  useAuthStore.setState({ user: { id: "me", userId: "me" } as never });
+  // A Foxer: only they are offered Repost (api#644).
+  useAuthStore.setState({
+    user: { id: "me", userId: "me", roleType: ["eventFoxer"] } as never,
+  });
 });
 
 describe("PostCard Share to Facebook", () => {
   it("shows the action on the viewer's own public video post", () => {
     render(<PostCard post={makePost()} onOpenDetail={() => {}} />);
     expect(facebookButton()).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Copy link" }),
+    ).toBeInTheDocument();
     // Repost now lives in this menu too (app#385), not beside Share; Send
     // joins it only where the page wires the message picker.
-    expect(screen.getByRole("menuitem", { name: "Repost" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Repost" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Send")).not.toBeInTheDocument();
   });
 
   it("hides it on someone else's post, where Share still copies the link", () => {
     render(
       <PostCard
-        post={makePost({ authorId: "other", author: { id: "other", name: "Bo" } } as never)}
+        post={makePost({
+          authorId: "other",
+          author: { id: "other", name: "Bo" },
+        } as never)}
         onOpenDetail={() => {}}
       />,
     );
     expect(facebookButton()).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Copy link" }),
+    ).toBeInTheDocument();
   });
 
   it("hides it on a followers-only or only-me post", () => {
     render(
-      <PostCard post={makePost({ visibility: "followers" })} onOpenDetail={() => {}} />,
+      <PostCard
+        post={makePost({ visibility: "followers" })}
+        onOpenDetail={() => {}}
+      />,
     );
     expect(facebookButton()).not.toBeInTheDocument();
   });
