@@ -41,3 +41,16 @@ export async function createPlace(input: NewPlace): Promise<MyPlace> {
   const { data } = await api.post("/places", input);
   return data.data;
 }
+
+/** What `DELETE /v1/places/:id` says it did (api#641). */
+export interface DeletedPlace {
+  id: string;
+  /** true: the Place and its address are gone. false: something (an event,
+   * package, stamp or match request) uses it, so it was only archived. */
+  removed: boolean;
+}
+
+export async function deletePlace(id: string): Promise<DeletedPlace> {
+  const { data } = await api.delete(`/places/${encodeURIComponent(id)}`);
+  return { id: data.data?.id ?? id, removed: data.data?.removed === true };
+}
