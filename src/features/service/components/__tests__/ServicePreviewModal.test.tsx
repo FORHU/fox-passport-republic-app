@@ -87,6 +87,7 @@ describe("ServicePreviewModal", () => {
       title: "  ",
       description: "",
       image: "",
+      price: 0,
       city: "",
       country: "",
       cancellationPolicyId: null,
@@ -94,6 +95,7 @@ describe("ServicePreviewModal", () => {
     expect(
       screen.getByRole("heading", { name: "Untitled service" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("No price yet")).toBeInTheDocument();
     expect(screen.getByText("No description yet.")).toBeInTheDocument();
     expect(screen.getByText("No location yet.")).toBeInTheDocument();
     expect(

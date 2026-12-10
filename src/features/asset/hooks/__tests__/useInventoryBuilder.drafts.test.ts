@@ -105,6 +105,16 @@ describe("Gear Studio drafts", () => {
     expect(payload.description).toBeUndefined();
   });
 
+  // app#324: a draft saved without a price must stay unpriced (0), never 1.
+  it("saves an unpriced draft with price 0 instead of 1 (app#324)", async () => {
+    const { result } = setUp();
+
+    await act(() => result.current.handleSaveDraft());
+
+    const payload = assets.createAsset.mock.calls[0][0];
+    expect(payload.price).toBe(0);
+  });
+
   it("saves a picked image with the draft, then clears it", async () => {
     const { result } = setUp();
     act(() => result.current.setImage(IMAGE));
