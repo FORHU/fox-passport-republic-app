@@ -30,6 +30,8 @@ export interface Conversation {
   name?: string;
   /** Group only — the other members (excludes the current user). */
   participants?: ConversationParticipant[];
+  /** Set on an event's group chat, which takes voice messages only (api#645). */
+  bookingId?: string | null;
   /** Group only — only the creator can remove other members. */
   creatorId?: string;
   /** Group only — a CloudFront URL, null shows the generic group icon. */
