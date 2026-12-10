@@ -168,6 +168,14 @@ describe("getNotificationLink", () => {
     ).toBe("/republic?postId=p1&commentId=c1");
   });
 
+  it("opens the booking from a checked-in notice (app#511)", () => {
+    const checkedIn = n({
+      type: "BOOKING_CHECKED_IN",
+      metadata: { link: "/booking/b1" },
+    });
+    expect(getNotificationLink(checkedIn).href).toBe("/booking/b1");
+  });
+
   it("leads nowhere for a non-feed notification without a link", () => {
     expect(
       getNotificationLink(n({ type: "role_request_approved", target: null })),
