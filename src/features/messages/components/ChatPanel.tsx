@@ -1,5 +1,7 @@
 "use client";
 
+import { isVoiceUrl, VoiceMessage } from "./VoiceMessage";
+import { VoiceRecorder } from "./VoiceRecorder";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -40,6 +42,7 @@ import {
   useConversations,
   useMessagesForConversation,
   useSendMessage,
+  useSendVoice,
   useDeleteMessage,
   useReactToMessage,
   useMarkMessagesRead,
@@ -524,6 +527,11 @@ export default function ChatPanel({
   // Platform roles for the role badges — so you can tell a Venue Foxer from
   // an Organizer or a plain Citizen. None for yourself.
   const activeConversation = conversations.find((c) => c.id === conversationId);
+  // An event's group chat: voice only, and its members, name and photo follow
+  // the event, so nobody manages them here.
+  const isEventChat = !!activeConversation?.bookingId;
+  const canManageGroup = isGroup && !isEventChat;
+  const sendVoice = useSendVoice();
   const getSenderRoles = (senderId: string) => {
     if (senderId === currentUserId) return undefined;
     if (inbox) return inboxSenders.get(senderId)?.roleType;
@@ -1208,7 +1216,7 @@ export default function ChatPanel({
                     <button
                       type="button"
                       onClick={() => groupPhotoInputRef.current?.click()}
-                      disabled={setGroupPhoto.isPending}
+                      disabled={setGroupPhoto.isPending || isEventChat}
                       aria-label="Change group photo"
                       title="Change group photo"
                       className="group relative h-8 w-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-xs font-black text-white/50 overflow-hidden cursor-pointer disabled:opacity-50"
@@ -1298,7 +1306,7 @@ export default function ChatPanel({
                           />
                         </>
                       )}
-                      {isGroup && (
+                      {canManageGroup && (
                         <button
                           type="button"
                           onClick={handleStartEditGroupName}
@@ -1380,7 +1388,7 @@ export default function ChatPanel({
                     <Users className="h-3.5 w-3.5" strokeWidth={2} />
                   </button>
                 )}
-                {isGroup && (
+                {canManageGroup && (
                   <button
                     onClick={() => setAddMemberModalOpen(true)}
                     aria-label="Add member"
@@ -1390,7 +1398,7 @@ export default function ChatPanel({
                     <UserPlus className="h-3.5 w-3.5" strokeWidth={2} />
                   </button>
                 )}
-                {isGroup && (
+                {canManageGroup && (
                   <button
                     onClick={() => setConfirmingLeaveGroup(true)}
                     disabled={leaveGroup.isPending}
@@ -1710,6 +1718,35 @@ export default function ChatPanel({
                       );
                     }
 
+                    const voiceUrl =
+                      m.attachmentUrls?.length === 1 &&
+                      isVoiceUrl(m.attachmentUrls[0])
+                        ? m.attachmentUrls[0]
+                        : null;
+                    if (voiceUrl) {
+                      return (
+                        <div
+                          key={m.id}
+                          className={`flex items-end gap-1 ${isMine ? "justify-end" : "justify-start"}`}
+                        >
+                          {!isMine && chatHead}
+                          <div>
+                            {groupSenderLabel}
+                            <VoiceMessage
+                              url={voiceUrl}
+                              isMine={isMine}
+                              from={isMine ? "you" : getSenderName(m.senderId)}
+                            />
+                            <p
+                              className={`mt-1 text-[9px] text-white/30 ${isMine ? "text-right" : ""}`}
+                            >
+                              {time}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     if (m.attachmentUrls && m.attachmentUrls.length > 0) {
                       const actionsMenu = (
                         <MessageActions
@@ -1976,6 +2013,14 @@ export default function ChatPanel({
                     Delete
                   </button>
                 </div>
+              ) : isEventChat ? (
+                <VoiceRecorder
+                  sending={sendVoice.isPending}
+                  disabled={!conversationId}
+                  onSend={(clip) =>
+                    conversationId && sendVoice.mutate({ conversationId, clip })
+                  }
+                />
               ) : (
                 <div className="flex flex-col gap-2">
                   {replyingTo && (

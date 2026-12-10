@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import {
   getConversations,
@@ -12,6 +13,7 @@ import {
   declineConversationRequest,
   getMessages,
   sendMessage,
+  sendVoiceMessage,
   deleteMessage,
   deleteConversation,
   markMessagesRead,
@@ -155,6 +157,30 @@ export function useSendMessage() {
     onSuccess: (message) => {
       addMessage(message);
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    },
+  });
+}
+
+export function useSendVoice() {
+  const queryClient = useQueryClient();
+  const addMessage = useMessageStore((state) => state.addMessage);
+
+  return useMutation({
+    mutationFn: ({
+      conversationId,
+      clip,
+    }: {
+      conversationId: string;
+      clip: Blob;
+    }) => sendVoiceMessage(conversationId, clip),
+    onSuccess: (message) => {
+      addMessage(message);
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    },
+    onError: (error: { response?: { data?: { message?: string } } }) => {
+      toast.error(
+        error.response?.data?.message || "Could not send this voice message.",
+      );
     },
   });
 }
