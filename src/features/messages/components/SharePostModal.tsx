@@ -9,7 +9,7 @@ import { Check, Loader2, Search, Send, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { searchMentionCandidates } from "@/shared/api/feed";
-import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { apiErrorCode, getApiErrorMessage } from "@/shared/lib/apiError";
 import {
   useConversations,
   useStartConversation,
@@ -122,6 +122,8 @@ export function SharePostModal({
   const recipients = useMemo(() => {
     const byKey = new Map<string, Recipient>();
     for (const c of conversations) {
+      // An event's group chat takes voice messages only.
+      if (c.bookingId) continue;
       if (c.isGroup) {
         byKey.set(`group:${c.id}`, {
           key: `group:${c.id}`,
@@ -202,11 +204,24 @@ export function SharePostModal({
             contextLabel: `Shared a post by ${post.author.name}`,
           })
         ).id;
-    await sendMessage.mutateAsync({
-      conversationId,
-      content: caption.trim(),
-      sharedPostId: post.id,
-    });
+    const send = (content: string) =>
+      sendMessage.mutateAsync({
+        conversationId,
+        content,
+        sharedPostId: post.id,
+      });
+    const note = caption.trim();
+    try {
+      await send(note);
+    } catch (error) {
+      // Chats between citizens are voice only (api#657): the post goes,
+      // the typed note can't.
+      if (!note || apiErrorCode(error) !== "VOICE_ONLY") throw error;
+      await send("");
+      toast.info(
+        `Your note wasn't sent to ${r.name}: chats between citizens are voice only.`,
+      );
+    }
   };
 
   // Each recipient is sent to on its own, so one failure (a block, a network
@@ -231,7 +246,9 @@ export function SharePostModal({
     }
 
     setSelected(new Map(failed.map((r) => [r.key, r])));
-    const failedNames = listNames(failed.map((r) => r.name || "Unknown Citizen"));
+    const failedNames = listNames(
+      failed.map((r) => r.name || "Unknown Citizen"),
+    );
     if (sent === 0) {
       const firstError = results.find(
         (res): res is PromiseRejectedResult => res.status === "rejected",

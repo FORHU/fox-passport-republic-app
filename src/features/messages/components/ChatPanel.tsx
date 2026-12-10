@@ -235,7 +235,7 @@ function MessageActions({
 }: {
   isMine: boolean;
   isPinned: boolean;
-  onReply: () => void;
+  onReply?: () => void;
   onForward: () => void;
   onTogglePin: () => void;
   onEdit?: () => void;
@@ -322,17 +322,19 @@ function MessageActions({
               ))}
             </div>
             <div className="my-1 border-t border-white/10" />
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onReply();
-              }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-            >
-              <Reply className="h-3 w-3" />
-              Reply
-            </button>
+            {onReply && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onReply();
+                }}
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                <Reply className="h-3 w-3" />
+                Reply
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -531,6 +533,8 @@ export default function ChatPanel({
   // the event, so nobody manages them here.
   const isEventChat = !!activeConversation?.bookingId;
   const canManageGroup = isGroup && !isEventChat;
+  // Also a private chat between two citizens (api#657).
+  const voiceOnly = isEventChat || !!activeConversation?.voiceOnly;
   const sendVoice = useSendVoice();
   const getSenderRoles = (senderId: string) => {
     if (senderId === currentUserId) return undefined;
@@ -1610,11 +1614,15 @@ export default function ChatPanel({
                       const actionsMenu = (
                         <MessageActions
                           isMine={isMine}
-                          onReply={() => handleReply(m)}
+                          onReply={voiceOnly ? undefined : () => handleReply(m)}
                           onForward={() => setForwardingMessage(m)}
                           isPinned={pinnedMessage?.id === m.id}
                           onTogglePin={() => handleTogglePin(m)}
-                          onEdit={isMine ? () => handleStartEdit(m) : undefined}
+                          onEdit={
+                            isMine && !voiceOnly
+                              ? () => handleStartEdit(m)
+                              : undefined
+                          }
                           onDelete={
                             isMine ? () => handleDeleteMessage(m.id) : undefined
                           }
@@ -1751,11 +1759,15 @@ export default function ChatPanel({
                       const actionsMenu = (
                         <MessageActions
                           isMine={isMine}
-                          onReply={() => handleReply(m)}
+                          onReply={voiceOnly ? undefined : () => handleReply(m)}
                           onForward={() => setForwardingMessage(m)}
                           isPinned={pinnedMessage?.id === m.id}
                           onTogglePin={() => handleTogglePin(m)}
-                          onEdit={isMine ? () => handleStartEdit(m) : undefined}
+                          onEdit={
+                            isMine && !voiceOnly
+                              ? () => handleStartEdit(m)
+                              : undefined
+                          }
                           onDelete={
                             isMine ? () => handleDeleteMessage(m.id) : undefined
                           }
@@ -1861,11 +1873,15 @@ export default function ChatPanel({
                     const actionsMenu = (
                       <MessageActions
                         isMine={isMine}
-                        onReply={() => handleReply(m)}
+                        onReply={voiceOnly ? undefined : () => handleReply(m)}
                         onForward={() => setForwardingMessage(m)}
                         isPinned={pinnedMessage?.id === m.id}
                         onTogglePin={() => handleTogglePin(m)}
-                        onEdit={isMine ? () => handleStartEdit(m) : undefined}
+                        onEdit={
+                          isMine && !voiceOnly
+                            ? () => handleStartEdit(m)
+                            : undefined
+                        }
                         onDelete={
                           isMine ? () => handleDeleteMessage(m.id) : undefined
                         }
@@ -2013,7 +2029,7 @@ export default function ChatPanel({
                     Delete
                   </button>
                 </div>
-              ) : isEventChat ? (
+              ) : voiceOnly ? (
                 <VoiceRecorder
                   sending={sendVoice.isPending}
                   disabled={!conversationId}

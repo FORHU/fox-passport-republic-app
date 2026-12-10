@@ -205,7 +205,7 @@ export default function ConversationListClient({
                         {c.lastMessage
                           ? messagePreviewText({
                               ...c.lastMessage,
-                              isVoice: !!c.bookingId,
+                              isVoice: !!c.bookingId || c.lastMessage.isVoice,
                             })
                           : (c.contextLabel ?? "Sent you a message request")}
                       </p>
@@ -306,7 +306,7 @@ export default function ConversationListClient({
                       {(c.lastMessage || c.contextLabel) && (
                         <p className="text-[11px] text-white/40 truncate">
                           {c.lastMessage
-                            ? `${c.lastMessage.isMine ? "You: " : ""}${messagePreviewText({ ...c.lastMessage, isVoice: !!c.bookingId })}`
+                            ? `${c.lastMessage.isMine ? "You: " : ""}${messagePreviewText({ ...c.lastMessage, isVoice: !!c.bookingId || c.lastMessage.isVoice })}`
                             : c.contextLabel}
                         </p>
                       )}

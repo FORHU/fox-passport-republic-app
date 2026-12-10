@@ -42,6 +42,7 @@ export const PERMISSIONS = [
   "promotions:manage-own",
   "content:moderate",
   "feed:post-for-anyone",
+  "chat:typed",
   "investments:manage",
 
   // The supply side — held through RoleType, not SystemRole
