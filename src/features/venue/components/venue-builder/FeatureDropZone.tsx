@@ -31,7 +31,7 @@ export function FeatureDropZone({
   const isIncluded = type === "included";
   const title = isIncluded ? "Standard Features" : "Monetized Add-ons";
   const subtitle = isIncluded
-    ? "Included in base rental — values are for reference only and don't add to your revenue projection."
+    ? "Included in the base rental at no extra charge. To charge for an item, move it to Monetized Add-ons."
     : "Optional paid upgrades — their value feeds into Add-on Revenue in the projector.";
   const icon = isIncluded ? "check_circle" : "monetization_on";
   const iconColor = isIncluded ? "text-accent" : "text-secondary";
@@ -93,7 +93,7 @@ export function FeatureDropZone({
                     placeholder="Name"
                     className="w-full bg-black/40 border border-white/20 rounded px-2 py-1 text-xs text-white focus:border-accent outline-none"
                   />
-                  {item.category !== "rules" && (
+                  {!isIncluded && item.category !== "rules" && (
                     <input
                       type="number"
                       value={editValue}
@@ -116,7 +116,7 @@ export function FeatureDropZone({
                         if (editName.trim()) {
                           onUpdateItem?.(item.id, {
                             name: editName.trim(),
-                            value: Number(editValue) || 0,
+                            value: isIncluded ? 0 : Number(editValue) || 0,
                           });
                         }
                         setEditingId(null);
@@ -154,8 +154,8 @@ export function FeatureDropZone({
                   <div className="flex flex-row items-center gap-1.5">
                     {item.category !== "rules" && (
                       <p className="text-[10px] text-text-muted font-mono">
-                        {!isIncluded && "Upsell: "}
-                        <Money amount={item.value} />
+                        {isIncluded ? "Included" : "Upsell: "}
+                        {!isIncluded && <Money amount={item.value} />}
                       </p>
                     )}
                     <button
@@ -166,7 +166,11 @@ export function FeatureDropZone({
                         setEditValue(String(item.value));
                       }}
                       className="text-white/20 hover:text-accent p-1.5 rounded-full transition-all"
-                      title="Edit item name and price"
+                      title={
+                        isIncluded
+                          ? "Edit item name"
+                          : "Edit item name and price"
+                      }
                     >
                       <span className="material-symbols-outlined text-[16px]">
                         edit
