@@ -103,12 +103,22 @@ function PackageCard({ pkg, date }: { pkg: LandingEvent; date?: string }) {
  * the date isn't a filter, so availability is confirmed when they reserve.
  */
 export default function PackageResults() {
+  const router = useRouter();
   const params = useSearchParams();
   const category = params.get("category") ?? "";
   const city = params.get("city") ?? "";
   const startDate = params.get("startDate") ?? "";
   const date = startDate ? formatDate(startDate) : "";
   const kind = EVENT_TYPES.find((t) => t.value === category)?.label;
+
+  const clearLocation = () => {
+    const next = new URLSearchParams(params.toString());
+    next.delete("city");
+    next.delete("label");
+    router.push(`/packages${next.toString() ? `?${next}` : ""}`, {
+      scroll: false,
+    });
+  };
 
   const { data, isPending, isError } = useQuery({
     queryKey: ["packages", category, city],
@@ -134,11 +144,24 @@ export default function PackageResults() {
       <p className="font-landing-mono text-xs font-bold uppercase tracking-[0.2em] text-white/60">
         Your search
       </p>
-      <p className="mt-2 text-lg text-white">{summary}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <p className="text-lg text-white">{summary}</p>
+        {city && (
+          <button
+            type="button"
+            onClick={clearLocation}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 transition-colors hover:bg-white/20"
+          >
+            <span>Clear location</span>
+            <span aria-hidden>×</span>
+          </button>
+        )}
+      </div>
       {/* key: a new search remounts it with the new values. */}
       <HeroSearch
         key={`${category}|${city}|${startDate}`}
         initial={{ what: category, where: city, when: startDate }}
+        onClearCity={city ? clearLocation : undefined}
       />
 
       <h1 className="font-landing-display mt-12 text-3xl text-white sm:text-4xl">
