@@ -13,7 +13,18 @@ export interface InclusionItem {
   provider?: string;
   /** An add-on the Citizen can leave out. */
   optional?: boolean;
+  /**
+   * Whether its Supplier agreed (app#527): `awaiting` while they decide,
+   * `toConfirm` while no Supplier holds the line. Unset or `confirmed` shows
+   * no label.
+   */
+  status?: "confirmed" | "awaiting" | "toConfirm";
 }
+
+const STATUS_LABEL: Record<"awaiting" | "toConfirm", string> = {
+  awaiting: "Awaiting confirmation",
+  toConfirm: "Provider to be confirmed",
+};
 
 export interface EventInclusionsProps {
   inclusions: InclusionItem[];
@@ -74,7 +85,9 @@ export function EventInclusions({
                   <p className="text-[10px] font-bold uppercase tracking-wider text-accent/80">
                     {svc.kind}
                     {svc.optional && (
-                      <span className="ml-2 text-white/40">Optional add-on</span>
+                      <span className="ml-2 text-white/40">
+                        Optional add-on
+                      </span>
                     )}
                   </p>
                 )}
@@ -82,6 +95,11 @@ export function EventInclusions({
                 {svc.provider && (
                   <p className="text-xs text-white/60 mt-0.5">
                     by {svc.provider}
+                  </p>
+                )}
+                {(svc.status === "awaiting" || svc.status === "toConfirm") && (
+                  <p className="text-xs text-amber-400 mt-0.5">
+                    {STATUS_LABEL[svc.status]}
                   </p>
                 )}
                 {svc.desc && (
