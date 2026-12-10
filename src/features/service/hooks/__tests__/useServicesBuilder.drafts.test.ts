@@ -107,6 +107,18 @@ describe("Talent Studio drafts", () => {
     expect(payload.description).toBeUndefined();
   });
 
+  // app#324: unpriced service drafts store price 0 and don't fabricate city/country.
+  it("saves an unpriced draft with price 0 and no fabricated city/country (app#324)", async () => {
+    const { result } = setUp();
+
+    await act(() => result.current.handleSaveDraft());
+
+    const payload = services.createService.mock.calls[0][0];
+    expect(payload.price).toBe(0);
+    expect(payload.city).toBeUndefined();
+    expect(payload.country).toBeUndefined();
+  });
+
   it("makes each Save Draft its own listing", async () => {
     const { result } = setUp();
     await act(() => result.current.handleSaveDraft());

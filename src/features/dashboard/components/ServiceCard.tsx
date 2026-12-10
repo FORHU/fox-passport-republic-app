@@ -154,8 +154,16 @@ export function ServiceCard({
               {performer ? "Performance Fee" : "Service Fee"}
             </span>
             <span className="text-base font-bold font-mono text-amber-400">
-              <Money amount={sv.price} />
-              {sv.priceUnit ? ` ${sv.priceUnit}` : ""}
+              {sv.price > 0 ? (
+                <>
+                  <Money amount={sv.price} />
+                  {sv.priceUnit ? ` ${sv.priceUnit}` : ""}
+                </>
+              ) : (
+                <span className="font-sans text-sm font-medium text-white/50">
+                  No price yet
+                </span>
+              )}
             </span>
           </div>
 
