@@ -67,6 +67,8 @@ export interface TemplateLineAnswer {
   requestedAt?: string | null;
   /** An optional line is not needed to publish. */
   isOptional?: boolean;
+  /** What the line is for, saved by the Event Foxer; says what's needed while no Supplier holds it. */
+  description?: string | null;
 }
 
 export interface EventTemplateDetail extends EventTemplate {
