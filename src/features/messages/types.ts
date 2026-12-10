@@ -30,8 +30,10 @@ export interface Conversation {
   name?: string;
   /** Group only — the other members (excludes the current user). */
   participants?: ConversationParticipant[];
-  /** Set on an event's group chat, which takes voice messages only (api#645). */
+  /** Set on an event's group chat (api#645). */
   bookingId?: string | null;
+  /** People send recordings here instead of typing (api#657). */
+  voiceOnly?: boolean;
   /** Group only — only the creator can remove other members. */
   creatorId?: string;
   /** Group only — a CloudFront URL, null shows the generic group icon. */
@@ -55,6 +57,8 @@ export interface Conversation {
      * Optional: an older API doesn't send them. */
     hasSharedPost?: boolean;
     hasAttachments?: boolean;
+    /** The attachment is a voice message. */
+    isVoice?: boolean;
   } | null;
   /** Personal, not shared — muting/pinning is per-viewer. */
   isMuted: boolean;
