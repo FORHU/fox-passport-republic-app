@@ -85,13 +85,20 @@ export function CorePackageDropZone({
                   </div>
                   <div>
                     <p className="font-bold text-white text-sm">{item.name}</p>
+                    {item.providerName && (
+                      <p className="text-[10px] text-white/60">
+                        by {item.providerName}
+                      </p>
+                    )}
                     <p className="text-[10px] text-text-muted">
                       Listing price: <Money amount={item.cost} />
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onRemoveItem(item.id)}
+                  aria-label={`Remove ${item.name}`}
                   className="text-white/20 hover:text-red-400 p-1.5 rounded-full"
                 >
                   <span className="material-symbols-outlined text-[16px]">
