@@ -112,7 +112,13 @@ export const sendVoiceMessage = async (
   const res = await api.post(
     `/conversations/${conversationId}/voice`,
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } },
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+        // A request sent again is not charged again (api#658).
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    },
   );
   return res.data.data;
 };
