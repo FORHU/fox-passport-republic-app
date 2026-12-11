@@ -39,7 +39,7 @@ export interface PublicFoxerProfileReputation {
 
 export async function getMyFoxerScore(): Promise<FoxerScoreData> {
   const res = await api.get<{ success: boolean; data: FoxerScoreData }>(
-    "/v1/foxer-score/me",
+    "/foxer-score/me",
   );
   return res.data.data;
 }
@@ -50,7 +50,7 @@ export async function getPublicFoxerReputation(
   const res = await api.get<{
     success: boolean;
     data: PublicFoxerProfileReputation;
-  }>(`/v1/foxer-score/${userId}`);
+  }>(`/foxer-score/${userId}`);
   return res.data.data;
 }
 
