@@ -255,6 +255,10 @@ export function useHostEventEdit(eventId: string) {
         isPublic: false,
         maxAttendees:
           builder.maxAttendees > 0 ? builder.maxAttendees : undefined,
+        // Booking windows (api#675), loaded with the package below; null
+        // clears a date.
+        priorityOpenAt: builder.priorityOpenAt,
+        publicOpenAt: builder.publicOpenAt,
         cancellationPolicyId: builder.cancellationPolicyId || undefined,
         targetCity: builder.targetCity || undefined,
         targetState: builder.targetState || undefined,
@@ -404,6 +408,12 @@ export function useHostEventEdit(eventId: string) {
         builder.setMaxAttendees(
           Number(found?.maxAttendees ?? found?.capacity ?? 100) || 100,
         );
+        // This package's own booking windows (api#675), not whatever the
+        // persisted builder last held: saving sends them back as they are.
+        builder.setBookingWindow({
+          priorityOpenAt: found?.priorityOpenAt ?? null,
+          publicOpenAt: found?.publicOpenAt ?? null,
+        });
 
         // Prefill gallery (optional).
         const images =

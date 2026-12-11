@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Money } from "@/shared/components/ui/Money";
 import { useAuthStore, type BookingSummary } from "@/shared/auth/useAuthStore";
 import { signInThen, signUpThen } from "@/shared/auth/returnTo";
+import type { BookingWindow } from "@/features/event/utils/bookingWindow";
+import { useBookingOpening } from "@/features/event/hooks/useBookingOpening";
 
 export interface EventBookingSidebarProps {
   eventId: string;
@@ -16,6 +18,8 @@ export interface EventBookingSidebarProps {
   onCustomExperienceClick: () => void;
   /** Shown beside the sign-up form when a signed-out visitor reserves. */
   bookingSummary?: BookingSummary;
+  /** The package's booking windows (api#675); none set: open to all. */
+  bookingWindow?: BookingWindow;
 }
 
 export function EventBookingSidebar({
@@ -25,9 +29,15 @@ export function EventBookingSidebar({
   isPreview = false,
   onCustomExperienceClick,
   bookingSummary,
+  bookingWindow,
 }: EventBookingSidebarProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+
+  // When booking opens for this viewer (api#675), the same rule and words as
+  // the mobile app; the API still decides.
+  const { notice: openingNotice, notOpenYet } =
+    useBookingOpening(bookingWindow);
   // `price` already carries the fee when the API priced it, so the package
   // line is the remainder and the total is `price` itself — never fee + fee.
   const packageAmount = platformFee === null ? price : price - platformFee;
@@ -35,6 +45,7 @@ export function EventBookingSidebar({
   // /booking is protected: signed out, sign in here and resume after, rather
   // than being bounced to the landing page by proxy.ts.
   const handleReserve = () => {
+    if (notOpenYet) return;
     const path = `/booking/config?templateId=${eventId}`;
     if (user) router.push(path);
     else if (bookingSummary) signUpThen(path, bookingSummary);
@@ -61,10 +72,17 @@ export function EventBookingSidebar({
             <p className="text-xl font-display font-bold text-accent">
               {price > 0 ? <Money amount={price} /> : "Price on request"}
             </p>
+            {openingNotice && (
+              <p role="status" className="mt-1 max-w-[14rem] text-[10px] leading-snug text-white/70">
+                {openingNotice}
+              </p>
+            )}
           </div>
           <button
             onClick={handleReserve}
-            className="px-6 py-3 rounded-full bg-accent text-black font-bold text-sm cursor-pointer shadow-[0_4px_16px_rgba(196,232,90,0.35)]"
+            disabled={notOpenYet}
+            title={notOpenYet ? (openingNotice ?? undefined) : undefined}
+            className="px-6 py-3 rounded-full bg-accent text-black font-bold text-sm cursor-pointer shadow-[0_4px_16px_rgba(196,232,90,0.35)] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
           >
             Reserve
           </button>
@@ -97,9 +115,18 @@ export function EventBookingSidebar({
               </div>
             ) : (
               <>
+                {openingNotice && (
+                  <p
+                    role="status"
+                    className="mb-4 relative z-10 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/80"
+                  >
+                    {openingNotice}
+                  </p>
+                )}
                 <button
                   onClick={handleReserve}
-                  className="w-full btn-neon rounded-xl bg-accent py-3.5 text-black font-bold text-lg transition-all active:scale-95 mb-4 relative z-10 cursor-pointer"
+                  disabled={notOpenYet}
+                  className="w-full btn-neon rounded-xl bg-accent py-3.5 text-black font-bold text-lg transition-all active:scale-95 mb-4 relative z-10 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   Reserve
                 </button>
