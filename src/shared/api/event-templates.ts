@@ -24,6 +24,9 @@ export interface EventTemplate {
     identityVerifiedAt?: string | null;
   };
   maxAttendees?: number | null;
+  /** Booking windows (api#675), ISO UTC: verified Citizens from priority, everyone from public. */
+  priorityOpenAt?: string | null;
+  publicOpenAt?: string | null;
   currentAttendees?: number;
   estimatedTotal?: number;
   // The platform fee already inside estimatedTotal (API calculateTotalsBreakdown).

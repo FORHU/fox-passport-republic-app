@@ -640,6 +640,9 @@ export function useEventBuilder() {
           category: eventType,
           isPublic: false,
           maxAttendees: store.maxAttendees > 0 ? store.maxAttendees : undefined,
+          // Booking windows (api#675); null clears a date.
+          priorityOpenAt: store.priorityOpenAt,
+          publicOpenAt: store.publicOpenAt,
           targetCity: store.targetCity || undefined,
           targetState: store.targetState || undefined,
           targetCountry: store.targetCountry || undefined,
@@ -962,6 +965,9 @@ export function useEventBuilder() {
         description: publishDescription || "Event created via Creator Studio.",
         category: eventType,
         isPublic: false,
+        // Booking windows (api#675); null clears a date.
+        priorityOpenAt: store.priorityOpenAt,
+        publicOpenAt: store.publicOpenAt,
         targetCity: store.targetCity || undefined,
         targetState: store.targetState || undefined,
         targetCountry: store.targetCountry || undefined,
