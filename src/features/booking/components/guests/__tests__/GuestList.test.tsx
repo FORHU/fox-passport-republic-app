@@ -1,8 +1,9 @@
+import type { BookingGuest } from "@/features/booking/types/booking.types";
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { GuestList } from "../GuestList";
+import { GuestList, invitationState } from "../GuestList";
 
 /** Web parity with mobile#559: who sees the controls, and the add form. */
 
@@ -172,5 +173,21 @@ describe("GuestList invitations", () => {
       />,
     );
     expect(screen.queryByText("No answer yet")).toBeNull();
+  });
+});
+
+describe("a yes without an account (api#651)", () => {
+  const guest = { firstName: "A", lastName: "B", inviteStatus: "accepted" };
+
+  it("says they haven't signed up", () => {
+    expect(
+      invitationState({ ...guest, userId: null } as BookingGuest).label,
+    ).toBe("Said yes, not signed up");
+  });
+
+  it("is Going once they have an account", () => {
+    expect(
+      invitationState({ ...guest, userId: "u2" } as BookingGuest).label,
+    ).toBe("Going");
   });
 });
