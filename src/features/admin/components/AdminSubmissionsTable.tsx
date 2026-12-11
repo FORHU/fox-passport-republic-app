@@ -45,7 +45,32 @@ interface ApplicationData {
   investmentRange?: number | string;
   interests?: string[];
   proofOfFunds?: FileRecord | null;
+  // Business and tax details: Venue Foxer and Provider (app#536).
+  businessName?: string | null;
+  contactNumber?: string | null;
+  address?: string | null;
+  description?: string | null;
+  tinNumber?: string | null;
+  tinCountry?: string | null;
+  nbiClearanceIdNumber?: string | null;
+  basedIn?: string | null;
+  specializations?: string[];
 }
+
+// Text fields shown in Application Details when the application has them
+// (app#536): admins see everything the applicant submitted.
+const TEXT_FIELDS: { key: keyof ApplicationData; label: string }[] = [
+  { key: "businessName", label: "Business Name" },
+  { key: "contactNumber", label: "Contact Number" },
+  { key: "address", label: "Address" },
+  { key: "basedIn", label: "Based In" },
+  { key: "tinNumber", label: "TIN Number" },
+  { key: "tinCountry", label: "TIN Country" },
+  { key: "nbiClearanceIdNumber", label: "NBI Clearance No." },
+];
+
+const filled = (v: unknown): v is string =>
+  typeof v === "string" && v.trim() !== "";
 
 // The document field keys admins can flag and applicants resubmit — must
 // match DOCUMENT_FIELD_TO_DB_COLUMN in the API's role-request.service.ts.
@@ -455,12 +480,49 @@ function ApplicationDetailDrawer({
                 data.location ||
                 data.companyName ||
                 data.investmentRange != null ||
-                (data.interests && data.interests.length > 0)) && (
+                (data.interests && data.interests.length > 0) ||
+                filled(data.description) ||
+                !!data.specializations?.length ||
+                TEXT_FIELDS.some(({ key }) => filled(data[key]))) && (
                 <div className="space-y-3">
                   <p className="text-xs text-white/40 uppercase tracking-widest font-bold">
                     Application Details
                   </p>
                   <div className="bg-white/5 rounded-xl p-4 space-y-3">
+                    {TEXT_FIELDS.map(({ key, label }) => {
+                      const value = data[key];
+                      return filled(value) ? (
+                        <div
+                          key={key}
+                          className="flex justify-between items-center gap-4"
+                        >
+                          <span className="text-white/40 text-sm">{label}</span>
+                          <span className="text-white text-sm font-medium text-right break-words">
+                            {value}
+                          </span>
+                        </div>
+                      ) : null;
+                    })}
+                    {!!data.specializations?.length && (
+                      <div className="flex justify-between items-center gap-4">
+                        <span className="text-white/40 text-sm">
+                          Specializations
+                        </span>
+                        <span className="text-white text-sm font-medium text-right">
+                          {data.specializations.join(", ")}
+                        </span>
+                      </div>
+                    )}
+                    {filled(data.description) && (
+                      <div>
+                        <span className="text-white/40 text-sm block mb-1">
+                          Description
+                        </span>
+                        <p className="text-white/80 text-sm leading-relaxed bg-black/20 rounded-lg p-3">
+                          {data.description}
+                        </p>
+                      </div>
+                    )}
                     {data.location && (
                       <div className="flex justify-between items-center">
                         <span className="text-white/40 text-sm">Location</span>
@@ -629,6 +691,20 @@ function ApplicationDetailDrawer({
                               setPreviewFile({ file, label })
                             }
                           />
+                          {/* A Provider may also attach a background
+                              clearance (app#536). */}
+                          {data.backgroundClearanceFile && (
+                            <DocPreview
+                              label="Background Clearance"
+                              file={data.backgroundClearanceFile}
+                              flagged={app.flaggedDocuments?.includes(
+                                "backgroundClearanceFile",
+                              )}
+                              onPreview={(file, label) =>
+                                setPreviewFile({ file, label })
+                              }
+                            />
+                          )}
                         </>
                       )}
                     </div>
