@@ -44,7 +44,12 @@ export function invitationState(guest: BookingGuest): {
   label: string;
   tone: "going" | "no" | "waiting" | "none";
 } {
-  if (guest.inviteStatus === "accepted") return { label: "Going", tone: "going" };
+  // A yes with no account yet: not told to be coming, and no stamp, until
+  // they sign up (api#651).
+  if (guest.inviteStatus === "accepted" && guest.userId === null)
+    return { label: "Said yes, not signed up", tone: "waiting" };
+  if (guest.inviteStatus === "accepted")
+    return { label: "Going", tone: "going" };
   if (guest.inviteStatus === "declined")
     return { label: "Can't make it", tone: "no" };
   if (guest.invitedAt) return { label: "No answer yet", tone: "waiting" };

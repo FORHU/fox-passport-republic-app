@@ -163,7 +163,33 @@ export default function SearchFilters({ onClose }: SearchFiltersProps = {}) {
       </div>
 
       <fieldset>
-        <legend className={labelClass}>Location</legend>
+        <legend className="sr-only">Location</legend>
+        <div className="mb-2 flex items-center justify-between">
+          <span
+            aria-hidden
+            className="text-xs font-bold uppercase tracking-wider text-white/70"
+          >
+            Location
+          </span>
+          {(country || city) && (
+            <button
+              type="button"
+              onClick={() =>
+                updateParams({
+                  country: undefined,
+                  city: undefined,
+                  label: undefined,
+                  lat: undefined,
+                  lng: undefined,
+                })
+              }
+              aria-label="Clear location filter"
+              className="cursor-pointer text-xs font-semibold text-accent hover:underline"
+            >
+              Clear
+            </button>
+          )}
+        </div>
         {/* Country, then City — locked until a country is picked. */}
         <CascadingLocationFields
           value={{ country, state: "", city }}

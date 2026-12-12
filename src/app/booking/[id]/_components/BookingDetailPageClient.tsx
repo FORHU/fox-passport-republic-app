@@ -4,6 +4,7 @@ import React from "react";
 import BookingDetailClient, {
   type BookingMessageContext,
 } from "@/features/booking/components/BookingDetailClient";
+import { EventGroupChatButton } from "@/features/messages/components/EventGroupChatButton";
 import InboxMessageButton from "@/features/messages/components/InboxMessageButton";
 import MessageButton from "@/features/messages/components/MessageButton";
 
@@ -57,6 +58,10 @@ export default function BookingDetailPageClient({
   bookingId: string;
 }) {
   return (
-    <BookingDetailClient bookingId={bookingId} messageAction={messageAction} />
+    <BookingDetailClient
+      bookingId={bookingId}
+      messageAction={messageAction}
+      groupChat={<EventGroupChatButton bookingId={bookingId} />}
+    />
   );
 }

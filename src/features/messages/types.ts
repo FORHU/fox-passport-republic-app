@@ -30,6 +30,12 @@ export interface Conversation {
   name?: string;
   /** Group only — the other members (excludes the current user). */
   participants?: ConversationParticipant[];
+  /** Set on an event's group chat (api#645). */
+  bookingId?: string | null;
+  /** People send recordings here instead of typing (api#657). */
+  voiceOnly?: boolean;
+  /** Set while voice messages in this private chat are paid for (api#658). */
+  voice?: VoiceState;
   /** Group only — only the creator can remove other members. */
   creatorId?: string;
   /** Group only — a CloudFront URL, null shows the generic group icon. */
@@ -53,6 +59,8 @@ export interface Conversation {
      * Optional: an older API doesn't send them. */
     hasSharedPost?: boolean;
     hasAttachments?: boolean;
+    /** The attachment is a voice message. */
+    isVoice?: boolean;
   } | null;
   /** Personal, not shared — muting/pinning is per-viewer. */
   isMuted: boolean;
@@ -64,6 +72,18 @@ export interface Conversation {
   isInbox?: boolean;
   inbox?: SharedInbox;
   viewerRole?: "guest" | "team";
+}
+
+/** Who pays for a private chat between citizens, and whether you can send. */
+export interface VoiceState {
+  charged: true;
+  payerIsMe: boolean;
+  /** Messages left, told to the person paying only. */
+  remaining: number | null;
+  stopped: boolean;
+  canSend: boolean;
+  canTakeOver: boolean;
+  reason: "VOICE_EMPTY" | "VOICE_PAYER_STOPPED" | "VOICE_WAIT_FOR_PAYER" | null;
 }
 
 export interface SharedInbox {

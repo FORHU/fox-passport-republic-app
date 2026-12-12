@@ -7,9 +7,14 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { hasPermission } from "@/shared/lib/permissions";
+import type { EventTemplateDetail } from "@/shared/api/event-templates";
+
+type AdminEventTemplate = EventTemplateDetail & {
+  ownerId?: string;
+};
 
 interface EventsTableProps {
-  events: any[];
+  events: AdminEventTemplate[];
   isLoading: boolean;
 }
 
@@ -178,7 +183,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
       <div className="glass-panel rounded-[2rem] overflow-hidden border border-white/5">
         <div className="p-6 border-b border-white/5">
           <h3 className="text-xl font-display font-bold text-white">
-            Event Submissions
+            Event Template Submissions
           </h3>
         </div>
         <div className="overflow-x-auto">
@@ -187,7 +192,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
               <tr className="border-b border-white/5 text-text-muted text-xs uppercase tracking-wider">
                 <th className="p-6 font-medium">Event Name</th>
                 <th className="p-6 font-medium">Owner</th>
-                <th className="p-6 font-medium">Address</th>
+                <th className="p-6 font-medium">Target Area</th>
                 <th className="p-6 font-medium">Details</th>
                 <th className="p-6 font-medium text-right">Actions</th>
               </tr>
@@ -196,12 +201,12 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
               {paginatedEvents.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-12 text-center text-white/30">
-                    No events found in database
+                    No pending event templates found
                   </td>
                 </tr>
               ) : (
                 paginatedEvents.map((event, i) => (
-                  <React.Fragment key={event.id ?? event.title ?? i}>
+                  <React.Fragment key={event.id ?? event.name ?? i}>
                     <tr className="border-b border-white/5 hover:bg-white/5 transition-colors group">
                       <td className="p-6">
                         <div className="flex items-center gap-3">
@@ -209,7 +214,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                             alt={event.name}
                             className="h-10 w-10 rounded-lg object-cover bg-white/5 shadow-inner"
                             src={
-                              event.template?.images?.[0]?.url ||
+                              event.images?.[0]?.url ||
                               "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100&auto=format&fit=crop"
                             }
                           />
@@ -221,10 +226,10 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                       <td className="p-6 text-gray-300">
                         <div className="flex flex-col">
                           <span className="font-medium text-white/90">
-                            {event.host?.name || "Unknown Event Foxer"}
+                            {event.owner?.name || "Unknown Event Foxer"}
                           </span>
                           <span className="text-[10px] text-white/40 font-mono tracking-tighter">
-                            ID: {event.hostId}
+                            ID: {event.owner?.id || event.ownerId || "—"}
                           </span>
                         </div>
                       </td>
@@ -310,7 +315,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                                 Category
                               </p>
                               <span className="inline-block px-2.5 py-1 rounded-full bg-primary/10 text-primary-glow text-[10px] font-bold border border-primary/20 capitalize">
-                                {event.category?.name || "Other"}
+                                {event.category || "Other"}
                               </span>
                             </div>
                             <div>
@@ -321,7 +326,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                                 <span className="material-symbols-outlined text-[16px] text-accent">
                                   groups
                                 </span>
-                                {event.maxAttendees || "N/A"} people
+                                {event.maxAttendees ?? "N/A"} people
                               </div>
                             </div>
                             <div>
@@ -330,22 +335,22 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                               </p>
                               <span
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                                  event.requestStatus === "approved"
+                                  event.status === "published"
                                     ? "bg-green-500/10 text-green-400 border-green-500/20"
-                                    : event.requestStatus === "rejected"
+                                    : event.status === "rejected"
                                       ? "bg-red-500/10 text-red-400 border-red-500/20"
                                       : "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
                                 }`}
                               >
                                 <span className="material-symbols-outlined text-[14px]">
-                                  {event.requestStatus === "approved"
+                                  {event.status === "published"
                                     ? "check_circle"
-                                    : event.requestStatus === "rejected"
+                                    : event.status === "rejected"
                                       ? "cancel"
                                       : "hourglass_top"}
                                 </span>
                                 {(
-                                  event.requestStatus || "pending"
+                                  event.status || "pending"
                                 ).toUpperCase()}
                               </span>
                             </div>

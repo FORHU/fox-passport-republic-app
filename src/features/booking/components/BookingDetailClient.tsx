@@ -25,6 +25,7 @@ import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { DoorTeamSection } from "@/shared/components/door-team/DoorTeamSection";
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   pending: { label: "Pending", color: "text-yellow-400 bg-yellow-500/10" },
@@ -54,17 +55,24 @@ export interface BookingMessageContext {
   /** Whether the viewer is that guest, or on the Event's side. */
   viewerIsGuest: boolean;
   /** The person on the other side, for a booking with no Event. */
-  otherParty: { id: string; name?: string | null; imgId?: string | null } | null;
+  otherParty: {
+    id: string;
+    name?: string | null;
+    imgId?: string | null;
+  } | null;
   contextLabel: string;
 }
 
 export default function BookingDetailClient({
   bookingId,
   messageAction,
+  groupChat,
 }: {
   bookingId: string;
   /** Composed at the app layer: this feature doesn't import `messages`. */
   messageAction?: (ctx: BookingMessageContext) => React.ReactNode;
+  /** The event's group chat (api#645), composed the same way. */
+  groupChat?: React.ReactNode;
 }) {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -107,7 +115,12 @@ export default function BookingDetailClient({
   // template) — see the API repo's booking-edit-request service for why a
   // template-based, multi-provider Event Booking is out of scope. Harmless
   // to query unconditionally: it just resolves to null for every other kind.
-  const editRequestQueryKey = ["user-bookings", "edit-request", "booking", bookingId];
+  const editRequestQueryKey = [
+    "user-bookings",
+    "edit-request",
+    "booking",
+    bookingId,
+  ];
   const { data: editRequest } = useQuery({
     queryKey: editRequestQueryKey,
     queryFn: () => getBookingEditRequest("booking", bookingId),
@@ -209,7 +222,8 @@ export default function BookingDetailClient({
   // items — it does not include a platform service fee charged at checkout.
   // What actually reflects money received is the sum of completed payment
   // records, so prefer that for display whenever it exists.
-  const displayTotal = totalPaid > 0 ? totalPaid : Number(booking.totalAmount) || 0;
+  const displayTotal =
+    totalPaid > 0 ? totalPaid : Number(booking.totalAmount) || 0;
 
   const invoiceLineItems = [
     ...(booking.venueTransactions ?? []).map((tx: any) => ({
@@ -447,6 +461,8 @@ export default function BookingDetailClient({
             <BookingGuestsCard booking={booking} userId={user?.id} />
           )}
 
+          {groupChat}
+
           {isOwner && publicEventsOn() && (
             <BookingVisibilityCard
               bookingId={booking.id}
@@ -486,11 +502,14 @@ export default function BookingDetailClient({
                 </p>
                 <p className="text-white font-semibold">
                   {booking.createdAt
-                    ? new Date(booking.createdAt).toLocaleDateString(undefined, {
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      })
+                    ? new Date(booking.createdAt).toLocaleDateString(
+                        undefined,
+                        {
+                          month: "long",
+                          day: "numeric",
+                          year: "numeric",
+                        },
+                      )
                     : "—"}
                 </p>
                 <p className="text-text-muted font-mono text-xs mt-1">
@@ -588,8 +607,8 @@ export default function BookingDetailClient({
                       </h2>
                     </div>
                     <p className="text-text-muted text-sm mb-4">
-                      Show this QR code to the Event Foxer at the event entrance.
-                      They will scan it to verify your booking.
+                      Show this QR code to the Event Foxer at the event
+                      entrance. They will scan it to verify your booking.
                     </p>
                     <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10">
                       <span className="material-symbols-outlined text-white/40 text-[16px]">
@@ -613,6 +632,9 @@ export default function BookingDetailClient({
                 </div>
               </div>
             )}
+
+          {/* The API sends it to the person who booked and to guests only. */}
+          <DoorTeamSection team={booking.doorTeam} className="mt-6" />
 
           {payments.length > 0 && (
             <div className="glass-panel rounded-3xl p-4 sm:p-8 mt-6">

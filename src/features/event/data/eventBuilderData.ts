@@ -10,6 +10,11 @@ export interface ResourceItem {
   resourceType?: "venue" | "asset" | "service" | "talent";
   agreedPrice?: number;
   isOptional?: boolean;
+  /** The listing's category slug (gear and services), e.g. "photography". */
+  category?: string;
+  /** Who supplies it (gear and services): the listing's owner (app#469). */
+  providerId?: string;
+  providerName?: string;
   // Venue-only location fields for auto-fill
   city?: string;
   state?: string;

@@ -4,17 +4,13 @@ import React from "react";
 import { useQRScanner } from "./scanner/useQRScanner";
 import { ScannerHeader } from "./scanner/ScannerHeader";
 import { ScannerModeTabs } from "./scanner/ScannerModeTabs";
-import { ManualCodeEntry } from "./scanner/ManualCodeEntry";
 import { PhotoSnapUploader } from "./scanner/PhotoSnapUploader";
 import { LiveCameraScanner } from "./scanner/LiveCameraScanner";
 import { ScanResultFeedback } from "./scanner/ScanResultFeedback";
-import { DoorGuestCheckIn } from "@/features/booking/components/guests/DoorGuestCheckIn";
 
 export default function QRScannerClient() {
   const {
     activeTab,
-    manualCode,
-    setManualCode,
     scanState,
     lastResult,
     isStarting,
@@ -25,13 +21,16 @@ export default function QRScannerClient() {
     startScanner,
     reset,
     switchTab,
-    handleManualSubmit,
+    chooseEvent,
+    confirmChangedMind,
     handleFileUpload,
   } = useQRScanner();
 
   const isFeedbackState =
     scanState === "success" ||
     scanState === "already_checked_in" ||
+    scanState === "choose" ||
+    scanState === "declined" ||
     scanState === "error";
 
   return (
@@ -47,17 +46,7 @@ export default function QRScannerClient() {
         <ScannerModeTabs activeTab={activeTab} onSelectTab={switchTab} />
       )}
 
-      {/* Tab 1: Manual Code Entry */}
-      {activeTab === "manual" && scanState === "idle" && (
-        <ManualCodeEntry
-          manualCode={manualCode}
-          setManualCode={setManualCode}
-          onSubmit={handleManualSubmit}
-          isProcessing={isProcessing}
-        />
-      )}
-
-      {/* Tab 2: Upload QR Screenshot / Phone Snap */}
+      {/* Upload QR Screenshot / Phone Snap */}
       {activeTab === "upload" && scanState === "idle" && (
         <PhotoSnapUploader
           fileInputRef={fileInputRef}
@@ -66,7 +55,7 @@ export default function QRScannerClient() {
         />
       )}
 
-      {/* Tab 3: Live Camera Scanner */}
+      {/* Live Camera Scanner */}
       {(activeTab === "camera" || scanState === "scanning") && (
         <LiveCameraScanner
           scanState={scanState}
@@ -82,16 +71,10 @@ export default function QRScannerClient() {
         scanState={scanState}
         lastResult={lastResult}
         onReset={reset}
+        onChooseEvent={chooseEvent}
+        onConfirmChangedMind={confirmChangedMind}
+        isProcessing={isProcessing}
       />
-
-      {/* The booking's guests, each checked in with their own code */}
-      {(scanState === "success" || scanState === "already_checked_in") &&
-        lastResult?.bookingId && (
-          <DoorGuestCheckIn
-            key={lastResult.bookingId}
-            bookingId={lastResult.bookingId}
-          />
-        )}
     </div>
   );
 }

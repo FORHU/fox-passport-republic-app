@@ -84,6 +84,8 @@ export interface BookingGuest {
   lastName: string;
   email?: string | null;
   inviteStatus?: GuestAnswer;
+  /** Their account; null until a guest invited by email signs up. */
+  userId?: string | null;
   checkedIn?: boolean;
   /** When their invitation went out, and when they answered (api#569). */
   invitedAt?: string | null;

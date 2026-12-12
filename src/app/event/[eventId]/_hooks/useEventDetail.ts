@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
 import type { EventTemplateDetail } from "@/features/event/api/event-templates";
 import { InclusionItem } from "../_components/EventInclusions";
-import { packageContents } from "./packageContents";
+import { heldVenue, packageContents } from "./packageContents";
 
 export function formatEventDate(dateStr: string | null | undefined) {
   if (!dateStr) return null;
@@ -41,12 +40,6 @@ export function useEventDetail(
     name: string;
     description: string;
   } | null>(null);
-  const [clientMounted, setClientMounted] = useState(false);
-  const storeItems = useEventBuilderStore((s) => s.baseItems);
-
-  useEffect(() => {
-    setClientMounted(true);
-  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -113,7 +106,7 @@ export function useEventDetail(
   }, [template?.cancellationPolicyId]);
 
   /* ── Derived data ── */
-  const firstVenue = template?.templateVenues?.[0]?.venue;
+  const firstVenue = heldVenue(template);
   // A venue (api#477) or the owner's Place (api#520): named wherever the
   // location shows. A Place comes with its name and city only.
   const site = firstVenue ?? template?.place ?? undefined;
@@ -129,18 +122,13 @@ export function useEventDetail(
   const mapLat: number | null = firstVenue?.lat ?? template?.lat ?? null;
   const mapLng: number | null = firstVenue?.lng ?? template?.lng ?? null;
 
-  const storePrice = storeItems.reduce(
-    (acc, item) => acc + (item.agreedPrice ?? item.cost),
-    0,
-  );
+  // The builder's Preview saves the draft first, so it reads the saved package
+  // exactly as the Citizen will: same price, same lines (app#527).
   const estimated = template?.estimatedTotal ?? 0;
-  const price: number =
-    isPreview && storePrice > 0 ? storePrice : estimated > 0 ? estimated : 0;
-  // The share of `price` that is the platform fee, when the API told us —
-  // only for its own estimate, which already includes it. A preview priced
-  // from the builder's items has no fee in it yet.
+  const price: number = estimated > 0 ? estimated : 0;
+  // The share of `price` that is the platform fee, when the API told us.
   const platformFee: number | null =
-    price === estimated && price > 0 && template?.platformFeeAmount != null
+    price > 0 && template?.platformFeeAmount != null
       ? Number(template.platformFeeAmount)
       : null;
 
@@ -148,17 +136,7 @@ export function useEventDetail(
   const isDraft =
     template?.status === "draft" || template?.status === "pending";
 
-  const dbInclusions: InclusionItem[] = packageContents(template);
-
-  const inclusions: InclusionItem[] =
-    isPreview && clientMounted && storeItems.length > 0
-      ? storeItems.map((item) => ({
-          name: item.name,
-          icon: item.icon,
-          desc: item.desc ?? "",
-          imageUrl: item.imageUrl,
-        }))
-      : dbInclusions;
+  const inclusions: InclusionItem[] = packageContents(template);
 
   return {
     template,

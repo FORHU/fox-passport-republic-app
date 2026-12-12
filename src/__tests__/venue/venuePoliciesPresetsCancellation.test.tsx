@@ -45,7 +45,7 @@ describe("Venue Policies, Presets, Cancellation & Category Validation (Web App)"
       expect(useVenueBuilderStore.getState().policyItems).toHaveLength(1);
     });
 
-    it("supports updating preset names and prices for included and addon items", () => {
+    it("supports renaming included items but keeps them free (api#495)", () => {
       const feature = {
         id: "feat-1",
         name: "Projector",
@@ -67,7 +67,7 @@ describe("Venue Policies, Presets, Cancellation & Category Validation (Web App)"
 
       const updated = useVenueBuilderStore.getState().includedItems[0];
       expect(updated.name).toBe("4K Laser Projector");
-      expect(updated.value).toBe(1500);
+      expect(updated.value).toBe(0);
     });
   });
 

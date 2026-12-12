@@ -171,6 +171,14 @@ const initialData = {
   newItem: { name: "", value: "", desc: "" },
 };
 
+/** Same item: same id, or the same name (case and spaces ignored). Items
+ *  restored from a saved venue may lack a name, so it is read defensively. */
+const itemKey = (item: ResourceItem) =>
+  (typeof item.name === "string" ? item.name : "").trim().toLowerCase();
+function isSameItem(a: ResourceItem, b: ResourceItem): boolean {
+  return a.id === b.id || (itemKey(a) !== "" && itemKey(a) === itemKey(b));
+}
+
 export const useVenueBuilderStore = create<VenueBuilderState>((set) => ({
   ...initialData,
 
@@ -247,13 +255,18 @@ export const useVenueBuilderStore = create<VenueBuilderState>((set) => ({
           return state;
         return { policyItems: [...state.policyItems, item] };
       }
-      if (state.includedItems.find((i) => i.id === item.id)) return state;
-      return { includedItems: [...state.includedItems, item] };
+      if (state.includedItems.find((i) => isSameItem(i, item))) return state;
+      // An item lives in one zone (api#495): marking it Included moves it out
+      // of the add-ons and clears its price.
+      return {
+        includedItems: [...state.includedItems, { ...item, value: 0 }],
+        addonItems: state.addonItems.filter((i) => !isSameItem(i, item)),
+      };
     }),
   updateIncludedItem: (id, updates) =>
     set((state) => ({
       includedItems: state.includedItems.map((i) =>
-        i.id === id ? { ...i, ...updates } : i,
+        i.id === id ? { ...i, ...updates, value: 0 } : i,
       ),
     })),
   removeIncludedItem: (id) =>
@@ -271,8 +284,13 @@ export const useVenueBuilderStore = create<VenueBuilderState>((set) => ({
           return state;
         return { policyItems: [...state.policyItems, item] };
       }
-      if (state.addonItems.find((i) => i.id === item.id)) return state;
-      return { addonItems: [...state.addonItems, item] };
+      if (state.addonItems.find((i) => isSameItem(i, item))) return state;
+      // Moving an Included item to the add-ons makes it Not Included again;
+      // the host can then set its price (api#495).
+      return {
+        addonItems: [...state.addonItems, item],
+        includedItems: state.includedItems.filter((i) => !isSameItem(i, item)),
+      };
     }),
   updateAddonItem: (id, updates) =>
     set((state) => ({

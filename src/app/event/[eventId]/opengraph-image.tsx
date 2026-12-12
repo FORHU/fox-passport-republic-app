@@ -1,4 +1,5 @@
 import { getPublicEventTemplateById } from "@/shared/lib/server/data";
+import { heldVenue } from "./_hooks/packageContents";
 import {
   formatSharePrice,
   loadPhoto,
@@ -23,7 +24,7 @@ export default async function Image({
   const first = template.images?.[0];
   const photo = await loadPhoto(typeof first === "string" ? first : first?.url);
   const place =
-    template.templateVenues?.[0]?.venue?.name ||
+    heldVenue(template)?.name ||
     [template.targetCity, template.targetState].filter(Boolean).join(", ");
   const price = formatSharePrice(template.estimatedTotal);
 

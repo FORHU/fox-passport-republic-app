@@ -80,6 +80,9 @@ interface EventBuilderState {
   lat: number | null;
   lng: number | null;
   maxAttendees: number;
+  /** Booking windows (api#675), ISO UTC; null when not set. */
+  priorityOpenAt: string | null;
+  publicOpenAt: string | null;
   gallery: GalleryItem[];
 
   // Cancellation Policy
@@ -113,6 +116,11 @@ interface EventBuilderState {
   setLat: (lat: number | null) => void;
   setLng: (lng: number | null) => void;
   setMaxAttendees: (count: number) => void;
+  /** Sets either booking-window date; a key left out keeps its value. */
+  setBookingWindow: (window: {
+    priorityOpenAt?: string | null;
+    publicOpenAt?: string | null;
+  }) => void;
   setCancellationPolicyId: (id: string | null) => void;
   setPlaceId: (id: string | null) => void;
 
@@ -161,6 +169,8 @@ const initialState = {
   lat: null as number | null,
   lng: null as number | null,
   maxAttendees: 100,
+  priorityOpenAt: null as string | null,
+  publicOpenAt: null as string | null,
   gallery: [],
   cancellationPolicyId: null as string | null,
   placeId: null as string | null,
@@ -194,6 +204,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
       setLat: (lat) => set({ lat }),
       setLng: (lng) => set({ lng }),
       setMaxAttendees: (count) => set({ maxAttendees: count }),
+      setBookingWindow: (window) => set(window),
       setCancellationPolicyId: (id) => set({ cancellationPolicyId: id }),
       setPlaceId: (id) => set({ placeId: id }),
 
@@ -267,6 +278,8 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         lat: state.lat,
         lng: state.lng,
         maxAttendees: state.maxAttendees,
+        priorityOpenAt: state.priorityOpenAt,
+        publicOpenAt: state.publicOpenAt,
         cancellationPolicyId: state.cancellationPolicyId,
         placeId: state.placeId,
         baseItems: state.baseItems,
