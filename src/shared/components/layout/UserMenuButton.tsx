@@ -6,7 +6,12 @@ import { Menu } from "lucide-react";
 import { useUserMenu } from "@/shared/auth/useUserMenu";
 import { useUnreadMessagesCount } from "@/shared/hooks/useUnreadMessagesCount";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
-import { refreshSession } from "@/shared/auth/session-api";
+import { refreshSession, syncSession } from "@/shared/auth/session-api";
+import {
+  getSyncSessionErrorMessage,
+  mergeSyncedUser,
+  SYNC_SESSION_MESSAGES,
+} from "@/shared/auth/sync-session-utils";
 import { toast } from "sonner";
 import { canAccessAdmin } from "@/shared/lib/permissions";
 import { ROLES } from "@/shared/data/roleCatalog";
@@ -28,7 +33,7 @@ export default function UserMenuButton({
   showAppNav = false,
 }: UserMenuButtonProps = {}) {
   const router = useRouter();
-  const { user, setUser, openLogin } = useAuthStore();
+  const { user, openLogin } = useAuthStore();
   const { isOpen, toggle, close, menuRef } = useUserMenu();
   const [syncing, setSyncing] = useState(false);
   const { unreadCount: unreadMessages } = useUnreadMessagesCount();
@@ -51,12 +56,17 @@ export default function UserMenuButton({
     const startedIn = useAuthStore.getState().sessionEpoch;
     refreshSession()
       .then((freshUser) => {
-        if (freshUser && useAuthStore.getState().sessionEpoch === startedIn) {
-          setUser(freshUser as any);
+        const {
+          user: currentUser,
+          setUser: writeUser,
+          sessionEpoch,
+        } = useAuthStore.getState();
+        if (freshUser && sessionEpoch === startedIn) {
+          writeUser(mergeSyncedUser(currentUser, freshUser));
         }
       })
       .catch(() => {});
-  }, [user, setUser]);
+  }, [user]);
 
   // Each dashboard's own rule, admins included: an admin isn't shown a
   // dashboard their permissions don't open.
@@ -65,18 +75,24 @@ export default function UserMenuButton({
   const handleSyncSession = async () => {
     setSyncing(true);
     close();
+    const startedIn = useAuthStore.getState().sessionEpoch;
     try {
-      const startedIn = useAuthStore.getState().sessionEpoch;
-      const freshUser = await refreshSession();
-      if (useAuthStore.getState().sessionEpoch !== startedIn) return;
+      const freshUser = await syncSession();
+      const {
+        user: currentUser,
+        setUser: writeUser,
+        sessionEpoch,
+      } = useAuthStore.getState();
+      if (sessionEpoch !== startedIn) return;
       if (freshUser) {
-        setUser(freshUser as any);
+        writeUser(mergeSyncedUser(currentUser, freshUser));
         toast.success("Account synced — your latest roles are now active");
       } else {
-        toast.error("Could not sync. Try logging out and back in.");
+        toast.error(SYNC_SESSION_MESSAGES.temporary);
       }
-    } catch {
-      toast.error("Sync failed");
+    } catch (error) {
+      if (useAuthStore.getState().sessionEpoch !== startedIn) return;
+      toast.error(getSyncSessionErrorMessage(error));
     } finally {
       setSyncing(false);
     }

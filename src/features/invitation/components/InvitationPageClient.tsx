@@ -13,6 +13,7 @@ import { invitationProblem } from "@/features/invitation/api/invitations";
 import { whenWatched } from "@/features/invitation/lib/invitation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { SignUpPanel } from "./SignUpPanel";
+import { DoorTeamSection } from "@/shared/components/door-team/DoorTeamSection";
 import type {
   Invitation,
   InvitationAnswer,
@@ -170,6 +171,7 @@ function InvitationView({
           <InvitationTicket invitation={invitation} stamp="notGoing" />
         </div>
         <div className="mt-4 text-center">{change}</div>
+        <DoorTeamSection team={invitation.doorTeam} className="mt-6" />
       </div>
     );
   }
@@ -239,6 +241,8 @@ function InvitationView({
           )}
         </PassportReveal>
       </div>
+
+      <DoorTeamSection team={invitation.doorTeam} className="mt-6" />
 
       {preset && (
         <p className="mt-10 border-t border-white/10 pt-4 text-center text-[13px] leading-relaxed text-white/55">
@@ -386,6 +390,7 @@ function GoingView({
             onLater={setLater}
           />
         )}
+        <DoorTeamSection team={invitation.doorTeam} className="mt-5" />
       </div>
       <div className="mt-5 text-center md:col-start-2 md:row-start-4 md:text-left">
         {change}

@@ -446,6 +446,10 @@ export function EventDetailView({
               {/* Right Column: Sticky Booking Widget & Mobile Action Bar */}
               <EventBookingSidebar
                 eventId={eventId}
+                bookingWindow={{
+                  priorityOpenAt: template?.priorityOpenAt ?? null,
+                  publicOpenAt: template?.publicOpenAt ?? null,
+                }}
                 price={price}
                 platformFee={platformFee}
                 isPreview={isPreview}

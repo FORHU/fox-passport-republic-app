@@ -102,6 +102,42 @@ export const uploadMessageAttachment = async (
   return res.data.file?.url || res.data.url;
 };
 
+/** A recording into an event's group chat; the API converts it (api#645). */
+export const sendVoiceMessage = async (
+  conversationId: string,
+  clip: Blob,
+): Promise<Message> => {
+  const formData = new FormData();
+  formData.append("file", clip, "voice");
+  const res = await api.post(
+    `/conversations/${conversationId}/voice`,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+        // A request sent again is not charged again (api#658).
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    },
+  );
+  return res.data.data;
+};
+
+/** The event's group chat, or null for someone who isn't in it. */
+export const getEventChat = async (
+  bookingId: string,
+): Promise<{ conversationId: string } | null> => {
+  try {
+    const res = await api.get(`/bookings/${bookingId}/chat`);
+    return res.data.data;
+  } catch (e) {
+    if ((e as { response?: { status?: number } }).response?.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+};
+
 export const deleteConversation = async (
   conversationId: string,
 ): Promise<void> => {

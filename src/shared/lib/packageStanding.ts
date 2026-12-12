@@ -68,6 +68,19 @@ function answerOf(status: unknown): LineAnswer {
   }
 }
 
+/**
+ * A package line's answer, the one rule the Event Foxer's status page and the
+ * Citizen's event page share (app#527). Only a matched line asks its Supplier
+ * to join; any other (the Event Foxer's own listing, or a partner's) joined
+ * at once.
+ */
+export function lineAnswer(line: {
+  matched?: unknown;
+  matchRequestStatus?: unknown;
+}): LineAnswer {
+  return line.matched === true ? answerOf(line.matchRequestStatus) : "accepted";
+}
+
 const LINE_KEYS: [string, string, string, PackageLineKind][] = [
   ["templateVenues", "venue", "mayorId", "venue"],
   ["templateAssets", "asset", "ownerId", "gear"],
@@ -86,8 +99,6 @@ export function packageStandingFromTemplate(
     for (const line of rows) {
       if (!isRow(line)) continue;
       const item = isRow(line[itemKey]) ? (line[itemKey] as Row) : null;
-      // Only a matched line asks its Supplier to join; any other (the Event
-      // Foxer's own listing, or a partner's) joined at once.
       const invited = line.matched === true;
       const asked = invited ? text(line.requestedAt) : null;
       const requestedAt = asked ? new Date(asked) : null;
@@ -97,7 +108,7 @@ export function packageStandingFromTemplate(
         kind,
         required: line.isOptional !== true,
         supplierId: text(item?.[ownerKey]),
-        answer: invited ? answerOf(line.matchRequestStatus) : "accepted",
+        answer: lineAnswer(line),
         declineReason: invited ? text(line.declineReason) : null,
         declineNote: invited ? text(line.declineNote) : null,
         requestedAt:

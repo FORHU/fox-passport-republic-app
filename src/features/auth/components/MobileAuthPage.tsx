@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useLoginReady } from "./useLoginReady";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -303,6 +304,7 @@ function LoginView({
   onForgot: () => void;
 }) {
   const loginMutation = useLogin();
+  const loginReady = useLoginReady();
   const [showPw, setShowPw] = useState(false);
 
   const {
@@ -346,6 +348,7 @@ function LoginView({
       </h1>
 
       <form
+        method="post"
         onSubmit={handleSubmit(onSubmit)}
         style={{
           display: "flex",
@@ -356,6 +359,7 @@ function LoginView({
       >
         <MobileField
           {...register("email")}
+          disabled={!loginReady}
           label="Email address"
           labelHidden
           type="email"
@@ -367,6 +371,7 @@ function LoginView({
 
         <MobileField
           {...register("password")}
+          disabled={!loginReady}
           label="Password"
           labelHidden
           type={showPw ? "text" : "password"}
@@ -399,7 +404,7 @@ function LoginView({
 
         <button
           type="submit"
-          disabled={loginMutation.isPending}
+          disabled={!loginReady || loginMutation.isPending}
           style={{
             background: "#C4E85A",
             color: "#000",
@@ -417,6 +422,7 @@ function LoginView({
           {loginMutation.isPending ? "Logging in…" : "Log In"}
         </button>
       </form>
+      <noscript>Enable JavaScript to sign in.</noscript>
 
       <Divider />
       <SocialButtons disabled={loginMutation.isPending} />

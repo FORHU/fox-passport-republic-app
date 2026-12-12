@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addGuest,
-  checkInGuest,
   fetchBookingById,
   removeGuest,
   resendInvitation,
@@ -54,25 +53,6 @@ export function useSetGuestListLocked(bookingId: string) {
     mutationFn: (locked: boolean) => setGuestListLocked(bookingId, locked),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
-  });
-}
-
-/**
- * The door team checks one guest in with the guest's own code. Refetches the
- * booking on screen, and the guest's own booking if the code was for another.
- */
-export function useCheckInGuest(bookingId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (ticketCode: string) => checkInGuest(ticketCode),
-    onSuccess: (guest) => {
-      void qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) });
-      if (guest?.bookingId && guest.bookingId !== bookingId) {
-        void qc.invalidateQueries({
-          queryKey: bookingDetailKey(guest.bookingId),
-        });
-      }
-    },
   });
 }
 

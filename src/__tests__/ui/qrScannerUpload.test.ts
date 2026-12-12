@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import type React from "react";
 
 vi.mock("@/features/booking/api/bookings", () => ({
-  checkInBooking: vi.fn(),
+  checkInPerson: vi.fn(),
 }));
 const scanFile = vi.hoisted(() => vi.fn());
 vi.mock("html5-qrcode", () => ({

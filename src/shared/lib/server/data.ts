@@ -373,10 +373,21 @@ export async function getAdminAllServices() {
 
 export async function getAdminEvents() {
   try {
-    const body = await serverFetch("/admin/events");
-    return extractList(body);
+    const endpoint = "/admin/event-templates/pending";
+    const limit = "200";
+    const firstPage = await serverFetch(endpoint, { page: "1", limit });
+    const totalPages = Math.max(
+      1,
+      Number(firstPage?.pagination?.totalPages) || 1,
+    );
+    const remainingPages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) =>
+        serverFetch(endpoint, { page: String(index + 2), limit }),
+      ),
+    );
+    return [firstPage, ...remainingPages].flatMap(extractList);
   } catch (error) {
-    console.error("Failed to fetch admin events:", error);
+    console.error("Failed to fetch pending admin event templates:", error);
     return [];
   }
 }

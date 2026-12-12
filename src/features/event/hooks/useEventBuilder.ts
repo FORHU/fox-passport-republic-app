@@ -60,6 +60,29 @@ export function splitCategoryOtherNote(description: string): {
   };
 }
 
+/**
+ * A gear or service listing's category and who supplies it, as `/asset` and
+ * `/service` return them (app#469). Missing fields are left out.
+ */
+export function listingDetails(raw: {
+  category?: unknown;
+  owner?: { id?: unknown; name?: unknown } | null;
+}): Pick<ResourceItem, "category" | "providerId" | "providerName"> {
+  const cat = raw.category as string | { slug?: string } | null | undefined;
+  const category = typeof cat === "string" ? cat : cat?.slug;
+  const providerId =
+    typeof raw.owner?.id === "string" ? raw.owner.id : undefined;
+  const providerName =
+    typeof raw.owner?.name === "string" && raw.owner.name.trim()
+      ? raw.owner.name.trim()
+      : undefined;
+  return {
+    ...(category ? { category } : {}),
+    ...(providerId ? { providerId } : {}),
+    ...(providerName ? { providerName } : {}),
+  };
+}
+
 export interface BlueprintHealthItem {
   id: "title" | "category" | "venue" | "gallery" | "description";
   label: string;
@@ -191,6 +214,7 @@ export function useEventBuilder() {
               desc: a.description || "Real asset from the database.",
               imageUrl: a.images?.[0]?.url ?? undefined,
               resourceType: "asset",
+              ...listingDetails(a),
             };
 
             // category is returned as a plain enum string (e.g. "sound_system"), not an object
@@ -239,6 +263,7 @@ export function useEventBuilder() {
               desc: s.description || "Premium service for your event.",
               imageUrl: s.images?.[0]?.url ?? undefined,
               resourceType: "service",
+              ...listingDetails(s),
             };
 
             // Services have category as a string
@@ -307,8 +332,12 @@ export function useEventBuilder() {
     const resources = realResources[store.activeCategory] || [];
 
     if (!store.searchQuery) return resources;
-    return resources.filter((r) =>
-      r.name.toLowerCase().includes(store.searchQuery.toLowerCase()),
+    const q = store.searchQuery.toLowerCase();
+    // By name or by who supplies it (app#469).
+    return resources.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.providerName?.toLowerCase().includes(q) ?? false),
     );
   }, [store.activeCategory, store.searchQuery, realResources]);
 
@@ -611,6 +640,9 @@ export function useEventBuilder() {
           category: eventType,
           isPublic: false,
           maxAttendees: store.maxAttendees > 0 ? store.maxAttendees : undefined,
+          // Booking windows (api#675); null clears a date.
+          priorityOpenAt: store.priorityOpenAt,
+          publicOpenAt: store.publicOpenAt,
           targetCity: store.targetCity || undefined,
           targetState: store.targetState || undefined,
           targetCountry: store.targetCountry || undefined,
@@ -767,9 +799,12 @@ export function useEventBuilder() {
               .map((ts: any) => ts.serviceId)
               .filter(Boolean);
             // Fallback: treat items with service icons as services when resourceType is missing
+            // Talent comes from `/service` too, so it's saved as a service
+            // line; leaving it out dropped every Talent pick (app#469).
             const desiredServices = store.baseItems.filter(
               (i) =>
                 i.resourceType === "service" ||
+                i.resourceType === "talent" ||
                 (!i.resourceType &&
                   !VENUE_ICONS.includes(i.icon) &&
                   !TALENT_ICONS.includes(i.icon) &&
@@ -930,6 +965,9 @@ export function useEventBuilder() {
         description: publishDescription || "Event created via Creator Studio.",
         category: eventType,
         isPublic: false,
+        // Booking windows (api#675); null clears a date.
+        priorityOpenAt: store.priorityOpenAt,
+        publicOpenAt: store.publicOpenAt,
         targetCity: store.targetCity || undefined,
         targetState: store.targetState || undefined,
         targetCountry: store.targetCountry || undefined,
@@ -990,7 +1028,12 @@ export function useEventBuilder() {
                 agreedPrice: item.agreedPrice ?? item.cost,
                 isOptional: item.isOptional ?? false,
               });
-            } else if (item.resourceType === "service" && item.id) {
+            } else if (
+              (item.resourceType === "service" ||
+                item.resourceType === "talent") &&
+              item.id
+            ) {
+              // Talent is a `/service` listing too (app#469).
               await api.post(`/event-templates/${created.id}/services`, {
                 serviceId: item.id,
                 agreedPrice: item.agreedPrice ?? item.cost,

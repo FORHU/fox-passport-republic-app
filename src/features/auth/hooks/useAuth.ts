@@ -144,8 +144,6 @@ export const useLogin = () => {
   return useMutation({
     mutationFn: realLogin,
     onSuccess: async (data) => {
-      console.log("Login Success:", data);
-
       // No cookie write here any more. The API sets them on its own login
       // response and the proxy relays those headers, so they are committed by
       // the browser before this callback runs at all.
@@ -181,7 +179,9 @@ export const useLogin = () => {
       }
     },
     onError: (error: any, variables) => {
-      console.error("Login Error:", error);
+      console.error("Login failed", {
+        status: error.response?.status ?? "unknown",
+      });
       if (error.response?.status === 403) {
         setPendingVerificationEmail(variables.email);
         setView("verify-email");
@@ -201,9 +201,7 @@ export const useSignup = () => {
 
   return useMutation({
     mutationFn: realSignup,
-    onSuccess: (data, variables) => {
-      console.log("Signup Success:", data);
-
+    onSuccess: (_data, variables) => {
       toast.success("Account created! Please verify your email.");
 
       // Carry the email forward and show the OTP entry screen
@@ -211,7 +209,9 @@ export const useSignup = () => {
       setView("verify-email");
     },
     onError: (error: any) => {
-      console.error("Signup Error:", error);
+      console.error("Signup failed", {
+        status: error.response?.status ?? "unknown",
+      });
       const msg =
         error.response?.data?.message || "Signup Failed. Please try again.";
       toast.error(msg);

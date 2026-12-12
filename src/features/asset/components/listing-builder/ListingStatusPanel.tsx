@@ -93,12 +93,20 @@ export function ListingStatusPanel({
           <div className="flex justify-between items-end">
             <span className="text-sm font-bold text-white">Listing Price</span>
             <div className="text-right">
-              <span className="block text-lg font-bold text-accent font-mono">
-                <Money amount={price} />
-              </span>
-              <span className="text-[10px] text-text-muted uppercase">
-                {unit}
-              </span>
+              {price > 0 ? (
+                <>
+                  <span className="block text-lg font-bold text-accent font-mono">
+                    <Money amount={price} />
+                  </span>
+                  <span className="text-[10px] text-text-muted uppercase">
+                    {unit}
+                  </span>
+                </>
+              ) : (
+                <span className="block text-sm font-medium text-text-muted">
+                  No price yet
+                </span>
+              )}
             </div>
           </div>
         </div>

@@ -1114,6 +1114,12 @@ body {
   --periwinkle: #A3A8F5;
   --error: #F2766E;
   --warning: #E8B54D;
+  /* Distinct calendar role inks (app#526), aligned with mobile FoxColors.dark. */
+  --calendar-role-guest: #FFD76B;
+  --calendar-role-host: #FFB3B5;
+  --calendar-role-organizer: #C9BEFF;
+  --calendar-role-venue: #A9C2FF;
+  --calendar-role-supplier: #7FE8B4;
   --xp: #B9A3FF;
   --xp-tint: rgb(185 163 255 / 0.14);
   /* Gold foil stops (dark to highlight), solid text gold, edge and tint. */
@@ -1147,6 +1153,12 @@ body {
   --periwinkle: #3F45B0;
   --error: #B42318;
   --warning: #8A5A00;
+  /* Distinct calendar role inks (app#526), aligned with mobile FoxColors.light. */
+  --calendar-role-guest: #7A5600;
+  --calendar-role-host: #A8222D;
+  --calendar-role-organizer: #5B47C9;
+  --calendar-role-venue: #1F4FBF;
+  --calendar-role-supplier: #137A4A;
   --xp: #6B3FD1;
   --xp-tint: #F1ECFD;
   --gold-shadow: #6F4A0E;

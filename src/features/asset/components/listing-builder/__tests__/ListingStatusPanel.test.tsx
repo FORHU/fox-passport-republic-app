@@ -42,4 +42,9 @@ describe("ListingStatusPanel Preview Page", () => {
     expect(open).toHaveBeenCalledWith("/booking/asset/a1", "_blank");
     open.mockRestore();
   });
+
+  it("shows No price yet when the draft price is 0 (app#324)", () => {
+    render(<ListingStatusPanel {...base} price={0} />);
+    expect(screen.getByText("No price yet")).toBeInTheDocument();
+  });
 });

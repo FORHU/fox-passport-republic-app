@@ -15,7 +15,7 @@ export function ScannerHeader() {
           Guest Check-In
         </h2>
         <p className="text-white/50 text-xs">
-          Verify citizen entry pass & trigger instant payout
+          Scan a citizen&apos;s own QR to check them in
         </p>
       </div>
     </div>

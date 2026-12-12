@@ -11,13 +11,17 @@ import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 
 type View = "month" | "week" | "day" | "agenda";
 
-const ROLE_META: Record<CalendarRole, { label: string; color: string }> = {
-  guest: { label: "My bookings", color: "var(--warning)" },
-  host: { label: "Events I host", color: "var(--accent-text)" },
-  organizer: { label: "Organizing", color: "var(--periwinkle)" },
-  venue: { label: "At my venues", color: "var(--periwinkle)" },
-  supplier: { label: "Supplying", color: "var(--periwinkle)" },
+export const CALENDAR_ROLE_META: Record<
+  CalendarRole,
+  { label: string; color: string }
+> = {
+  guest: { label: "My bookings", color: "var(--calendar-role-guest)" },
+  host: { label: "Events I host", color: "var(--calendar-role-host)" },
+  organizer: { label: "Organizing", color: "var(--calendar-role-organizer)" },
+  venue: { label: "At my venues", color: "var(--calendar-role-venue)" },
+  supplier: { label: "Supplying", color: "var(--calendar-role-supplier)" },
 };
+const ROLE_META = CALENDAR_ROLE_META;
 const ROLES = Object.keys(ROLE_META) as CalendarRole[];
 
 const HOUR_PX = 48;

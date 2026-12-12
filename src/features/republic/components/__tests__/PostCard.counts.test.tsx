@@ -60,7 +60,10 @@ const bar = (container: HTMLElement) =>
 beforeEach(() => {
   vi.clearAllMocks();
   usePostStatsStore.getState().reset();
-  useAuthStore.setState({ user: { id: "me", userId: "me" } as never });
+  // A Foxer: only they are offered Repost (api#644).
+  useAuthStore.setState({
+    user: { id: "me", userId: "me", roleType: ["eventFoxer"] } as never,
+  });
   api.trackPostShare.mockResolvedValue({ counted: true, sharesCount: 3 });
   Object.assign(navigator, {
     clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -194,6 +197,17 @@ describe("PostCard action counts", () => {
 
     fireEvent.click(scope.getByRole("button", { name: /share/i }));
     expect(scope.getByRole("menuitem", { name: "Repost" })).toBeTruthy();
+  });
+
+  it("offers no Repost to a signed-in citizen (api#644)", () => {
+    useAuthStore.setState({
+      user: { id: "me", userId: "me", roleType: [] } as never,
+    });
+    const { container } = render(<PostCard post={makePost()} />);
+    const scope = within(container);
+    fireEvent.click(scope.getByRole("button", { name: /share/i }));
+    expect(scope.queryByRole("menuitem", { name: /repost/i })).toBeNull();
+    expect(scope.getByRole("menuitem", { name: /copy link/i })).toBeTruthy();
   });
 
   it("offers no Repost on a repost", () => {

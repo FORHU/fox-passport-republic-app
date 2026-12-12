@@ -24,6 +24,9 @@ export interface EventTemplate {
     identityVerifiedAt?: string | null;
   };
   maxAttendees?: number | null;
+  /** Booking windows (api#675), ISO UTC: verified Citizens from priority, everyone from public. */
+  priorityOpenAt?: string | null;
+  publicOpenAt?: string | null;
   currentAttendees?: number;
   estimatedTotal?: number;
   // The platform fee already inside estimatedTotal (API calculateTotalsBreakdown).
@@ -67,6 +70,8 @@ export interface TemplateLineAnswer {
   requestedAt?: string | null;
   /** An optional line is not needed to publish. */
   isOptional?: boolean;
+  /** What the line is for, saved by the Event Foxer; says what's needed while no Supplier holds it. */
+  description?: string | null;
 }
 
 export interface EventTemplateDetail extends EventTemplate {

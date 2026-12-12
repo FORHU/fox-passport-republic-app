@@ -341,9 +341,12 @@ function DatePicker({
  */
 export function HeroSearch({
   initial,
+  onClearCity,
 }: {
   /** Prefill, for the results page's "change your search" bar. */
   initial?: { what?: string; where?: string; when?: string };
+  /** Called when the user clears the city input (api#182). */
+  onClearCity?: () => void;
 } = {}) {
   const router = useRouter();
   const [what, setWhat] = useState(initial?.what ?? "");
@@ -373,16 +376,34 @@ export function HeroSearch({
           <span className={FIELD_LABEL}>What</span>
           <KindPicker value={what} onChange={setWhat} />
         </div>
-        <label className="block rounded-xl border-white/10 px-4 py-2.5 hover:bg-white/5 sm:rounded-full sm:border-l">
-          <span className={FIELD_LABEL}>Where</span>
-          <input
-            value={where}
-            onChange={(e) => setWhere(e.target.value)}
-            placeholder="Any city"
-            className={FIELD}
-            aria-label="Where, city"
-          />
-        </label>
+        <div className="block rounded-xl border-white/10 px-4 py-2.5 hover:bg-white/5 sm:rounded-full sm:border-l">
+          <label htmlFor="hero-search-where" className={FIELD_LABEL}>
+            Where
+          </label>
+          <div className="flex items-center gap-1">
+            <input
+              id="hero-search-where"
+              value={where}
+              onChange={(e) => setWhere(e.target.value)}
+              placeholder="Any city"
+              className={FIELD}
+              aria-label="Where, city"
+            />
+            {where.trim() && (
+              <button
+                type="button"
+                aria-label="Clear city"
+                onClick={() => {
+                  setWhere("");
+                  onClearCity?.();
+                }}
+                className="shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-xs font-bold text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        </div>
         <div className="block rounded-xl border-white/10 px-4 py-2.5 hover:bg-white/5 sm:rounded-full sm:border-l">
           <span className={FIELD_LABEL}>When</span>
           <DatePicker value={when} onChange={setWhen} />

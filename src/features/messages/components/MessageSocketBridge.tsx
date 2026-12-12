@@ -12,6 +12,7 @@ import {
   useChatWindowsStore,
 } from "../store/useChatWindowsStore";
 import type { Conversation, Message, MessageReactionEntry } from "../types";
+import { isVoiceUrl } from "./VoiceMessage";
 import { messagePreviewText } from "../messagePreview";
 
 /**
@@ -71,6 +72,7 @@ export default function MessageSocketBridge() {
               content: message.content,
               hasSharedPost: !!message.sharedPost,
               hasAttachments: (message.attachmentUrls?.length ?? 0) > 0,
+              isVoice: !!message.attachmentUrls?.some(isVoiceUrl),
             }),
             action: {
               label: "View",

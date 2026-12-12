@@ -4,6 +4,7 @@ import React from "react";
 import { EVENT_CATEGORIES } from "@/features/event/data/eventBuilderData";
 import { countWords } from "@/features/event/utils/textStats";
 import CancellationPolicyPicker from "@/shared/components/ui/CancellationPolicyPicker";
+import { BookingWindowFields } from "./BookingWindowFields";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
 import { CascadingLocationFields } from "@/shared/components/ui/CascadingLocationFields";
 import {
@@ -184,6 +185,10 @@ export function EventDetailsForm({
             )}
           </div>
         </div>
+
+        {/* When booking opens: priority (verified Citizens), then public
+            (api#675). Reads and writes the builder store itself. */}
+        <BookingWindowFields />
 
         {/* Where — country → state → city, each locked until the one
             before it is picked. `location` stays the display string the

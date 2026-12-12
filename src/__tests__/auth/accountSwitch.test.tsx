@@ -80,6 +80,7 @@ beforeEach(() => {
 
 describe("signing in as B without logging out of A", () => {
   it("replaces A everywhere and drops A's cached data", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     signIn.mockResolvedValue({
       data: { user: USER_B, session: { token: "t" } },
     });
@@ -103,6 +104,8 @@ describe("signing in as B without logging out of A", () => {
         id: "b",
       }),
     );
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 

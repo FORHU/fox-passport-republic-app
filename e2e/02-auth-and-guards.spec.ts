@@ -101,3 +101,55 @@ test.describe("02 — Authentication UI & Route Guards", () => {
     }
   });
 });
+
+for (const width of [1280, 390]) {
+  test.describe(`Sign-in initialization at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("requires JavaScript to accept credentials", async ({ browser, baseURL }) => {
+      const context = await browser.newContext({
+        baseURL,
+        javaScriptEnabled: false,
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        const response = await page.goto("/auth");
+        expect(response?.status()).toBe(200);
+        await expect(page.locator('input[autocomplete="current-password"]:enabled')).toHaveCount(0);
+        await expect(page.locator('input[name="email"]:enabled')).toHaveCount(0);
+      } finally {
+        await context.close();
+      }
+    });
+
+    test("enables sign-in once the client is ready", async ({ page }) => {
+      let releaseScripts = () => {};
+      const scriptsReady = new Promise<void>((resolve) => {
+        releaseScripts = resolve;
+      });
+      await page.route("**/*", async (route) => {
+        if (route.request().resourceType() === "script") await scriptsReady;
+        await route.continue();
+      });
+      const form = page.locator("form:visible").filter({
+        has: page.locator('input[autocomplete="current-password"]'),
+      });
+      const submit = form.locator('button[type="submit"]');
+
+      try {
+        await page.goto("/auth", { waitUntil: "commit" });
+        await expect(form).toHaveAttribute("method", "post");
+        await expect(form.locator('input[type="email"]')).toBeDisabled();
+        await expect(form.locator('input[autocomplete="current-password"]')).toBeDisabled();
+        await expect(submit).toBeDisabled();
+      } finally {
+        releaseScripts();
+      }
+
+      await expect(form.locator('input[type="email"]')).toBeEnabled();
+      await expect(form.locator('input[autocomplete="current-password"]')).toBeEnabled();
+      await expect(submit).toBeEnabled();
+    });
+  });
+}

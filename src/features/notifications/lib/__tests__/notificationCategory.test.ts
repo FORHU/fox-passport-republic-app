@@ -18,6 +18,7 @@ describe("categoryOfType", () => {
     venue_affiliation_invited: "invitations",
     // Bookings
     BOOKING_CONFIRMED: "bookings",
+    BOOKING_CHECKED_IN: "bookings",
     BOOKING_CANCELLED: "bookings",
     booking_edit_approved: "bookings",
     EVENT_RESCHEDULED: "bookings",

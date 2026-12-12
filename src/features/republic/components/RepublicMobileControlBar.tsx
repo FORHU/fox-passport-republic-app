@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { NotebookPen, Package } from "lucide-react";
 import { FeedTab } from "@/features/republic/types";
+import { useCanPost } from "@/features/republic/hooks/useCanPost";
 import { RepublicTabs } from "@/features/republic/components/RepublicTabs";
 
 interface RepublicMobileControlBarProps {
@@ -30,6 +31,8 @@ export function RepublicMobileControlBar({
   onTabChange,
   onComposeOpen,
 }: RepublicMobileControlBarProps) {
+  const canPost = useCanPost();
+
   return (
     <>
       {/* Sticky tabs + compose button — phones and tablets (below lg, where
@@ -48,14 +51,16 @@ export function RepublicMobileControlBar({
           />
         </div>
 
-        {/* Quick Create Post Action */}
-        <button
-          onClick={onComposeOpen}
-          className="shrink-0 py-2 px-3 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-md transition-all cursor-pointer bg-lime-400 hover:bg-lime-300 text-black"
-        >
-          <NotebookPen className="h-4 w-4" strokeWidth={2} />
-          <span className="hidden xs:inline">Post</span>
-        </button>
+        {/* Quick Create Post Action, for those who may post (api#644) */}
+        {canPost && (
+          <button
+            onClick={onComposeOpen}
+            className="shrink-0 py-2 px-3 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-md transition-all cursor-pointer bg-lime-400 hover:bg-lime-300 text-black"
+          >
+            <NotebookPen className="h-4 w-4" strokeWidth={2} />
+            <span className="hidden xs:inline">Post</span>
+          </button>
+        )}
       </div>
 
       {/* Quick Depots Map Link — sits inside the feed column below lg,

@@ -1,9 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { checkInBooking } from "@/features/booking/api/bookings";
-import { NOT_ALLOWED_TO_CHECK_IN } from "@/features/booking/lib/doorErrors";
+import {
+  checkInPerson,
+  type CheckInPersonResult,
+} from "@/features/booking/api/bookings";
+import { personCheckInMessage } from "@/features/booking/lib/doorErrors";
+import {
+  personalCodeFromScan,
+  personPhotoUrl,
+} from "@/shared/lib/personalCode";
 import { ModeTab, ScanResult, ScanState } from "./types";
+
+/** What to send again once the door has answered a question. */
+interface Pending {
+  code: string;
+  eventId?: string;
+}
+
+export const NOT_A_PERSONAL_QR =
+  "That isn't a FoxPassport personal QR. Ask them to open My QR in the app.";
 
 export function useQRScanner() {
   const scannerRef = useRef<any>(null);
@@ -11,8 +27,7 @@ export function useQRScanner() {
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState<ModeTab>("manual");
-  const [manualCode, setManualCode] = useState("");
+  const [activeTab, setActiveTab] = useState<ModeTab>("camera");
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [lastResult, setLastResult] = useState<ScanResult | null>(null);
   const [isStarting, setIsStarting] = useState(false);
@@ -22,6 +37,9 @@ export function useQRScanner() {
   // handleScanSuccess sees the latest value immediately, unlike state
   // (which batches). `isProcessing` above mirrors it for the UI.
   const processingRef = useRef(false);
+  // The scan the door is being asked about (which event, or a declined
+  // guest's answer), kept so the answer can send it again.
+  const pendingRef = useRef<Pending | null>(null);
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {
@@ -35,69 +53,98 @@ export function useQRScanner() {
     }
   }, []);
 
+  const send = useCallback(async (pending: Pending, changeAnswer = false) => {
+    if (processingRef.current) return;
+    processingRef.current = true;
+    setIsProcessing(true);
+    try {
+      const res: CheckInPersonResult = await checkInPerson({
+        personalCode: pending.code,
+        ...(pending.eventId ? { eventId: pending.eventId } : {}),
+        ...(changeAnswer ? { changeAnswer: true } : {}),
+      });
+      if (res.status === "checked_in") {
+        pendingRef.current = null;
+        setScanState("success");
+        setLastResult({
+          personName: res.person.name,
+          personPhoto: personPhotoUrl(res.person.photo),
+          eventName: res.event.name,
+          bookingId: res.bookingId,
+          message: res.payoutTriggered
+            ? "Checked in — payout released to your account!"
+            : "Checked in",
+        });
+      } else if (res.status === "choose") {
+        pendingRef.current = pending;
+        setScanState("choose");
+        setLastResult({
+          personName: res.person.name,
+          choices: res.choices.map((c) => ({
+            eventId: c.eventId,
+            eventName: c.eventName,
+          })),
+        });
+      } else {
+        // A guest who said no is stopped; nothing is checked in yet.
+        pendingRef.current = { code: pending.code, eventId: res.event.id };
+        setScanState("declined");
+        setLastResult({
+          personName: res.person.name,
+          personPhoto: personPhotoUrl(res.person.photo),
+          eventName: res.event.name,
+          bookingId: res.bookingId,
+        });
+      }
+    } catch (err: unknown) {
+      pendingRef.current = null;
+      const message = personCheckInMessage(err);
+      const already =
+        (err as { response?: { status?: number } })?.response?.status === 409 &&
+        /already checked in/i.test(message);
+      setScanState(already ? "already_checked_in" : "error");
+      setLastResult({ message });
+    } finally {
+      processingRef.current = false;
+      setIsProcessing(false);
+      setIsProcessingFile(false);
+    }
+  }, []);
+
   const handleScanSuccess = useCallback(
     async (decodedText: string) => {
       if (processingRef.current) return;
-      processingRef.current = true;
-      setIsProcessing(true);
-
       await stopScanner();
 
-      const code = decodedText.trim();
-      try {
-        const res = await checkInBooking(code);
-        if (res.payoutTriggered || res.status === "completed") {
-          setScanState("success");
-          setLastResult({
-            ticketCode: code,
-            message: "Checked in — payout released to your account!",
-            bookingId: res.id,
-          });
-        } else {
-          setScanState("already_checked_in");
-          setLastResult({
-            ticketCode: code,
-            message: "Already checked in",
-            bookingId: res.id,
-          });
-        }
-      } catch (err: any) {
-        const status = err?.response?.status;
-        let msg = "Invalid ticket";
-        switch (status) {
-          case 400:
-            msg =
-              err?.response?.data?.message ||
-              "Ticket not paid — payment required before check-in";
-            break;
-          case 403:
-            // The API's own text here is for developers.
-            msg = NOT_ALLOWED_TO_CHECK_IN;
-            break;
-          case 404:
-            msg =
-              err?.response?.data?.message ||
-              "Ticket code not found. Please verify the code.";
-            break;
-          default:
-            msg = err?.response?.data?.message || "Invalid ticket";
-        }
+      const code = personalCodeFromScan(decodedText);
+      if (!code) {
+        // An old ticket QR, a perk QR or some other link: never sent.
         setScanState("error");
-        setLastResult({ ticketCode: code, message: msg });
-      } finally {
-        processingRef.current = false;
-        setIsProcessing(false);
+        setLastResult({ message: NOT_A_PERSONAL_QR });
         setIsProcessingFile(false);
+        return;
       }
+      await send({ code });
     },
-    [stopScanner],
+    [stopScanner, send],
   );
 
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualCode.trim()) return;
-    handleScanSuccess(manualCode.trim());
-  };
+  /** The door picked one of the person's events. */
+  const chooseEvent = useCallback(
+    async (eventId: string) => {
+      const pending = pendingRef.current;
+      if (!pending) return;
+      await send({ code: pending.code, eventId });
+    },
+    [send],
+  );
+
+  /** A guest who said no has changed their mind: accept and check them in. */
+  const confirmChangedMind = useCallback(async () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    await send(pending, true);
+  }, [send]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -110,7 +157,6 @@ export function useQRScanner() {
     if (!file.type.startsWith("image/")) {
       setScanState("error");
       setLastResult({
-        ticketCode: file.name,
         message:
           "That file isn't an image. Upload a PNG, JPG or WebP screenshot of the QR code.",
       });
@@ -136,9 +182,8 @@ export function useQRScanner() {
       setIsProcessingFile(false);
       setScanState("error");
       setLastResult({
-        ticketCode: file.name,
         message:
-          "Could not detect a valid QR code in this image. Try another screenshot or enter the code manually.",
+          "Could not detect a valid QR code in this image. Try another screenshot or use the camera.",
       });
     }
   };
@@ -166,7 +211,6 @@ export function useQRScanner() {
     } catch {
       setScanState("error");
       setLastResult({
-        ticketCode: "",
         message: "Camera access denied or webcam not available on this device.",
       });
     } finally {
@@ -178,7 +222,7 @@ export function useQRScanner() {
     await stopScanner();
     setScanState("idle");
     setLastResult(null);
-    setManualCode("");
+    pendingRef.current = null;
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, [stopScanner]);
 
@@ -199,8 +243,6 @@ export function useQRScanner() {
 
   return {
     activeTab,
-    manualCode,
-    setManualCode,
     scanState,
     lastResult,
     isStarting,
@@ -212,7 +254,8 @@ export function useQRScanner() {
     stopScanner,
     reset,
     switchTab,
-    handleManualSubmit,
+    chooseEvent,
+    confirmChangedMind,
     handleFileUpload,
   };
 }

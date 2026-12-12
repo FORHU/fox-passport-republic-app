@@ -4,7 +4,11 @@ import { useRouter } from "next/navigation";
 import RequireAuth from "@/shared/auth/RequireAuth";
 import { useEventBuilder } from "@/features/event/hooks/useEventBuilder";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { useMyPlaces } from "@/shared/hooks/usePlaces";
+import { EventInclusions } from "@/features/event/components/EventInclusions";
+import { builderPackageContents } from "@/features/event/utils/builderPackageContents";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { PlaceChooser } from "@/shared/components/places/PlaceChooser";
 import {
@@ -82,6 +86,22 @@ export default function EventCreationBuilder() {
     placeId,
     selectPlace,
   } = useEventBuilder();
+
+  // What the package contains, exactly as the Citizen will see it (app#469).
+  const ownerName = useAuthStore((s) => s.user?.name ?? null);
+  const { data: myPlaces } = useMyPlaces(Boolean(placeId));
+  const packagePreview = useMemo(() => {
+    const place = placeId
+      ? (myPlaces ?? []).find((p) => p.id === placeId)
+      : undefined;
+    return builderPackageContents({
+      ownerName,
+      baseItems,
+      place: place
+        ? { id: place.id, name: place.name, city: place.city ?? null }
+        : null,
+    });
+  }, [ownerName, baseItems, placeId, myPlaces]);
 
   const handlePreview = async () => {
     // Save with inclusions sync so the preview reflects the full Core Package
@@ -200,6 +220,13 @@ export default function EventCreationBuilder() {
                   onChange={(id) => selectPlace(id)}
                   label="Your place for this event"
                 />
+              </section>
+
+              <section
+                aria-label="What's in this package"
+                className="rounded-2xl border border-white/10 bg-surface/30 p-5"
+              >
+                <EventInclusions inclusions={packagePreview} isPreview />
               </section>
             </div>
           </main>

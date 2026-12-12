@@ -55,7 +55,9 @@ const onSent = vi.fn();
 function renderModal(followingUsers = [{ id: "cy", name: "Cy", imgId: null }]) {
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <SharePostModal
         post={post}
@@ -179,7 +181,9 @@ describe("SharePostModal", () => {
     fireEvent.click(sendButton());
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("You can't message this citizen"),
+      expect(toast.error).toHaveBeenCalledWith(
+        "You can't message this citizen",
+      ),
     );
     expect(onSent).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -196,5 +200,47 @@ describe("SharePostModal", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not send this post."),
     );
+  });
+
+  it("sends the post without the note into a voice-only chat", async () => {
+    api.sendMessage.mockImplementation(
+      async (conversationId: string, content: string) => {
+        if (content) {
+          throw Object.assign(new Error("x"), {
+            response: { status: 403, data: { code: "VOICE_ONLY" } },
+          });
+        }
+        return { id: "m1", conversationId, content };
+      },
+    );
+    renderModal();
+    fireEvent.click(await person("Ana"));
+    fireEvent.change(screen.getByPlaceholderText(/caption/i), {
+      target: { value: "see this" },
+    });
+    fireEvent.click(sendButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(toast.info).toHaveBeenCalledWith(
+      "Your note wasn't sent to Ana: chats between citizens are voice only.",
+    );
+    expect(toast.success).toHaveBeenCalledWith("Post sent!");
+  });
+
+  it("leaves out an event's group chat, which takes voice only", async () => {
+    api.getConversations.mockResolvedValue([
+      {
+        id: "g1",
+        isGroup: true,
+        bookingId: "b1",
+        name: "Rooftop night",
+        otherUser: null,
+      },
+      chatWith("ana", "Ana"),
+    ]);
+    renderModal();
+
+    expect(await person("Ana")).toBeInTheDocument();
+    expect(screen.queryByText("Rooftop night")).toBeNull();
   });
 });

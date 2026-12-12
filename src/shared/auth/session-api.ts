@@ -11,14 +11,24 @@ import type { User } from "@/shared/auth/types";
  */
 
 /**
+ * Fetches the signed-in user from `/profile`, letting HTTP and network errors
+ * propagate so explicit user actions (like Sync Account) can tell an ended
+ * session apart from a temporary failure (app#531).
+ */
+export async function syncSession(): Promise<User | null> {
+  const { data } = await api.get("/profile");
+  const user = (data?.data ?? data) as User | null | undefined;
+  return user && typeof user === "object" && user.id ? user : null;
+}
+
+/**
  * The signed-in user as the API sees them right now, permissions included.
  * Better Auth reads the user fresh on every request, so this is also how a
- * role granted mid-session is picked up. `null` when signed out.
+ * role granted mid-session is picked up. `null` when signed out or unreachable.
  */
 export async function refreshSession(): Promise<User | null> {
   try {
-    const { data } = await api.get("/profile");
-    return ((data?.data ?? data) as User) || null;
+    return await syncSession();
   } catch {
     return null;
   }

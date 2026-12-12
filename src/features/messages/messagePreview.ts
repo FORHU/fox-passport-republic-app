@@ -7,10 +7,14 @@ export function messagePreviewText(message: {
   content?: string | null;
   hasSharedPost?: boolean;
   hasAttachments?: boolean;
+  /** The attachment is a voice message (api#645). */
+  isVoice?: boolean;
 }): string {
   const text = message.content?.trim();
   if (text) return text;
   if (message.hasSharedPost) return "Sent a post";
-  if (message.hasAttachments) return "Sent an attachment";
+  if (message.hasAttachments) {
+    return message.isVoice ? "Voice message" : "Sent an attachment";
+  }
   return "";
 }

@@ -34,6 +34,8 @@ export default function robots(): MetadataRoute.Robots {
           "/api/",
           "/user/settings",
           "/scanner/",
+          // A personal QR link: the code in it is the secret.
+          "/u/",
           // Signed-in pages (proxy.ts redirects signed-out visitors anyway).
           // Public /foxer/<id> profiles stay allowed: the longest matching
           // rule wins, so these beat `Allow: /foxer/`.

@@ -14,9 +14,10 @@ export const PATH_COLORS: Record<string, string> = {
 
 // Frontend mirror of API PERK_THRESHOLDS — level at which each perk unlocks per path
 export const PATH_PERKS: Record<string, { level: number; perk: string }[]> = {
+  // "early_bird" and "priority_access" are retired (api#675, app#538): early
+  // booking now comes from a package's priority window for Citizens with a
+  // verified ID, not from a level or perk.
   user: [
-    { level: 1, perk: "early_bird" },
-    { level: 5, perk: "priority_access" },
     { level: 10, perk: "vip_lounge" },
     { level: 15, perk: "founding_citizen" },
   ],
@@ -44,16 +45,6 @@ export const PERK_META: Record<
   string,
   { title: string; desc: string; icon: string }
 > = {
-  early_bird: {
-    title: "Early Bird",
-    desc: "Book events 24h before others",
-    icon: "schedule",
-  },
-  priority_access: {
-    title: "Priority Access",
-    desc: "Skip the line at partner venues",
-    icon: "confirmation_number",
-  },
   vip_lounge: {
     title: "VIP Lounge",
     desc: "Access to exclusive event areas",

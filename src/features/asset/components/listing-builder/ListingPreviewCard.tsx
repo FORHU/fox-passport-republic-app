@@ -245,7 +245,13 @@ export function ListingPreviewCard({
                     {unit}
                   </p>
                   <p className="text-lg font-mono font-bold text-white">
-                    <Money amount={price} />
+                    {price > 0 ? (
+                      <Money amount={price} />
+                    ) : (
+                      <span className="font-sans text-sm font-medium text-text-muted">
+                        No price yet
+                      </span>
+                    )}
                   </p>
                 </div>
                 <span className="text-xs font-bold text-white/50 bg-white/5 px-2 py-1 rounded capitalize">

@@ -92,7 +92,12 @@ export function ServicePreviewModal({
 
   const name = title.trim() || `Untitled ${lowerNoun}`;
   const suffix = RATE_SUFFIX[unit];
-  const rateLabel = suffix ? `${format(price)} / ${suffix}` : format(price);
+  const rateLabel =
+    price <= 0
+      ? "No price yet"
+      : suffix
+        ? `${format(price)} / ${suffix}`
+        : format(price);
   const location = [city, country].filter(Boolean).join(", ");
   const showLocation = city !== undefined || country !== undefined;
   const statusLabel = STATUS_LABELS[status];

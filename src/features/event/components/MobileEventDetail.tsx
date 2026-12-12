@@ -9,6 +9,7 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { signUpThen } from "@/shared/auth/returnTo";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFavorites } from "@/shared/hooks/useFavorites";
+import { useBookingOpening } from "@/features/event/hooks/useBookingOpening";
 
 interface MobileEventDetailProps {
   event?: any;
@@ -38,6 +39,16 @@ export default function MobileEventDetail({
   const { isFavorited, toggleFavorite } = useFavorites();
   const canSave = !isPreview && !!event?.id;
   const saved = canSave ? isFavorited(event.id, "event") : false;
+  // When booking opens for this viewer (api#675); the API still decides.
+  const { notice: openingNotice, notOpenYet } = useBookingOpening(
+    event
+      ? {
+          priorityOpenAt: event.priorityOpenAt ?? null,
+          publicOpenAt: event.publicOpenAt ?? null,
+        }
+      : null,
+  );
+  const held = Boolean(isPreview) || notOpenYet;
 
   // No invented details: anything the template lacks is simply left out.
   const name = event?.name || "Untitled event";
@@ -318,11 +329,26 @@ export default function MobileEventDetail({
             >
               {price ? <Money amount={price} /> : "Price on request"}
             </p>
+            {!isPreview && openingNotice && (
+              <p
+                role="status"
+                style={{
+                  fontSize: 10,
+                  lineHeight: 1.35,
+                  maxWidth: 220,
+                  margin: "4px 0 0",
+                  color:
+                    "color-mix(in srgb, var(--color-white) 70%, transparent)",
+                }}
+              >
+                {openingNotice}
+              </p>
+            )}
           </div>
           <button
-            disabled={isPreview}
+            disabled={held}
             onClick={() => {
-              if (isPreview || !event?.id) return;
+              if (held || !event?.id) return;
               const path = `/booking/config?templateId=${event.id}`;
               if (user) router.push(path);
               else
@@ -334,15 +360,15 @@ export default function MobileEventDetail({
                 });
             }}
             style={{
-              background: isPreview ? "rgba(196,232,90,0.3)" : "#C4E85A",
+              background: held ? "rgba(196,232,90,0.3)" : "#C4E85A",
               color: "#000",
               fontWeight: 800,
               fontSize: 13,
               borderRadius: 999,
               padding: "14px 28px",
               border: "none",
-              cursor: isPreview ? "not-allowed" : "pointer",
-              boxShadow: isPreview ? "none" : "0 4px 16px rgba(196,232,90,0.35)",
+              cursor: held ? "not-allowed" : "pointer",
+              boxShadow: held ? "none" : "0 4px 16px rgba(196,232,90,0.35)",
               whiteSpace: "nowrap",
             }}
           >

@@ -65,6 +65,8 @@ export function ForwardMessageModal({
   const recipients = useMemo(() => {
     const byKey = new Map<string, Recipient>();
     for (const c of conversations) {
+      // An event's group chat takes voice messages only.
+      if (c.bookingId) continue;
       if (c.isGroup) {
         byKey.set(`group:${c.id}`, {
           key: `group:${c.id}`,

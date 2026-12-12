@@ -5,9 +5,9 @@ import { messagePreviewText } from "@/features/messages/messagePreview";
  * attachment" in the inbox, not a blank line (app#385). */
 describe("messagePreviewText", () => {
   it("shows the text when there is some", () => {
-    expect(
-      messagePreviewText({ content: " look ", hasSharedPost: true }),
-    ).toBe("look");
+    expect(messagePreviewText({ content: " look ", hasSharedPost: true })).toBe(
+      "look",
+    );
   });
 
   it("says what was sent when there's no caption", () => {
@@ -17,6 +17,12 @@ describe("messagePreviewText", () => {
     expect(messagePreviewText({ content: "  ", hasAttachments: true })).toBe(
       "Sent an attachment",
     );
+  });
+
+  it("calls a voice clip a voice message", () => {
+    expect(
+      messagePreviewText({ content: "", hasAttachments: true, isVoice: true }),
+    ).toBe("Voice message");
   });
 
   it("stays empty for an older API that doesn't say", () => {
