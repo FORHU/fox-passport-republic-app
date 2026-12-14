@@ -12,6 +12,7 @@ import {
 } from "@/shared/data/landingJourney";
 import { requireAuth } from "./auth";
 import { joinPlace } from "../place";
+import { venueCategoryParams } from "../venueCategory";
 import { assetUrl } from "@/shared/lib/assets";
 
 async function getAuthToken(): Promise<string | null> {
@@ -739,7 +740,7 @@ export async function getVenuesByCategory(categorySlug: string) {
   try {
     const body = await publicServerFetch(
       "/venues",
-      { category: categorySlug },
+      venueCategoryParams(categorySlug),
       { revalidate: 60, tags: ["venues"] },
     );
     return extractList(body).map(normalizeVenue);

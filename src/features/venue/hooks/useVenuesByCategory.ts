@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/shared/lib/axios";
+import { venueCategoryParams } from "@/shared/lib/venueCategory";
 import type { CoverageArea } from "@/features/venue/types/venue";
 
 interface VenueImage {
@@ -88,22 +89,14 @@ interface AxiosVenuePayload {
   data?: Venue[];
 }
 
-const fetchVenuesByCategory = async (
+export const fetchVenuesByCategory = async (
   categoryName: string | null,
 ): Promise<Venue[]> => {
   if (!categoryName) return [];
 
-  // Convert category name to slug (lowercase, replace spaces with hyphens)
-  const categorySlug = categoryName
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/&/g, "");
-
-  // Shared client, so this goes through the Next proxy and picks up auth from
-  // the httpOnly cookie like every other client call.
-  const response = await api.get<AxiosVenuePayload>(
-    `/venues/category/${categorySlug}`,
-  );
+  const response = await api.get<AxiosVenuePayload>("/venues", {
+    params: venueCategoryParams(categoryName),
+  });
 
   return response.data.venues || response.data.data || [];
 };
