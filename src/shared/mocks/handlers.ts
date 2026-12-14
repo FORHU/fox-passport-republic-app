@@ -21,11 +21,9 @@ const MOCK_BOOKING = {
   ],
 };
 
-function buildTemplate(templateId: string, claimedOverride = false) {
-  const isClaimed = claimedOverride || claimedTemplateIds.has(templateId);
+function buildTemplate(templateId: string) {
   const isFull =
-    !isClaimed &&
-    (templateId === "full-event" || templateId === "on-waitlist-event");
+    templateId === "full-event" || templateId === "on-waitlist-event";
   const base = {
     id: templateId,
     name: "Corporate Team Building",
@@ -64,18 +62,20 @@ function buildTemplate(templateId: string, claimedOverride = false) {
   if (isFull) {
     return { ...base, maxAttendees: 20, currentAttendees: 20 };
   }
-  if (isClaimed) {
-    return { ...base, maxAttendees: 20, currentAttendees: 19 };
-  }
   return { ...base };
 }
 
 const waitlistDb: Record<
   string,
   { id: string; templateId: string; userId: string; position: number }
-> = {};
-const claimedTemplateIds = new Set<string>();
-let mockSpotOpenedCounter = 0;
+> = {
+  wl_123: {
+    id: "wl_123",
+    templateId: "on-waitlist-event",
+    userId: "user_123",
+    position: 3,
+  },
+};
 
 export const handlers = [
   http.get(`${BASE}/bookings/:id`, ({ params }) => {
@@ -116,16 +116,11 @@ export const handlers = [
   }),
 
   // ── Event Template (for capacity check) ─────────────────────────────────
-  http.get(
-    `${BASE}/event-templates/browse/:templateId`,
-    ({ params, request }) => {
-      const url = new URL(request.url);
-      const claimed = url.searchParams.get("claimed") === "1";
-      return HttpResponse.json({
-        data: buildTemplate(params.templateId as string, claimed),
-      });
-    },
-  ),
+  http.get(`${BASE}/event-templates/browse/:templateId`, ({ params }) => {
+    return HttpResponse.json({
+      data: buildTemplate(params.templateId as string),
+    });
+  }),
 
   // ── Event Templates list (search page) ────────────────────────────────
   http.get(`${BASE}/event-templates/browse`, ({ request }) => {
@@ -192,14 +187,15 @@ export const handlers = [
   http.get(`${BASE}/waitlist`, ({ request }) => {
     const url = new URL(request.url);
     const templateId = url.searchParams.get("templateId") ?? "";
-    const isOnWaitlist = templateId === "on-waitlist-event";
-    const entryId = isOnWaitlist ? "wl_123" : null;
+    const entry = Object.values(waitlistDb).find(
+      (row) => row.templateId === templateId,
+    );
     return HttpResponse.json({
       success: true,
       data: {
-        isOnWaitlist,
-        position: isOnWaitlist ? 3 : null,
-        entryId,
+        isOnWaitlist: !!entry,
+        position: entry?.position ?? null,
+        entryId: entry?.id ?? null,
         totalWaiting: 5,
       },
     });
@@ -229,105 +225,6 @@ export const handlers = [
     return HttpResponse.json({
       success: true,
       message: "Removed from waitlist",
-    });
-  }),
-
-  // ── Waitlist: user entries (all templates) ──────────────────────────
-  http.get(`${BASE}/waitlist/user`, () => {
-    const entries = Object.values(waitlistDb).filter(
-      (e) => e.userId === "user_123",
-    );
-    const mockTemplates: Record<string, any> = {
-      "full-event": {
-        name: "Corporate Team Building",
-        category: "corporate",
-        image:
-          "https://images.unsplash.com/photo-1511578314322-379afb476865?w=400",
-        location: "Manila, Metro Manila",
-        maxAttendees: 20,
-        currentAttendees: 20,
-      },
-      "on-waitlist-event": {
-        name: "Weekend Beach Retreat",
-        category: "leisure",
-        image:
-          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400",
-        location: "Batangas, Philippines",
-        maxAttendees: 30,
-        currentAttendees: 30,
-      },
-    };
-    const data =
-      entries.length > 0
-        ? entries.map((e) => ({
-            id: e.id,
-            templateId: e.templateId,
-            position: e.position,
-            totalWaiting: Object.values(waitlistDb).length || 5,
-            template: mockTemplates[e.templateId] ?? {
-              name: "Event",
-              category: "general",
-              image: null,
-              location: "Philippines",
-              maxAttendees: 20,
-              currentAttendees: 20,
-            },
-          }))
-        : [
-            {
-              id: "wl_mock_1",
-              templateId: "full-event",
-              position: 3,
-              totalWaiting: 5,
-              template: mockTemplates["full-event"],
-            },
-          ];
-    return HttpResponse.json({ success: true, data });
-  }),
-
-  // ── Waitlist: spot-opened notification ──────────────────────────────
-  http.get(`${BASE}/waitlist/notification`, () => {
-    const hasSpotOpened =
-      mockSpotOpenedCounter >= 3 && !claimedTemplateIds.has("full-event");
-    mockSpotOpenedCounter++;
-    return HttpResponse.json({
-      success: true,
-      data: {
-        hasSpotOpened,
-        templateId: hasSpotOpened ? "full-event" : null,
-        templateName: hasSpotOpened ? "Corporate Team Building" : null,
-        entryId: hasSpotOpened ? "wl_open_001" : null,
-      },
-    });
-  }),
-
-  // ── Waitlist: claim a spot ──────────────────────────────────────────
-  http.post(`${BASE}/waitlist/claim`, async ({ request }) => {
-    const body = (await request.json()) as {
-      templateId: string;
-      entryId: string;
-    };
-    if (claimedTemplateIds.has(body.templateId)) {
-      return HttpResponse.json(
-        {
-          success: false,
-          message: "This spot has already been claimed by someone else.",
-        },
-        { status: 409 },
-      );
-    }
-    claimedTemplateIds.add(body.templateId);
-    // Remove the waitlist entry
-    Object.keys(waitlistDb).forEach((key) => {
-      if (waitlistDb[key].templateId === body.templateId) {
-        delete waitlistDb[key];
-      }
-    });
-    return HttpResponse.json({
-      success: true,
-      data: {
-        message: "Spot claimed! You have 15 minutes to complete your booking.",
-      },
     });
   }),
 ];

@@ -1,14 +1,9 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
-import {
-  useWaitlistStatus,
-  useJoinWaitlist,
-  useLeaveWaitlist,
-} from "@/features/booking/hooks/useWaitlist";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { useWaitlistChange, useWaitlistStatus } from "../hooks/useWaitlist";
 
 export interface WaitlistButtonProps {
   templateId: string;
@@ -19,108 +14,93 @@ export default function WaitlistButton({
   templateId,
   onJoined,
 }: WaitlistButtonProps) {
-  const router = useRouter();
-  const { isAuthenticated, openLogin } = useAuthStore();
-  const { data, isLoading, isError, error } = useWaitlistStatus(templateId);
-  const joinMutation = useJoinWaitlist();
-  const leaveMutation = useLeaveWaitlist();
+  const { isAuthenticated, user, openLogin } = useAuthStore();
+  const status = useWaitlistStatus(templateId);
+  const change = useWaitlistChange(templateId);
+  const primary =
+    "w-full rounded-xl bg-accent px-4 py-3 font-bold text-black disabled:opacity-60";
 
-  const handleJoin = () => {
-    if (!isAuthenticated) {
-      openLogin();
-      return;
-    }
-    joinMutation.mutate(templateId, {
-      onSuccess: () => {
-        toast.success("You're on the waitlist!");
-        onJoined?.();
-        router.push("/booking/waitlist");
-      },
-      onError: (err: any) => {
-        toast.error(err?.response?.data?.message || "Failed to join waitlist.");
-      },
-    });
-  };
-
-  const handleLeave = () => {
-    if (!data?.entryId) return;
-    leaveMutation.mutate(data.entryId, {
-      onSuccess: () => {
-        toast.success("Removed from waitlist.");
-      },
-      onError: (err: any) => {
-        toast.error(
-          err?.response?.data?.message || "Failed to leave waitlist.",
-        );
-      },
-    });
-  };
-
-  if (isLoading) {
+  if (!isAuthenticated) {
     return (
-      <div className="flex items-center justify-center py-6">
-        <span className="h-5 w-5 rounded-full border-2 border-white/20 border-t-accent animate-spin" />
-      </div>
+      <button type="button" className={primary} onClick={() => openLogin()}>
+        Sign in to join the waitlist
+      </button>
     );
   }
-
-  if (isError) {
+  if (!user?.id || status.isPending) {
     return (
-      <div className="rounded-2xl bg-red-500/10 border border-red-500/20 p-4 text-center">
-        <p className="text-sm text-red-400">
-          {error instanceof Error
-            ? error.message
-            : "Could not load waitlist status."}
-        </p>
-      </div>
+      <p role="status" className="py-4 text-center">
+        Checking waitlist membership…
+      </p>
     );
   }
-
-  if (data?.isOnWaitlist) {
+  const membership = status.data;
+  if (
+    status.isError ||
+    !membership ||
+    (membership.isOnWaitlist && !membership.entryId)
+  ) {
     return (
-      <div className="space-y-3">
-        <div className="rounded-2xl bg-yellow-400/10 border border-yellow-400/20 p-4 text-center">
-          <p className="text-sm font-bold text-yellow-400">
-            You&apos;re #{data.position} on the waitlist
-          </p>
-          <p className="text-xs text-white/50 mt-1">
-            {data.totalWaiting}{" "}
-            {data.totalWaiting === 1 ? "person is" : "people are"} currently
-            waiting
-          </p>
-        </div>
+      <div className="space-y-3 text-center">
+        <p role="alert">We couldn’t check your waitlist status.</p>
         <button
-          onClick={handleLeave}
-          disabled={leaveMutation.isPending}
-          className="w-full rounded-xl border border-white/20 py-3 text-sm font-bold text-white hover:bg-white/5 transition-colors disabled:opacity-50"
+          type="button"
+          className={primary}
+          disabled={status.isFetching}
+          onClick={() => void status.refetch()}
         >
-          {leaveMutation.isPending ? "Leaving..." : "Leave Waitlist"}
+          Try again
         </button>
       </div>
     );
   }
 
+  const joined = membership.isOnWaitlist;
+  const busy = change.isPending || status.isFetching;
+  const submit = () => {
+    if (busy) return;
+    change.mutate(joined ? membership.entryId : null, {
+      onSuccess: () => {
+        toast.success(
+          joined ? "You left the waitlist." : "You joined the waitlist.",
+        );
+        if (!joined) onJoined?.();
+      },
+    });
+  };
+
   return (
-    <button
-      onClick={handleJoin}
-      disabled={joinMutation.isPending}
-      className="w-full btn-neon group relative overflow-hidden rounded-xl bg-accent py-4 text-black font-bold text-lg transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-    >
-      <span className="relative z-10 flex items-center justify-center gap-2">
-        {joinMutation.isPending ? (
-          <>
-            <span className="h-5 w-5 rounded-full border-2 border-black/20 border-t-black animate-spin" />
-            Joining...
-          </>
-        ) : (
-          <>
-            Join Waitlist
-            <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
-          </>
-        )}
-      </span>
-    </button>
+    <div className="space-y-3 text-center">
+      <p role="status" className="text-sm font-semibold">
+        {joined ? "You’re on the waitlist." : "You’re not on the waitlist."}
+      </p>
+      <p className="text-sm text-text-muted">
+        Joining won’t reserve a spot or charge you. If space opens up, you’ll
+        still need to book and pay.
+      </p>
+      {change.isError && (
+        <p role="alert">
+          We couldn’t update your membership. Check your status and try again.
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={submit}
+        disabled={busy}
+        className={
+          joined
+            ? "w-full rounded-xl border border-white/30 py-3 font-bold text-white disabled:opacity-60"
+            : primary
+        }
+      >
+        {change.isPending
+          ? joined
+            ? "Leaving…"
+            : "Joining…"
+          : joined
+            ? "Leave Waitlist"
+            : "Join Waitlist"}
+      </button>
+    </div>
   );
 }

@@ -5,8 +5,8 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My Waitlist",
-  description: "View and manage your waitlist entries.",
+  title: "Waitlist",
+  description: "Check your waitlist membership for a package.",
 };
 
 export default function WaitlistPage() {
