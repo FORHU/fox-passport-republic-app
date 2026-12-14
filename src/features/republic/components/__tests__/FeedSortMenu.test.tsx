@@ -19,4 +19,12 @@ describe("FeedSortMenu", () => {
     fireEvent.click(screen.getByText("Recent"));
     expect(onChange).toHaveBeenCalledWith("recent");
   });
+
+  it("offers videos near you (api#646)", () => {
+    const onChange = vi.fn();
+    render(<FeedSortMenu mode="foryou" onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /for you/i }));
+    fireEvent.click(screen.getByText("Near you"));
+    expect(onChange).toHaveBeenCalledWith("nearby");
+  });
 });

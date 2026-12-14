@@ -7,6 +7,7 @@ import {
   Award,
   Handshake,
   History,
+  MapPin,
   MessageCircle,
   Pin,
   Star,
@@ -423,6 +424,14 @@ export function PostCard({
           />
         }
       />
+
+      {/* Where a video was taken (api#646). */}
+      {post.location?.city && post.mediaUrls.some(isVideoUrl) && (
+        <div className="flex items-center gap-1 mt-2 text-[11px] font-bold text-zinc-400">
+          <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+          <span>{post.location.city}</span>
+        </div>
+      )}
 
       {/* Post Text Content */}
       {isEditing ? (

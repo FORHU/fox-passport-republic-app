@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export type FeedSortMode = "foryou" | "recent";
+export type FeedSortMode = "foryou" | "recent" | "nearby";
 
 interface FeedSortMenuProps {
   mode: FeedSortMode;
@@ -27,6 +27,12 @@ const OPTIONS: Array<{
     label: "Recent",
     icon: "schedule",
     description: "Newest posts first",
+  },
+  {
+    id: "nearby",
+    label: "Near you",
+    icon: "location_on",
+    description: "Videos, from your city outwards",
   },
 ];
 
