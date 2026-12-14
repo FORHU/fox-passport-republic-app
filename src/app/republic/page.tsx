@@ -20,9 +20,13 @@ import { useCanPost } from "@/features/republic/hooks/useCanPost";
 import {
   getFeed,
   getPostById,
-  type FeedMode,
+  getReels,
   type FeedResponse,
 } from "@/shared/api/feed";
+import {
+  findViewerPlace,
+  type ViewerPlace,
+} from "@/features/republic/lib/viewerPlace";
 import { useNewPostsCount } from "@/features/republic/hooks/useNewPostsCount";
 import { useSuspendFeedAutoplay } from "@/features/republic/hooks/useFeedVideoAutoplay";
 import {
@@ -32,7 +36,10 @@ import {
 import { RepublicTabs } from "@/features/republic/components/RepublicTabs";
 import { ComposePostTrigger } from "@/features/republic/components/ComposePostTrigger";
 import { ComposePostModal } from "@/features/republic/components/ComposePostModal";
-import { FeedSortMenu } from "@/features/republic/components/FeedSortMenu";
+import {
+  FeedSortMenu,
+  type FeedSortMode,
+} from "@/features/republic/components/FeedSortMenu";
 import { PostCard } from "@/features/republic/components/PostCard";
 import { PostDetailModal } from "@/features/republic/components/PostDetailModal";
 import { usePostStatsStore } from "@/features/republic/store/usePostStatsStore";
@@ -64,7 +71,27 @@ function RepublicFeedContent() {
   const initialSearch = hashtagParam ? `#${hashtagParam}` : "";
 
   const [activeTab, setActiveTab] = useState<FeedTab>(initialTab);
-  const [mode, setMode] = useState<FeedMode>("foryou");
+  const [mode, setMode] = useState<FeedSortMode>("foryou");
+  // Set once the viewer picks "Near you" and shares where they are.
+  const [place, setPlace] = useState<ViewerPlace | null>(null);
+
+  const handleModeChange = useCallback(async (next: FeedSortMode) => {
+    if (next !== "nearby") {
+      setMode(next);
+      return;
+    }
+    try {
+      setPlace(await findViewerPlace());
+      setMode("nearby");
+    } catch (err) {
+      // Without a location the feed stays as it was.
+      toast.info((err as Error).message);
+    }
+  }, []);
+  // "Near you" has no tabs or search: using either goes back to For You.
+  const leaveNearby = useCallback(() => {
+    setMode((m) => (m === "nearby" ? "foryou" : m));
+  }, []);
   const [search, setSearch] = useState(initialSearch);
   const [searchInput, setSearchInput] = useState(initialSearch);
   const queryClient = useQueryClient();
@@ -148,6 +175,7 @@ function RepublicFeedContent() {
       // Re-selecting the already-active tab would replace the URL with
       // itself — a no-op navigation RouteProgressBar can't detect as
       // "completed", so skip it entirely rather than relying on that guard.
+      leaveNearby();
       if (tab === activeTab) return;
       setActiveTab(tab);
       if (tab === "all") {
@@ -163,7 +191,7 @@ function RepublicFeedContent() {
         block: "start",
       });
     },
-    [router, activeTab],
+    [router, activeTab, leaveNearby],
   );
 
   // 10 posts a page, cached per tab/search/mode. Scrolling appends the next
@@ -176,18 +204,22 @@ function RepublicFeedContent() {
   // each fetched page is pushed there, so cards already on screen (and the
   // detail modal) pick up the fresh counts (BUG-25).
   const term = search.trim();
+  const nearby = mode === "nearby" && place !== null;
   const feedQueryKey = ["feed", activeTab, term, mode];
   const feedQuery = useInfiniteQuery({
     queryKey: feedQueryKey,
     queryFn: async ({ pageParam }) => {
       const requestedAt = Date.now();
-      const page = await getFeed({
-        tab: activeTab,
-        search: term.length > 0 ? term : undefined,
-        cursor: pageParam,
-        limit: 10,
-        mode,
-      });
+      const page =
+        mode === "nearby"
+          ? await getReels({ ...place!, cursor: pageParam, limit: 10 })
+          : await getFeed({
+              tab: activeTab,
+              search: term.length > 0 ? term : undefined,
+              cursor: pageParam,
+              limit: 10,
+              mode,
+            });
       usePostStatsStore.getState().syncFromServer(page.data, requestedAt);
       return page;
     },
@@ -196,9 +228,9 @@ function RepublicFeedContent() {
     // A For you refetch is a new session, i.e. a reshuffle. Never do that
     // under the reader (window focus, reconnect); only on an explicit refresh,
     // or when coming back after a while (app#308). Recent keeps refetching.
-    staleTime: mode === "foryou" ? 5 * 60_000 : 0,
-    refetchOnWindowFocus: mode !== "foryou",
-    refetchOnReconnect: mode !== "foryou",
+    staleTime: mode === "recent" ? 0 : 5 * 60_000,
+    refetchOnWindowFocus: mode === "recent",
+    refetchOnReconnect: mode === "recent",
   });
 
   // Posts picked up through the "New posts" pill (or the viewer's own new
@@ -248,7 +280,7 @@ function RepublicFeedContent() {
   const newCount = useNewPostsCount(
     since,
     activeTab,
-    !loading && term.length === 0,
+    !loading && term.length === 0 && !nearby,
   );
   const [loadingNew, setLoadingNew] = useState(false);
 
@@ -348,6 +380,7 @@ function RepublicFeedContent() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSearch(searchInput);
+    leaveNearby();
     postsListRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "start",
@@ -534,7 +567,7 @@ function RepublicFeedContent() {
 
                 <span className="w-px h-4 bg-zinc-800" />
 
-                <FeedSortMenu mode={mode} onChange={setMode} />
+                <FeedSortMenu mode={mode} onChange={handleModeChange} />
               </div>
             </div>
 
@@ -603,13 +636,15 @@ function RepublicFeedContent() {
                   />
 
                   <h3 className="text-base font-bold text-zinc-300">
-                    No posts in this stream yet
+                    {nearby ? "No videos yet" : "No posts in this stream yet"}
                   </h3>
 
                   <p className="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">
                     {search
                       ? `No posts matched your search for "${search}". Try different keywords or reset your filter.`
-                      : "Be the trailblazer and share the very first update with the Republic!"}
+                      : nearby
+                        ? "Videos will show here as Foxers post them."
+                        : "Be the trailblazer and share the very first update with the Republic!"}
                   </p>
 
                   {search && (

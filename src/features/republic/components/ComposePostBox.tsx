@@ -33,6 +33,10 @@ import api from "@/shared/lib/axios";
 import { getApiErrorMessage, uploadErrorMessage } from "@/shared/lib/apiError";
 import { POST_MAX, POST_MESSAGE } from "@/shared/lib/limits";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
+import {
+  CascadingLocationFields,
+  type LocationValue,
+} from "@/shared/components/ui/CascadingLocationFields";
 import { checkUploadFile, UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
 import { isVideoUrl } from "@/shared/lib/media";
 import {
@@ -40,6 +44,12 @@ import {
   UPLOAD_SHARE,
   type PostingState,
 } from "@/features/republic/components/PostingProgress";
+
+const NO_PLACE: LocationValue = {
+  country: "Philippines",
+  state: "",
+  city: "",
+};
 
 /** How long "Posted." stays before the composer resets (mobile#497). */
 const POSTED_PAUSE_MS = 600;
@@ -100,6 +110,7 @@ export function ComposePostBox({
   const [error, setError] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(embedded);
   const [resourceId, setResourceId] = useState("");
+  const [videoPlace, setVideoPlace] = useState<LocationValue>(NO_PLACE);
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionCandidates, setMentionCandidates] = useState<
@@ -173,6 +184,12 @@ export function ComposePostBox({
   };
 
   const resourceConfig = RESOURCE_CONFIG[type];
+  // A linked venue or event says where a video was taken; otherwise the
+  // poster picks the city (api#646).
+  const needsPlace =
+    mediaUrls.some(isVideoUrl) &&
+    resourceConfig?.field !== "venueId" &&
+    resourceConfig?.field !== "eventId";
   const { data: resourceOptions = [], isLoading: resourceLoading } = useQuery({
     queryKey: ["compose-resource", resourceConfig?.field, user?.id],
     queryFn: () => resourceConfig?.fetcher?.(user!.id) ?? Promise.resolve([]),
@@ -394,6 +411,10 @@ export function ComposePostBox({
       setError("Add at least 2 unique poll options.");
       return;
     }
+    if (needsPlace && !videoPlace.city) {
+      setError("Choose the city where this video was taken.");
+      return;
+    }
     if (content.trim().length > POST_MAX) {
       setError(POST_MESSAGE);
       return;
@@ -425,6 +446,15 @@ export function ComposePostBox({
           }
         : {}),
       ...(type === "poll" ? { pollOptions: trimmedPollOptions } : {}),
+      ...(needsPlace
+        ? {
+            location: {
+              city: videoPlace.city,
+              province: videoPlace.state || undefined,
+              country: videoPlace.country,
+            },
+          }
+        : {}),
     };
 
     try {
@@ -437,6 +467,7 @@ export function ComposePostBox({
       setMediaUrls([]);
       setMediaTags([]);
       setResourceId("");
+      setVideoPlace(NO_PLACE);
       setVisibility("public");
       setPollOptions(["", ""]);
       setIsExpanded(false);
@@ -689,6 +720,19 @@ export function ComposePostBox({
             }}
             onClose={() => setTaggingUrl(null)}
           />
+        )}
+
+        {needsPlace && (
+          <div className="mt-3 space-y-2">
+            <p className="text-xs font-bold text-white">
+              Where was this video taken?
+            </p>
+            <CascadingLocationFields
+              value={videoPlace}
+              onChange={setVideoPlace}
+              strict
+            />
+          </div>
         )}
 
         {postBar && (

@@ -140,7 +140,8 @@ describe("PostCard videos in the Republic feed (app#385 follow-up)", () => {
     disconnect() {}
   }
   const video = (n: number) => `https://cdn.test/clip-${n}.mp4`;
-  const volumeButtons = () => screen.queryAllByRole("button", { name: /mute/i });
+  const volumeButtons = () =>
+    screen.queryAllByRole("button", { name: /mute/i });
 
   beforeEach(() => {
     vi.stubGlobal("IntersectionObserver", FakeIO);
@@ -161,9 +162,7 @@ describe("PostCard videos in the Republic feed (app#385 follow-up)", () => {
         autoplayVideos
       />,
     );
-    expect(
-      await screen.findByRole("button", { name: "Unmute" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Unmute" })).toBeTruthy();
   });
 
   it("stays a still frame where autoplay isn't asked for (saved, detail)", () => {
@@ -187,8 +186,12 @@ describe("PostCard videos in the Republic feed (app#385 follow-up)", () => {
         autoplayVideos
       />,
     );
-    expect(await screen.findAllByRole("button", { name: "Unmute" })).toHaveLength(1);
-    const tile = screen.getByRole("button", { name: "Unmute" }).closest(".relative")!;
+    expect(
+      await screen.findAllByRole("button", { name: "Unmute" }),
+    ).toHaveLength(1);
+    const tile = screen
+      .getByRole("button", { name: "Unmute" })
+      .closest(".relative")!;
     expect(tile.querySelector("video")!.getAttribute("src")).toBe(video(1));
     expect(container.querySelectorAll("video")).toHaveLength(2);
   });
@@ -219,5 +222,22 @@ describe("PostCard videos in the Republic feed (app#385 follow-up)", () => {
     fireEvent.click(container.querySelector("video")!);
     expect(screen.getByLabelText("Close")).toBeTruthy();
     expect(onOpenDetail).not.toHaveBeenCalled();
+  });
+});
+
+describe("PostCard video place (api#646)", () => {
+  const withCity = (mediaUrls: string[]): FeedPost => ({
+    ...makePost(mediaUrls),
+    location: { city: "Cebu City", province: "Cebu", country: "PH" },
+  });
+
+  it("shows the city of a video", () => {
+    render(<PostCard post={withCity(["https://cdn.test/a.mp4"])} />);
+    expect(screen.getByText("Cebu City")).toBeInTheDocument();
+  });
+
+  it("leaves photos without one", () => {
+    render(<PostCard post={withCity(urls(1))} />);
+    expect(screen.queryByText("Cebu City")).not.toBeInTheDocument();
   });
 });
