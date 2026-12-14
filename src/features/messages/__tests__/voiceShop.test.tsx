@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoicePayBar } from "../components/VoicePayBar";
 import { VoiceShopModal } from "../components/VoiceShopModal";
+import { VoiceWallet } from "../components/VoiceWallet";
 import { PurchaseReturn } from "../components/PurchaseReturn";
 import type { VoiceState } from "../types";
 
@@ -167,5 +168,68 @@ describe("coming back from payment", () => {
     show(<PurchaseReturn />);
     expect(toast.info).toHaveBeenCalled();
     expect(nav.replace).toHaveBeenCalledWith("/messages");
+  });
+});
+
+describe("the voice wallet in a private chat", () => {
+  const wallet = () => show(<VoiceWallet />);
+
+  it("shows what is left and the packages with their prices", async () => {
+    api.getVoiceBalance.mockResolvedValue({
+      remaining: 20,
+      tokens: { earned: 300, bought: 0 },
+    });
+    wallet();
+    expect(
+      await screen.findByText("You have 20 voice messages left"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("25 messages")).toBeInTheDocument();
+    expect(screen.getByText("250 Tokens")).toBeInTheDocument();
+    expect(screen.getByText("₱50")).toBeInTheDocument();
+    expect(screen.queryByText(/Running low/)).not.toBeInTheDocument();
+  });
+
+  it("says so when running low", async () => {
+    api.getVoiceBalance.mockResolvedValue({
+      remaining: 5,
+      tokens: { earned: 0, bought: 0 },
+    });
+    wallet();
+    expect(await screen.findByText(/Running low/)).toBeInTheDocument();
+  });
+
+  it("says so when there are none left, and buys with Tokens", async () => {
+    api.getVoiceBalance.mockResolvedValue({
+      remaining: 0,
+      tokens: { earned: 300, bought: 0 },
+    });
+    api.buyVoicePackage.mockResolvedValue({
+      id: "x",
+      status: "completed",
+      messages: 25,
+      tokens: 0,
+      checkoutUrl: null,
+    });
+    wallet();
+    expect(
+      await screen.findByText(/out of voice messages/),
+    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByText("250 Tokens"));
+    await waitFor(() =>
+      expect(api.buyVoicePackage).toHaveBeenCalledWith(
+        "p25",
+        "tokens",
+        expect.any(String),
+      ),
+    );
+  });
+
+  it("cannot buy with Tokens it does not have", async () => {
+    api.getVoiceBalance.mockResolvedValue({
+      remaining: 0,
+      tokens: { earned: 100, bought: 0 },
+    });
+    wallet();
+    expect(await screen.findByText("250 Tokens")).toBeDisabled();
   });
 });
