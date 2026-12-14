@@ -38,6 +38,7 @@ const nextConfig = {
   // the server — nearly every page here is `force-dynamic`). Matches React
   // Query's 30s staleTime in QueryProvider, so hopping back to a page you
   // just left is instant on both layers. `router.refresh()` still bypasses it.
+  poweredByHeader: false,
   experimental: {
     agentUpgrade: "security",
     staleTimes: {
@@ -205,7 +206,18 @@ const nextConfig = {
         ].join("; "),
       },
     ];
+    // Baseline hardening on every page (web#554), matching what the API's
+    // Helmet sends. SAMEORIGIN, not DENY: the admin document preview frames
+    // same-origin files.
+    const baseline = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    ];
     return [
+      { source: "/:path*", headers: baseline },
       { source: "/creator-dashboard/stripe-dashboard", headers: stripeCSP },
       { source: "/creator-dashboard/stripe-onboard", headers: stripeCSP },
     ];

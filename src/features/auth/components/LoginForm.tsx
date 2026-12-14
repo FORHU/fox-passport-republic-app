@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useLoginReady } from "./useLoginReady";
 import { useForm, SubmitHandler, FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -82,6 +83,7 @@ const SocialButtons = () => (
 export default function LoginForm() {
   const loginMutation = useLogin();
   const { toggleView, setView } = useAuthStore();
+  const loginReady = useLoginReady();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -145,11 +147,13 @@ export default function LoginForm() {
 
       {/* Form */}
       <form
+        method="post"
         className="space-y-3 sm:space-y-4"
         onSubmit={handleSubmit(onLogin, onInvalid)}
       >
         <TextField
           {...register("email")}
+          disabled={!loginReady}
           label="Email"
           labelHidden
           className="space-y-1"
@@ -166,6 +170,7 @@ export default function LoginForm() {
 
         <TextField
           {...register("password")}
+          disabled={!loginReady}
           label="Password"
           labelHidden
           className="space-y-1"
@@ -209,7 +214,7 @@ export default function LoginForm() {
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={loginMutation.isPending}
+          disabled={!loginReady || loginMutation.isPending}
           className="relative w-full overflow-hidden rounded-xl bg-accent py-3 sm:py-4 text-sm font-bold uppercase tracking-wider text-black transition-all hover:scale-[1.02] group disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {loginMutation.isPending ? (
@@ -233,6 +238,7 @@ export default function LoginForm() {
           )}
         </button>
       </form>
+      <noscript>Enable JavaScript to sign in.</noscript>
 
       {/* Footer Switch */}
       <div className="relative z-10 mt-5 sm:mt-8 text-center">

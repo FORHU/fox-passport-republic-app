@@ -178,6 +178,8 @@ export function useSendVoice() {
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
     },
     onError: (error: { response?: { data?: { message?: string } } }) => {
+      // A refusal means the chat's payment state changed under us.
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
       toast.error(
         error.response?.data?.message || "Could not send this voice message.",
       );

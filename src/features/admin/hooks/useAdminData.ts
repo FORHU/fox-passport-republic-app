@@ -6,6 +6,45 @@ import {
   pollWhileVisible,
   SOCKET_FALLBACK_POLL_MS,
 } from "@/shared/lib/realtime";
+import type { EventTemplateDetail } from "@/shared/api/event-templates";
+
+const ADMIN_QUEUE_PAGE_SIZE = 200;
+
+/**
+ * Admin moderation is a queue of Event Templates, not live Event records.
+ * Follow the API's pagination so the client-side table never silently drops
+ * pending packages after the first page.
+ */
+export async function fetchAdminPendingEventTemplates(): Promise<
+  EventTemplateDetail[]
+> {
+  const endpoint = "/admin/event-templates/pending";
+  const firstPage = await api.get(endpoint, {
+    params: { page: 1, limit: ADMIN_QUEUE_PAGE_SIZE },
+  });
+  const rows = Array.isArray(firstPage.data?.data) ? firstPage.data.data : [];
+  const totalPages = Math.max(
+    1,
+    Number(firstPage.data?.pagination?.totalPages) || 1,
+  );
+
+  if (totalPages === 1) return rows;
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      api.get(endpoint, {
+        params: { page: index + 2, limit: ADMIN_QUEUE_PAGE_SIZE },
+      }),
+    ),
+  );
+
+  return [
+    ...rows,
+    ...remainingPages.flatMap((response) =>
+      Array.isArray(response.data?.data) ? response.data.data : [],
+    ),
+  ];
+}
 
 /**
  * @param enabled  Pass false to keep the query idle. AdminContent mounts one of
@@ -36,8 +75,7 @@ export const useAdminData = (
             endpoint = "/admin/services"; // We updated this to show all for admin in previous turn
             break;
           case "events":
-            endpoint = "/admin/events";
-            break;
+            return await fetchAdminPendingEventTemplates();
           case "categories":
             // The whole catalog, including categories nothing uses yet.
             endpoint = "/categories?includeEmpty=true";

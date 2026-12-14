@@ -62,6 +62,30 @@ describe("useAuthStore.initialize — which stored profile wins", () => {
     expect(state.isAuthenticated).toBe(false);
     expect(state.isLoading).toBe(false);
   });
+
+  it("does not put profile data from hydration errors in diagnostics", async () => {
+    const error = new Error("Failed while reading private.user@example.test");
+    const getItem = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementationOnce(() => {
+        throw error;
+      });
+    const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { useAuthStore } = await import("@/shared/auth/useAuthStore");
+    useAuthStore.getState().initialize();
+
+    expect(diagnostic).toHaveBeenCalledWith("Failed to hydrate auth store", {
+      error: "Error",
+    });
+    expect(JSON.stringify(diagnostic.mock.calls)).not.toContain(
+      "private.user@example.test",
+    );
+    expect(useAuthStore.getState().isLoading).toBe(false);
+
+    getItem.mockRestore();
+    diagnostic.mockRestore();
+  });
 });
 
 describe("endSession", () => {

@@ -104,7 +104,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ isLoading: false });
       }
     } catch (e) {
-      console.error("Failed to hydrate auth store:", e);
+      console.error("Failed to hydrate auth store", {
+        error: e instanceof Error ? e.name : "unknown",
+      });
       set({ isLoading: false });
     }
   },

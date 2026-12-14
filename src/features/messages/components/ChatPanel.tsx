@@ -2,6 +2,7 @@
 
 import { isVoiceUrl, VoiceMessage } from "./VoiceMessage";
 import { VoiceRecorder } from "./VoiceRecorder";
+import { VoicePayBar } from "./VoicePayBar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -2030,13 +2031,28 @@ export default function ChatPanel({
                   </button>
                 </div>
               ) : voiceOnly ? (
-                <VoiceRecorder
-                  sending={sendVoice.isPending}
-                  disabled={!conversationId}
-                  onSend={(clip) =>
-                    conversationId && sendVoice.mutate({ conversationId, clip })
-                  }
-                />
+                <div className="flex flex-col gap-2">
+                  {conversationId && activeConversation?.voice && (
+                    <VoicePayBar
+                      conversationId={conversationId}
+                      voice={activeConversation.voice}
+                      otherName={
+                        activeConversation.otherUser?.name || "The other person"
+                      }
+                    />
+                  )}
+                  <VoiceRecorder
+                    sending={sendVoice.isPending}
+                    disabled={
+                      !conversationId ||
+                      activeConversation?.voice?.canSend === false
+                    }
+                    onSend={(clip) =>
+                      conversationId &&
+                      sendVoice.mutate({ conversationId, clip })
+                    }
+                  />
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {replyingTo && (
