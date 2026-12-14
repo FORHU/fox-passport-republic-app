@@ -43,7 +43,8 @@ function CategoriesContent({
   const displayCategories =
     categories.length > 0 ? categories : initialCategories;
   const displayEvents = events.length > 0 ? events : initialEvents;
-  const displayVenues = venues.length > 0 ? venues : initialVenues;
+  const displayVenues =
+    venuesLoading && type === initialType ? initialVenues : venues;
   // The hooks refetch what the server already rendered. Keep the server's
   // cards on screen meanwhile; only an empty page waits for the refetch.
   const listsLoading =
