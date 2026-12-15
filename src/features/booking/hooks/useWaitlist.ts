@@ -9,6 +9,30 @@ export interface WaitlistStatus {
   totalWaiting: number;
 }
 
+export interface WaitlistMembership {
+  id: string;
+  templateId: string;
+  createdAt: string;
+  template: {
+    id: string;
+    name: string;
+    description: string | null;
+    category: string | null;
+    targetCity: string | null;
+    targetState: string | null;
+    targetCountry: string | null;
+    images: Array<{ id: string; url: string; name: string; type: string }>;
+    place: {
+      id: string;
+      name: string;
+      city: string | null;
+      state: string | null;
+      country: string | null;
+      archivedAt: string | null;
+    } | null;
+  };
+}
+
 export function useWaitlistStatus(templateId: string) {
   const userId = useAuthStore((s) => (s.isAuthenticated ? s.user?.id : null));
   return useQuery<WaitlistStatus>({
@@ -24,6 +48,21 @@ export function useWaitlistStatus(templateId: string) {
   });
 }
 
+export function useMyWaitlist(enabled = true) {
+  const userId = useAuthStore((s) => (s.isAuthenticated ? s.user?.id : null));
+  return useQuery<WaitlistMembership[]>({
+    queryKey: ["waitlist", "me", userId],
+    queryFn: async () => {
+      const { data } = await api.get<{ data: WaitlistMembership[] }>(
+        "/waitlist/me",
+      );
+      return data.data;
+    },
+    enabled: !!userId && enabled,
+    retry: false,
+  });
+}
+
 export function useWaitlistChange(templateId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -33,6 +72,9 @@ export function useWaitlistChange(templateId: string) {
         : api.post("/waitlist", { templateId }),
     // Keep the button locked until the server confirms the new membership.
     onSettled: () =>
-      qc.invalidateQueries({ queryKey: ["waitlist", templateId] }),
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["waitlist", templateId] }),
+        qc.invalidateQueries({ queryKey: ["waitlist", "me"] }),
+      ]),
   });
 }
