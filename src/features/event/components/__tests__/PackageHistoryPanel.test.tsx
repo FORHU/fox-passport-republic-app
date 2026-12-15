@@ -74,7 +74,7 @@ describe("PackageHistoryPanel", () => {
     expect(screen.getByText("Marked a booking attended")).toBeTruthy();
     expect(screen.getByText("Marked a booking as a no-show")).toBeTruthy();
     expect(screen.getByText("Cancelled a booking (refunded)")).toBeTruthy();
-    expect(screen.getByText("Deleted user")).toBeTruthy();
+    expect(screen.getByText("Deleted User")).toBeTruthy();
   });
 
   it("says when nothing is recorded yet", async () => {

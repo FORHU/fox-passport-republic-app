@@ -116,7 +116,7 @@ export default function PackageHistoryPanel({
               >
                 <div className="flex flex-wrap justify-between gap-x-3 text-xs text-white/50">
                   <span className="truncate">
-                    {entry.actor.name || "Deleted user"}
+                    {entry.actor.name || "Deleted User"}
                   </span>
                   <time dateTime={entry.at}>
                     {new Date(entry.at).toLocaleString()}
