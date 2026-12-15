@@ -3,6 +3,11 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import api from "@/shared/lib/axios";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
+import {
+  REJECTION_REASON_MAX,
+  rejectionReasonError,
+} from "@/shared/lib/rejectionReason";
 import { useUIStore } from "@/shared/store/useUIStore";
 import { useAdminPendingVenues } from "@/features/admin/hooks/useAdminPendingVenues";
 import { useAdminPendingAssets } from "@/features/admin/hooks/useAdminPendingAssets";
@@ -137,8 +142,9 @@ export default function MobileAdminView({
       if (action === "approve") {
         await api.patch(`${ENDPOINTS[item.kind]}/${item.id}/approve`);
       } else {
+        // No stand-in text: the owner reads this reason (D6).
         await api.patch(`${ENDPOINTS[item.kind]}/${item.id}/reject`, {
-          reason: reason?.trim() || "No reason given",
+          reason: (reason ?? "").trim(),
         });
       }
       setHandled((prev) => new Set(prev).add(key));
@@ -148,8 +154,8 @@ export default function MobileAdminView({
         `${item.name} ${action === "approve" ? "approved" : "rejected"}`,
       );
       await refetchFor(item.kind);
-    } catch {
-      toast.error(`Could not ${action} ${item.name}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, `Could not ${action} ${item.name}`));
     } finally {
       setBusyId(null);
     }
@@ -457,11 +463,16 @@ export default function MobileAdminView({
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter")
+                        if (
+                          e.key === "Enter" &&
+                          !rejectionReasonError(rejectReason)
+                        )
                           review(item, "reject", rejectReason);
                         if (e.key === "Escape") setRejectingKey(null);
                       }}
-                      placeholder="Reason"
+                      placeholder="Reason (10+ characters)"
+                      maxLength={REJECTION_REASON_MAX}
+                      title={rejectionReasonError(rejectReason) ?? undefined}
                       aria-label={`Reason for rejecting ${item.name}`}
                       style={{
                         width: 108,
@@ -476,7 +487,10 @@ export default function MobileAdminView({
                     />
                     <button
                       onClick={() => review(item, "reject", rejectReason)}
-                      disabled={busyId === `${item.kind}:${item.id}`}
+                      disabled={
+                        busyId === `${item.kind}:${item.id}` ||
+                        !!rejectionReasonError(rejectReason)
+                      }
                       aria-label="Confirm rejection"
                       style={{
                         width: 32,

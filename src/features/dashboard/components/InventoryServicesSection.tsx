@@ -9,6 +9,7 @@ import {
   ServiceItem,
 } from "@/features/dashboard/data/dashboardData";
 import { StatusBadge } from "./StatusBadge";
+import { RejectionNote } from "./RejectionNote";
 import { EmptyState } from "./EmptyState";
 import { PaginationBar } from "./PaginationBar";
 import { ListingImage } from "./ListingImage";
@@ -117,6 +118,11 @@ export function InventorySection({
                     ? it.category
                     : (it.category?.name ?? "Uncategorized")}
                 </p>
+                <RejectionNote
+                  status={it.status}
+                  reason={it.rejectionReason}
+                  className="mt-1 line-clamp-3"
+                />
               </div>
             </div>
           ))

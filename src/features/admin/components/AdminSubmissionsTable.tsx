@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from "react";
 import api from "@/shared/lib/axios";
 import { toast } from "sonner";
+import {
+  REJECTION_REASON_MAX,
+  rejectionReasonError,
+} from "@/shared/lib/rejectionReason";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   findFileById,
@@ -1022,18 +1026,20 @@ export const AdminSubmissionsTable: React.FC = () => {
   // Full reject — nothing carries over, the applicant has to start a fresh
   // application for this role.
   const handleRejectEntirely = async () => {
-    if (!rejectModal) return;
+    // The applicant reads this reason (D6): the same rule as the API's.
+    if (!rejectModal || rejectionReasonError(reviewNote)) return;
     const id = rejectModal.id;
+    const reason = reviewNote.trim();
     setProcessingId(id);
     try {
       await api.patch(`/role-requests/review/${id}`, {
         status: "rejected",
-        rejectionReason: reviewNote,
+        rejectionReason: reason,
       });
       toast.success("Application rejected");
       const patch = {
         status: "rejected" as RoleStatus,
-        rejectionReason: reviewNote,
+        rejectionReason: reason,
       };
       setApplications((prev) =>
         prev.map((a) => (a.id === id ? { ...a, ...patch } : a)),
@@ -1268,8 +1274,14 @@ export const AdminSubmissionsTable: React.FC = () => {
                   : "Reason for rejecting the whole application"
               }
               rows={3}
+              maxLength={REJECTION_REASON_MAX}
               className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-red-500/50 resize-none"
             />
+            {flaggedDocs.size === 0 && rejectionReasonError(reviewNote) && (
+              <p className="text-[11px] -mt-1 text-red-400/80">
+                To reject: {rejectionReasonError(reviewNote)}
+              </p>
+            )}
 
             <div className="flex flex-col gap-2 pt-1">
               <button
@@ -1288,7 +1300,7 @@ export const AdminSubmissionsTable: React.FC = () => {
               </button>
               <button
                 onClick={handleRejectEntirely}
-                disabled={!!processingId}
+                disabled={!!processingId || !!rejectionReasonError(reviewNote)}
                 className="w-full py-2.5 rounded-xl bg-red-500/80 text-white font-bold text-sm hover:bg-red-500 transition disabled:opacity-50"
               >
                 {processingId ? "Rejecting…" : "Reject Entire Application"}

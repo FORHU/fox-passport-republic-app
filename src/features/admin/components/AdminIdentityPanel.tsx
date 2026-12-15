@@ -9,6 +9,10 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  REJECTION_REASON_MAX,
+  rejectionReasonError,
+} from "@/shared/lib/rejectionReason";
+import {
   IDENTITY_QUERY_KEY,
   fetchIdentityQueue,
   idTypeLabel,
@@ -249,17 +253,25 @@ export default function AdminIdentityPanel() {
                           onChange={(e) => setReason(e.target.value)}
                           placeholder="Why it can't be accepted — they'll see this (e.g. blurry, expired, name doesn't match)"
                           rows={2}
+                          maxLength={REJECTION_REASON_MAX}
                           className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-accent"
                         />
+                        {rejectionReasonError(reason) && (
+                          <p className="text-[11px] text-red-400/80">
+                            {rejectionReasonError(reason)}
+                          </p>
+                        )}
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            disabled={review.isPending || !reason.trim()}
+                            disabled={
+                              review.isPending || !!rejectionReasonError(reason)
+                            }
                             onClick={() =>
                               review.mutate({
                                 id: item.id,
                                 decision: "rejected",
-                                reason,
+                                reason: reason.trim(),
                               })
                             }
                             className="px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-[11px] font-bold hover:bg-red-500/20 transition-all disabled:opacity-40"

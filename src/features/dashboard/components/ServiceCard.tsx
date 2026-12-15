@@ -7,6 +7,7 @@ import {
   type ServiceItem,
 } from "@/features/dashboard/data/dashboardData";
 import { StatusBadge } from "./StatusBadge";
+import { RejectionNote } from "./RejectionNote";
 import { ListingImage } from "./ListingImage";
 import { Money } from "@/shared/components/ui/Money";
 
@@ -117,6 +118,11 @@ export function ServiceCard({
           <h3 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-1">
             {sv.name}
           </h3>
+          <RejectionNote
+            status={sv.status}
+            reason={sv.rejectionReason}
+            className="mt-1"
+          />
 
           {/* Tags & City */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">

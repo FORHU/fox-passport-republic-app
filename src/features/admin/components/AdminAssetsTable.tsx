@@ -4,6 +4,11 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/shared/lib/axios";
 import { toast } from "sonner";
+import {
+  REJECTION_REASON_MAX,
+  REJECTION_REASON_MIN as MIN_REJECTION_REASON_LENGTH,
+} from "@/shared/lib/rejectionReason";
+import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { useQueryClient } from "@tanstack/react-query";
 import { Money } from "@/shared/components/ui/Money";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
@@ -14,7 +19,6 @@ interface AssetsTableProps {
   isLoading: boolean;
 }
 
-const MIN_REJECTION_REASON_LENGTH = 20;
 const PAGE_SIZE = 5;
 
 function pickImage(images: any): string {
@@ -105,8 +109,8 @@ export const AdminAssetsTable: React.FC<AssetsTableProps> = ({
       queryClient.invalidateQueries({ queryKey: ["admin-data", "assets"] });
       router.refresh();
       closeRejectDialog();
-    } catch {
-      toast.error("Failed to reject asset");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to reject asset"));
     } finally {
       setUpdatingId(null);
     }
@@ -148,6 +152,7 @@ export const AdminAssetsTable: React.FC<AssetsTableProps> = ({
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="e.g. Photos are unclear, listed condition doesn't match description"
                 rows={4}
+                maxLength={REJECTION_REASON_MAX}
                 disabled={updatingId === rejectingAsset.id}
                 className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-red-500/50 resize-none disabled:opacity-50"
               />
