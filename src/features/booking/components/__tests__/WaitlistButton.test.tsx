@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   delete: vi.fn(),
   openLogin: vi.fn(),
   id: "citizen",
+  authLoading: false,
   templateId: "",
 }));
 vi.mock("@/shared/lib/axios", () => ({ default: h }));
@@ -22,6 +23,7 @@ vi.mock("@/shared/auth/useAuthStore", () => ({
   useAuthStore: (select = (state: unknown) => state) =>
     select({
       isAuthenticated: !!h.id,
+      isLoading: h.authLoading,
       user: { id: h.id },
       openLogin: h.openLogin,
     }),
@@ -38,34 +40,137 @@ const result = (joined: boolean) => ({
   },
 });
 
-function mount(component = <WaitlistButton templateId="full" />) {
-  const client = new QueryClient();
-  const tree = () => (
-    <QueryClientProvider client={client}>{component}</QueryClientProvider>
+function mount(
+  component: React.ReactNode = <WaitlistButton templateId="full" />,
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={client}>{component}</QueryClientProvider>,
   );
-  const view = render(tree());
-  return () =>
+  return (next: React.ReactNode = component) =>
     view.rerender(
-      <QueryClientProvider client={client}>
-        <WaitlistButton templateId="full" />
-      </QueryClientProvider>,
+      <QueryClientProvider client={client}>{next}</QueryClientProvider>,
     );
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   h.id = "citizen";
+  h.authLoading = false;
   h.templateId = "";
 });
 
-it("shows an actionable empty page without calling personal list or claim APIs", () => {
+const membership = (id: string, name = "Garden Dinner") => ({
+  id: `entry-${id}`,
+  templateId: id,
+  createdAt: "2026-12-15T00:00:00.000Z",
+  template: {
+    id,
+    name,
+    description: "A dinner in the garden.",
+    category: "Dining",
+    targetCity: "Singapore",
+    targetState: null,
+    targetCountry: "Singapore",
+    images: [],
+    place: null,
+  },
+});
+
+it("shows the signed-in member's empty state without claim actions", async () => {
+  h.get.mockResolvedValue({ data: { data: [] } });
   mount(<WaitlistPageClient />);
+  expect(
+    await screen.findByText("You haven’t joined a waitlist yet."),
+  ).toBeTruthy();
   expect(screen.getByRole("link", { name: "Browse packages" })).toHaveAttribute(
     "href",
     "/packages",
   );
-  expect(h.get).not.toHaveBeenCalled();
+  expect(h.get).toHaveBeenCalledWith("/waitlist/me");
   expect(h.post).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: /claim/i })).toBeNull();
+});
+
+it("shows a loading state while the personal list is being fetched", () => {
+  h.get.mockReturnValue(new Promise(() => {}));
+  mount(<WaitlistPageClient />);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading your waitlist");
+});
+
+it("loads memberships, leaves by entry id, and refreshes the dashboard", async () => {
+  h.get
+    .mockResolvedValueOnce({ data: { data: [membership("template-1")] } })
+    .mockResolvedValueOnce({ data: { data: [] } });
+  h.delete.mockResolvedValue({});
+  mount(<WaitlistPageClient />);
+
+  expect(
+    await screen.findByRole("heading", { name: "Garden Dinner" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Garden Dinner" })).toHaveAttribute(
+    "href",
+    "/booking/config?templateId=template-1",
+  );
+  expect(screen.getByText("Singapore, Singapore")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /claim/i })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Leave waitlist" }));
+  expect(
+    await screen.findByText("You haven’t joined a waitlist yet."),
+  ).toBeTruthy();
+  expect(h.delete).toHaveBeenCalledWith("/waitlist/entry-template-1");
+  expect(h.get).toHaveBeenCalledTimes(2);
+});
+
+it("recovers from a failed dashboard request", async () => {
+  h.get
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ data: { data: [membership("template-1")] } });
+  mount(<WaitlistPageClient />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "We couldn’t load your waitlist.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("heading", { name: "Garden Dinner" }),
+  ).toBeTruthy();
+});
+
+it("keeps account memberships isolated when the signed-in user changes", async () => {
+  h.get
+    .mockResolvedValueOnce({
+      data: { data: [membership("account-a", "Account A package")] },
+    })
+    .mockResolvedValueOnce({
+      data: { data: [membership("account-b", "Account B package")] },
+    });
+  const rerender = mount(<WaitlistPageClient />);
+
+  expect(
+    await screen.findByRole("heading", { name: "Account A package" }),
+  ).toBeTruthy();
+  h.id = "account-b";
+  rerender(<WaitlistPageClient />);
+  expect(
+    screen.queryByRole("heading", { name: "Account A package" }),
+  ).toBeNull();
+  expect(
+    await screen.findByRole("heading", { name: "Account B package" }),
+  ).toBeTruthy();
+});
+
+it("does not request a personal list for signed-out visitors", () => {
+  h.id = "";
+  mount(<WaitlistPageClient />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Sign in to view your waitlist" }),
+  );
+  expect(h.openLogin).toHaveBeenCalledOnce();
+  expect(h.get).not.toHaveBeenCalled();
 });
 
 it("requires login before joining", () => {
@@ -116,7 +221,7 @@ it("recovers from a failed status check and isolates accounts", async () => {
   fireEvent.click(await screen.findByText("Try again"));
   await screen.findByText("Leave Waitlist");
   h.id = "different";
-  rerender();
+  rerender(<WaitlistButton templateId="full" />);
   expect(screen.queryByText("Leave Waitlist")).toBeNull();
   await screen.findByText("Join Waitlist");
 });
