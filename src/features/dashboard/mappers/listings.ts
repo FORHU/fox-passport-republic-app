@@ -42,6 +42,7 @@ export function mapBackendAssetToInventoryItem(
     category,
     status,
     img,
+    rejectionReason: asset.rejectionReason ?? null,
   };
 }
 
@@ -108,5 +109,6 @@ export function mapBackendServiceToServiceItem(
     tags: Array.isArray((service as any).tags) ? (service as any).tags : [],
     city: (service as any).city ?? undefined,
     isWillingToTravel: (service as any).isWillingToTravel ?? false,
+    rejectionReason: service.rejectionReason ?? null,
   };
 }

@@ -47,6 +47,8 @@ export interface VenueItem {
   bookings: string | null;
   revenue: number | null;
   img: string;
+  /** Why an admin rejected it; only sent to the owner (D6). */
+  rejectionReason?: string | null;
 }
 
 export interface InventoryItem {
@@ -56,6 +58,8 @@ export interface InventoryItem {
   category: string | { name?: string };
   status: string;
   img: string | null;
+  /** Why an admin rejected it; only sent to the owner (D6). */
+  rejectionReason?: string | null;
 }
 
 export interface ServiceItem {
@@ -73,6 +77,8 @@ export interface ServiceItem {
   tags?: string[];
   city?: string;
   isWillingToTravel?: boolean;
+  /** Why an admin rejected it; only sent to the owner (D6). */
+  rejectionReason?: string | null;
 }
 
 export interface PendingRequest {
