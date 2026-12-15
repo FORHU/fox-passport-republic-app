@@ -1277,9 +1277,12 @@ export const AdminSubmissionsTable: React.FC = () => {
               maxLength={REJECTION_REASON_MAX}
               className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-red-500/50 resize-none"
             />
-            {flaggedDocs.size === 0 && rejectionReasonError(reviewNote) && (
+            {/* Shown with flagged documents too: the reject button below is
+                disabled by the same rule, so say why. */}
+            {rejectionReasonError(reviewNote) && (
               <p className="text-[11px] -mt-1 text-red-400/80">
-                To reject: {rejectionReasonError(reviewNote)}
+                To reject the whole application:{" "}
+                {rejectionReasonError(reviewNote)}
               </p>
             )}
 
