@@ -85,6 +85,7 @@ export interface FeedAuthor {
 }
 
 export interface FeedPost {
+  location?: PostLocation | null;
   id: string;
   authorId: string;
   type: PostType;
@@ -226,7 +227,16 @@ export interface PostComment {
   replies?: PostComment[];
 }
 
+/** Where a post is, never more precise than the city (api#646). */
+export interface PostLocation {
+  city: string | null;
+  province: string | null;
+  country: string | null;
+}
+
 export interface CreatePostPayload {
+  /** For a video with no linked venue or event (api#646). */
+  location?: { city: string; province?: string; country: string };
   type: PostType;
   content: string;
   mediaUrls?: string[];

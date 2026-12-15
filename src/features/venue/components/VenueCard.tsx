@@ -8,23 +8,37 @@ import { useFavorites } from "@/shared/hooks/useFavorites";
 import { assetUrl } from "@/shared/lib/assets";
 
 interface VenueCardProps {
-  venue: Venue;
+  venue: Omit<
+    Venue,
+    "images" | "category" | "host" | "pricing" | "venueType"
+  > & {
+    images: Array<Venue["images"][number] | string | { url: string }>;
+    category: Venue["category"] | string;
+    mayor?: { name: string };
+    price?: string | number;
+    currency?: string;
+  } & Partial<Pick<Venue, "host" | "pricing" | "venueType">>;
 }
 
 export function VenueCard({ venue }: VenueCardProps) {
-  const primaryImage = venue.images.find((img) => img.isPrimary);
+  const image =
+    venue.images.find(
+      (img) => typeof img !== "string" && "isPrimary" in img && img.isPrimary,
+    ) ?? venue.images[0];
   const imageUrl =
-    (typeof primaryImage?.imageUrl === "string" &&
-    primaryImage.imageUrl.trim().length > 0
-      ? primaryImage.imageUrl.trim()
-      : null) ||
-    (typeof venue.images?.[0]?.imageUrl === "string" &&
-    venue.images[0].imageUrl.trim().length > 0
-      ? venue.images[0].imageUrl.trim()
-      : null) ||
-    assetUrl("herobackground.jpg");
-  const pricePerDay = venue.pricing[0]?.pricePerDay || 0;
-  const currency = venue.pricing[0]?.currency || "PHP";
+    (typeof image === "string"
+      ? image
+      : image && "url" in image
+        ? image.url
+        : image?.imageUrl
+    )?.trim() || assetUrl("herobackground.jpg");
+  const pricePerDay = Number(
+    venue.pricing?.[0]?.pricePerDay ?? venue.price ?? 0,
+  );
+  const currency = venue.pricing?.[0]?.currency || venue.currency || "PHP";
+  const host = venue.host?.name || venue.mayor?.name || "Venue Owner";
+  const category =
+    typeof venue.category === "string" ? venue.category : venue.category?.name;
   const { isFavorited, toggleFavorite } = useFavorites();
   const saved = isFavorited(venue.id);
 
@@ -64,11 +78,11 @@ export function VenueCard({ venue }: VenueCardProps) {
         <div className="flex items-center gap-2 mb-2">
           {venue.category && (
             <span className="text-xs font-medium text-pink-600 bg-pink-50 px-2 py-1 rounded-md">
-              {venue.category.name}
+              {category?.replace(/_/g, " ")}
             </span>
           )}
           <span className="text-xs text-gray-500 capitalize">
-            {venue.venueType.replace(/_/g, " ")}
+            {venue.venueType?.replace(/_/g, " ")}
           </span>
         </div>
 
@@ -98,13 +112,11 @@ export function VenueCard({ venue }: VenueCardProps) {
         <div className="flex items-center justify-between pt-3 border-t border-gray-100">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold">
-              {venue.host.name.charAt(0).toUpperCase()}
+              {host.charAt(0).toUpperCase()}
             </div>
             <div>
               <p className="text-xs text-gray-500">Listed by</p>
-              <p className="text-sm font-medium text-gray-900">
-                {venue.host.name}
-              </p>
+              <p className="text-sm font-medium text-gray-900">{host}</p>
             </div>
           </div>
 
@@ -112,7 +124,9 @@ export function VenueCard({ venue }: VenueCardProps) {
             <p className="text-xs text-gray-500">From</p>
             <p className="text-lg font-bold text-pink-600">
               {currency} {pricePerDay.toLocaleString()}
-              <span className="text-xs font-normal text-gray-500">/day</span>
+              <span className="text-xs font-normal text-gray-500">
+                /{venue.billingRate === "hourly" ? "hour" : "day"}
+              </span>
             </p>
           </div>
         </div>

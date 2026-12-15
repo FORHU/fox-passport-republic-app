@@ -31,6 +31,7 @@ export interface MyIdentity {
 }
 
 interface StoredFile {
+  id: string;
   url: string;
   name: string;
   type: string;

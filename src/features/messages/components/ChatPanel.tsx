@@ -3,6 +3,7 @@
 import { isVoiceUrl, VoiceMessage } from "./VoiceMessage";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { VoicePayBar } from "./VoicePayBar";
+import { VoiceWallet } from "./VoiceWallet";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -2032,6 +2033,7 @@ export default function ChatPanel({
                 </div>
               ) : voiceOnly ? (
                 <div className="flex flex-col gap-2">
+                  {activeConversation?.voice && <VoiceWallet />}
                   {conversationId && activeConversation?.voice && (
                     <VoicePayBar
                       conversationId={conversationId}

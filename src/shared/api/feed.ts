@@ -41,6 +41,18 @@ export const getFeed = async (params: {
   return res.data;
 };
 
+/** Video posts from the viewer's city outwards (api#646). */
+export const getReels = async (params: {
+  country: string;
+  province?: string;
+  city: string;
+  limit?: number;
+  cursor?: string;
+}): Promise<FeedResponse> => {
+  const res = await api.get("/feed/reels", { params });
+  return res.data;
+};
+
 /**
  * How many posts the viewer may see were created after `since`, not counting
  * their own. Drives the "New posts" pill.
@@ -204,10 +216,9 @@ export const setCommentReaction = async (
   commentId: string,
   type: ReactionType | null,
 ): Promise<{ reaction: ReactionType | null; likesCount: number }> => {
-  const res = await api.post(
-    `/feed/${postId}/comments/${commentId}/reaction`,
-    { type },
-  );
+  const res = await api.post(`/feed/${postId}/comments/${commentId}/reaction`, {
+    type,
+  });
   return res.data.data;
 };
 

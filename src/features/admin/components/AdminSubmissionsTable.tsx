@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import api from "@/shared/lib/axios";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  findFileById,
+  useFreshDocumentLinks,
+} from "../hooks/useFreshDocumentLinks";
 import { Money } from "@/shared/components/ui/Money";
 import {
   BASE_MAX_YEARS_OF_EXPERIENCE as BASE_MAX_YEARS,
@@ -157,6 +161,21 @@ const isPdfFile = (file: FileRecord) =>
 const isWordFile = (file: FileRecord) =>
   WORD_TYPES.includes(file.type) || /\.docx?$/i.test(file.name ?? "");
 
+// Signed document links last 5 minutes; this lets the document views refresh
+// them on demand instead of failing in a review left open (app#565).
+const DocumentLinksContext = React.createContext<ReturnType<
+  typeof useFreshDocumentLinks<RoleApplication[]>
+> | null>(null);
+
+/** Opens a link in a new tab, refreshed first when it may have expired. */
+const openLink =
+  (links: React.ContextType<typeof DocumentLinksContext>, file: FileRecord) =>
+  (e: React.MouseEvent) => {
+    if (!links) return;
+    e.preventDefault();
+    void links.openInNewTab(file.id, file.url);
+  };
+
 function DocPreview({
   label,
   file,
@@ -168,6 +187,7 @@ function DocPreview({
   flagged?: boolean;
   onPreview: (file: FileRecord, label: string) => void;
 }) {
+  const links = React.useContext(DocumentLinksContext);
   if (!file)
     return (
       <div className="space-y-1">
@@ -204,6 +224,7 @@ function DocPreview({
           download={file.name}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={openLink(links, file)}
           className={`w-full h-24 rounded-xl bg-white/5 border ${ringClass} flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition group`}
         >
           <span className="material-symbols-outlined text-[32px] text-sky-400 group-hover:scale-110 transition-transform">
@@ -217,7 +238,10 @@ function DocPreview({
       ) : isPdf ? (
         <button
           type="button"
-          onClick={() => onPreview(file, label)}
+          onClick={() => {
+            links?.refreshIfStale();
+            onPreview(file, label);
+          }}
           className={`w-full h-24 rounded-xl bg-white/5 border ${ringClass} flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition group`}
         >
           <span className="material-symbols-outlined text-[32px] text-red-400 group-hover:scale-110 transition-transform">
@@ -230,12 +254,16 @@ function DocPreview({
       ) : (
         <button
           type="button"
-          onClick={() => onPreview(file, label)}
+          onClick={() => {
+            links?.refreshIfStale();
+            onPreview(file, label);
+          }}
           className="block relative group w-full"
         >
           <img
             src={file.url}
             alt={label}
+            onError={() => links?.refreshIfStale()}
             className={`h-24 w-full object-cover rounded-xl border ${ringClass} transition`}
           />
           <div className="absolute inset-0 rounded-xl bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
@@ -291,6 +319,7 @@ function FilePreviewModal({
 }) {
   const isPdf = isPdfFile(file);
   const isWord = isWordFile(file);
+  const links = React.useContext(DocumentLinksContext);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -323,6 +352,7 @@ function FilePreviewModal({
               href={file.url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={openLink(links, file)}
               className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition"
               title="Open in new tab"
             >
@@ -355,6 +385,7 @@ function FilePreviewModal({
                 download={file.name}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={openLink(links, file)}
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-black hover:opacity-90 transition"
               >
                 <span className="material-symbols-outlined text-[18px]">
@@ -369,6 +400,7 @@ function FilePreviewModal({
             <img
               src={file.url}
               alt={label}
+              onError={() => links?.refreshIfStale()}
               className="w-full h-full object-contain"
             />
           )}
@@ -395,6 +427,7 @@ function ApplicationDetailDrawer({
 }) {
   const data = getAppData(app);
   const claimed = data?.claimedExperience ?? null;
+  const links = React.useContext(DocumentLinksContext);
   const [previewFile, setPreviewFile] = useState<{
     file: FileRecord;
     label: string;
@@ -556,12 +589,13 @@ function ApplicationDetailDrawer({
                         {data.portfolioFile ? (
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              links?.refreshIfStale();
                               setPreviewFile({
                                 file: data.portfolioFile as FileRecord,
                                 label: "CV",
-                              })
-                            }
+                              });
+                            }}
                             className="mt-2 inline-flex items-center gap-1 rounded-lg bg-yellow-500/20 px-3 py-1.5 font-bold text-yellow-200 hover:bg-yellow-500/30 transition"
                           >
                             <span className="material-symbols-outlined text-[14px]">
@@ -848,7 +882,10 @@ function ApplicationDetailDrawer({
 
       {previewFile && (
         <FilePreviewModal
-          file={previewFile.file}
+          file={
+            (findFileById(app, previewFile.file.id) as
+              FileRecord | undefined) ?? previewFile.file
+          }
           label={previewFile.label}
           onClose={() => setPreviewFile(null)}
         />
@@ -870,6 +907,8 @@ export const AdminSubmissionsTable: React.FC = () => {
     data: applications = [],
     isLoading,
     isError,
+    dataUpdatedAt,
+    refetch,
   } = useQuery({
     queryKey: ROLE_APPLICATIONS_KEY,
     queryFn: async (): Promise<RoleApplication[]> => {
@@ -880,6 +919,7 @@ export const AdminSubmissionsTable: React.FC = () => {
   useEffect(() => {
     if (isError) toast.error("Failed to load role applications");
   }, [isError]);
+  const documentLinks = useFreshDocumentLinks({ dataUpdatedAt, refetch });
 
   // Apply a decision on screen at once, then refetch everything under
   // `admin-data` — this list, and the counts and badges elsewhere in the
@@ -1082,7 +1122,10 @@ export const AdminSubmissionsTable: React.FC = () => {
                 {filtered.map((app) => (
                   <tr
                     key={app.id}
-                    onClick={() => setSelectedApp(app)}
+                    onClick={() => {
+                      setSelectedApp(app);
+                      documentLinks.refreshIfStale();
+                    }}
                     className="border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer group"
                   >
                     <td className="p-6">
@@ -1125,22 +1168,28 @@ export const AdminSubmissionsTable: React.FC = () => {
 
       {/* Detail Drawer */}
       {selectedApp && (
-        <ApplicationDetailDrawer
-          app={selectedApp}
-          onClose={() => setSelectedApp(null)}
-          onApprove={(id, decision) => handleApprove(id, decision)}
-          onReject={(app) => {
-            setSelectedApp(null);
-            setRejectModal(app);
-          }}
-          onCantConfirmClaim={(app) => {
-            setSelectedApp(null);
-            setFlaggedDocs(new Set(["portfolioFile"]));
-            setLowerClaim(true);
-            setRejectModal(app);
-          }}
-          processing={processingId === selectedApp.id}
-        />
+        <DocumentLinksContext.Provider value={documentLinks}>
+          <ApplicationDetailDrawer
+            // The newest copy from the list, so its document links are the
+            // freshest ones; the drawer's own state is untouched by a refresh.
+            app={
+              applications.find((a) => a.id === selectedApp.id) ?? selectedApp
+            }
+            onClose={() => setSelectedApp(null)}
+            onApprove={(id, decision) => handleApprove(id, decision)}
+            onReject={(app) => {
+              setSelectedApp(null);
+              setRejectModal(app);
+            }}
+            onCantConfirmClaim={(app) => {
+              setSelectedApp(null);
+              setFlaggedDocs(new Set(["portfolioFile"]));
+              setLowerClaim(true);
+              setRejectModal(app);
+            }}
+            processing={processingId === selectedApp.id}
+          />
+        </DocumentLinksContext.Provider>
       )}
 
       {/* Reject / Request Revision Modal */}

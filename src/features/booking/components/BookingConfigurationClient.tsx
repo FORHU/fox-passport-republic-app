@@ -68,10 +68,9 @@ export default function BookingConfigurationClient({
     useCheckoutStore();
   const { user, isAuthenticated, openLogin } = useAuthStore();
   const [isCreatingBooking, setIsCreatingBooking] = useState(false);
-  const claimed = searchParams.get("claimed") === "1";
   const templateQuery = useQuery({
-    queryKey: ["public-template", templateId, claimed],
-    queryFn: () => getPublicTemplate(templateId!, { claimed }),
+    queryKey: ["public-template", templateId],
+    queryFn: () => getPublicTemplate(templateId!),
     enabled: !!templateId,
   });
   const template: any = templateQuery.data ?? null;
@@ -320,8 +319,7 @@ export default function BookingConfigurationClient({
                       This event is at capacity
                     </h3>
                     <p className="text-text-muted max-w-md">
-                      All spots are currently filled. Join the waitlist to be
-                      notified when a spot opens up
+                      All spots are currently filled. You can check the waitlist
                       {eventFoxer
                         ? ", or ask the Event Foxer whether they can make room."
                         : "."}
@@ -809,7 +807,7 @@ export default function BookingConfigurationClient({
                             opens up.
                           </p>
                         </div>
-                        <WaitlistButton templateId={template.id} />
+                        <WaitlistButton key={template.id} templateId={template.id} />
                         {eventFoxer &&
                           renderAskEventFoxer?.({
                             foxer: eventFoxer,

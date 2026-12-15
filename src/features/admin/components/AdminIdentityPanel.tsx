@@ -17,6 +17,7 @@ import {
   type IdentityStatus,
 } from "@/shared/api/identity";
 import { pollWhileVisible } from "@/shared/lib/realtime";
+import { useFreshDocumentLinks } from "../hooks/useFreshDocumentLinks";
 
 const STATUS_STYLE: Record<IdentityStatus, { label: string; color: string }> = {
   pending: {
@@ -53,9 +54,12 @@ function dateLabel(value: string) {
 function DocumentPreview({
   label,
   file,
+  links,
 }: {
   label: string;
   file: IdentityReviewItem["idFile"];
+  // Links last 5 minutes; a stale one is refreshed before opening (app#565).
+  links: ReturnType<typeof useFreshDocumentLinks<IdentityReviewItem[]>>;
 }) {
   const isImage = file.type.startsWith("image/");
   return (
@@ -63,12 +67,17 @@ function DocumentPreview({
       href={file.url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={(e) => {
+        e.preventDefault();
+        void links.openInNewTab(file.id, file.url);
+      }}
       className="block w-full sm:w-56 rounded-xl border border-white/10 bg-black/30 overflow-hidden hover:border-accent/50 transition-colors"
     >
       {isImage ? (
         <img
           src={file.url}
           alt={label}
+          onError={() => links.refreshIfStale()}
           className="h-36 w-full object-cover"
         />
       ) : (
@@ -99,13 +108,14 @@ export default function AdminIdentityPanel() {
   const [reason, setReason] = useState("");
   const qc = useQueryClient();
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: [...IDENTITY_QUERY_KEY, "admin", status],
     queryFn: () => fetchIdentityQueue(status),
     refetchInterval: pollWhileVisible,
     placeholderData: keepPreviousData,
   });
   const items = data ?? [];
+  const documentLinks = useFreshDocumentLinks({ dataUpdatedAt, refetch });
 
   const review = useMutation({
     mutationFn: (input: {
@@ -160,7 +170,9 @@ export default function AdminIdentityPanel() {
       </div>
 
       {isLoading ? (
-        <div className="py-16 text-center text-white/30 text-sm">Loading...</div>
+        <div className="py-16 text-center text-white/30 text-sm">
+          Loading...
+        </div>
       ) : isError ? (
         <div className="py-16 px-6 text-center text-red-400 text-sm space-y-3">
           <p>
@@ -215,11 +227,16 @@ export default function AdminIdentityPanel() {
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <DocumentPreview label="ID" file={item.idFile} />
+                    <DocumentPreview
+                      label="ID"
+                      file={item.idFile}
+                      links={documentLinks}
+                    />
                     {item.selfieFile && (
                       <DocumentPreview
                         label="Selfie with ID"
                         file={item.selfieFile}
+                        links={documentLinks}
                       />
                     )}
                   </div>
