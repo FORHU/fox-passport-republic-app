@@ -36,10 +36,9 @@ connection, watch the **Messages** pane. That pane is the evidence.
 
 ## Accounts
 
-**One password for every account: `Password123!`** — `user.seeder.ts:81` and
-`partner.seeder.ts:13` both set `const SEED_PASSWORD = "Password123!"`, and
-every account below is hashed from it. Verified against a freshly seeded
-database on 8 Sep.
+For local verification with the updated API seed, set `SEED_PASSWORD` in
+the seeder's environment. For shared Dev verification, obtain access to
+an approved test account from the project owner.
 
 | Account | Is |
 |---|---|
@@ -55,9 +54,8 @@ database on 8 Sep.
 
 `multirole` and `partner` were seeded but never listed here.
 
-This table used to carry a different password per account —
-`Adminjun1234567890!`, `Usernanaymo@1234567890!` and so on. Those were real:
-they worked against the database this file was written against, which had been
+This table used to carry a different literal password per account (now redacted).
+Those worked against the database this file was written against, which had been
 seeded before the seeders were changed to one shared constant. They stopped
 working the moment that database was re-seeded. If you meet an old database that
 still takes them, it predates the change; re-seeding settles it.
