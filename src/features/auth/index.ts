@@ -11,7 +11,9 @@ export { default as RequireAuth } from "@/shared/auth/RequireAuth";
 export { useAuthStore } from "@/shared/auth/useAuthStore";
 export {
   useLogin,
-  useSignup,
+  useStartSignUp,
+  useVerifySignUpEmail,
+  useCompleteSignUp,
   useForgotPassword,
   useResetPassword,
   useVerifyEmail,

@@ -42,10 +42,20 @@ export interface User {
   /** Whether email and password sign-in works for this account (/profile). */
   hasPassword?: boolean;
   /**
-   * A Google account still without a username or a password (api#419): it
-   * goes to /account-setup before anything else. Sent by /profile.
+   * An account still without a username (api#817), or a Google one still
+   * without a password (api#419): it goes to /account-setup before anything
+   * else. Sent by /profile.
    */
   needsCredentialSetup?: boolean;
+  /** Whether account setup asks for a password too (/profile, api#817). */
+  needsPasswordSetup?: boolean;
+  /**
+   * The parts of `name`, asked separately at sign-up (api#817). Missing on
+   * accounts made before, and on Google and Facebook ones.
+   */
+  firstName?: string | null;
+  middleName?: string | null;
+  lastName?: string | null;
 }
 
 export interface LoginResponse {

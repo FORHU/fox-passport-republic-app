@@ -55,22 +55,55 @@ const confirmMismatchIssue = {
   },
 };
 
-export const signupSchema = z
+// --- SIGN-UP (api#817) ---
+// Three steps: the name and email, the code emailed to it, then the password.
+// No username: it is chosen at the first sign-in, on /account-setup.
+
+/** The API's longest name part (`NAME_PART_MAX`). */
+export const NAME_PART_MAX = 32;
+const NAME_PART_MESSAGE = `Use ${NAME_PART_MAX} characters or fewer`;
+// Letters of any alphabet with their accents (José, Zoë, Peña), spaces,
+// apostrophes and hyphens, as the mobile app allows.
+const NAME_LETTERS = /^[\p{L}\p{M}\s'’-]+$/u;
+const NAME_LETTERS_MESSAGE = "Name can only contain letters";
+
+const namePart = (required: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, required)
+    .max(NAME_PART_MAX, NAME_PART_MESSAGE)
+    .regex(NAME_LETTERS, NAME_LETTERS_MESSAGE);
+
+/** Step 1: first, middle (optional) and last name, and the email. */
+export const signupDetailsSchema = z.object({
+  firstName: namePart("First name is required"),
+  middleName: z
+    .string()
+    .trim()
+    .max(NAME_PART_MAX, NAME_PART_MESSAGE)
+    .refine((v) => v === "" || NAME_LETTERS.test(v), NAME_LETTERS_MESSAGE),
+  lastName: namePart("Last name is required"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Email is required")
+    .pipe(z.email("Enter a valid email address")),
+});
+
+export type SignupDetailsFormData = z.infer<typeof signupDetailsSchema>;
+
+/** Step 3: the password, typed twice, and the terms. */
+export const signupPasswordSchema = z
   .object({
-    email: z
-      .string()
-      .min(1, "Email is required")
-      .pipe(z.email("Enter a valid email address")),
     password: requiredPassword("Password is required"),
     confirmPassword: z.string().min(1, CONFIRM_PASSWORD_REQUIRED),
-    username: z.string().min(1, "Username is required").pipe(usernameSchema),
-    name: nameField("Full name is required").regex(/^[A-Za-z\s'-]+$/, "Name can only contain letters"),
-    mobileNumber: z.string().optional(),
     acceptedTerms: z.boolean().refine((v) => v === true, TERMS_REQUIRED),
   })
   .refine((d) => d.password === d.confirmPassword, confirmMismatchIssue);
 
-export type SignupFormData = z.infer<typeof signupSchema>;
+export type SignupPasswordFormData = z.infer<typeof signupPasswordSchema>;
 
 // --- ACCOUNT SETUP (api#419) ---
 /**

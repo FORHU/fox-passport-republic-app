@@ -22,6 +22,10 @@ export interface ProfileData {
   email: string;
   username: string;
   name: string;
+  /** Set by sign-up from api#817; null on older accounts. */
+  firstName?: string | null;
+  middleName?: string | null;
+  lastName?: string | null;
   phone: string;
   imgId: string;
   /** Home address — set during onboarding. */
