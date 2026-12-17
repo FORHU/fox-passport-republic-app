@@ -9,7 +9,10 @@ import {
   useInvitation,
   useRespondToInvitation,
 } from "@/features/invitation/hooks/useInvitation";
-import { invitationProblem } from "@/features/invitation/api/invitations";
+import {
+  closedDoorTeam,
+  invitationProblem,
+} from "@/features/invitation/api/invitations";
 import { whenWatched } from "@/features/invitation/lib/invitation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { SignUpPanel } from "./SignUpPanel";
@@ -69,7 +72,7 @@ export function InvitationPageClient({
         {isLoading ? (
           <LoadingState />
         ) : error || !data ? (
-          <ProblemState problem={invitationProblem(error)} />
+          <ProblemState error={error} />
         ) : data.eventCancelled ? (
           <Notice
             title={`${data.hostFirstName ?? "The host"} cancelled this event`}
@@ -734,12 +737,22 @@ function LoadingState() {
   );
 }
 
-function ProblemState({
-  problem,
-}: {
-  problem: ReturnType<typeof invitationProblem>;
-}) {
+function ProblemState({ error }: { error: unknown }) {
+  const problem = invitationProblem(error);
   if (problem === "closed") {
+    // While the event is on the guest may be at the door (api#802).
+    const team = closedDoorTeam(error);
+    if (team.length) {
+      return (
+        <>
+          <Notice
+            title="This event has already started"
+            body="Invitations can't be answered once the event is on."
+          />
+          <DoorTeamSection team={team} className="mt-4" />
+        </>
+      );
+    }
     return (
       <Notice
         title="This event has already started"
