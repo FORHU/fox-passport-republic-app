@@ -56,6 +56,13 @@ export const ADMIN_SECTIONS = [
     permission: "categories:manage",
   },
   {
+    label: "Specialty suggestions",
+    title: "Provider Specialty Suggestions",
+    icon: "medical_services",
+    id: "provider-specialties",
+    permission: "categories:manage",
+  },
+  {
     label: "Venues",
     title: "Venues",
     icon: "storefront",
