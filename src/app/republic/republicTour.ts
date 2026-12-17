@@ -8,7 +8,7 @@ export const REPUBLIC_TOUR_KEY = "republic";
 export const REPUBLIC_TOUR: TourStep[] = [
   {
     title: "Welcome to the Republic",
-    body: "The community feed: posts from citizens, Foxers and partners. Here's how to find your way around.",
+    body: "The community feed: posts from Foxers and partners. Here's how to find your way around.",
   },
   {
     target: "republic-sidebar",

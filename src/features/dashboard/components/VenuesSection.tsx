@@ -9,6 +9,7 @@ import { EmptyState } from "./EmptyState";
 import { PaginationBar } from "./PaginationBar";
 import { Money } from "@/shared/components/ui/Money";
 import { assetUrl } from "@/shared/lib/assets";
+import { RejectionNote } from "./RejectionNote";
 
 interface VenuesSectionProps {
   venues: VenueItem[];
@@ -129,6 +130,11 @@ export function VenuesSection({
                       onStatusChange={(s) => onStatusChange(vn.id, s)}
                     />
                   </div>
+                  <RejectionNote
+                    status={vn.status}
+                    reason={vn.rejectionReason}
+                    className="mt-2"
+                  />
                   {isLive ? (
                     <div className="mt-4 grid grid-cols-3 gap-4 border-t border-white/5 pt-4">
                       <div>

@@ -91,6 +91,11 @@ function money(n: number) {
   return formatCurrency(Number(n ?? 0));
 }
 
+function rejectionReasonIsValid(reason: string) {
+  const length = reason.trim().length;
+  return length >= 10 && length <= 1000;
+}
+
 function Empty({ label }: { label: string }) {
   return (
     <div className="py-16 flex flex-col items-center gap-3 text-white/20">
@@ -104,7 +109,7 @@ function Empty({ label }: { label: string }) {
 
 function RefundDisputesTab() {
   const qc = useQueryClient();
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isFetching } = useQuery<{
@@ -145,12 +150,12 @@ function RefundDisputesTab() {
     mutationFn: ({
       id,
       action,
-      adminNotes,
+      reason,
     }: {
       id: string;
       action: "approve" | "reject";
-      adminNotes?: string;
-    }) => api.patch(`/admin/disputes/${id}/resolve`, { action, adminNotes }),
+      reason?: string;
+    }) => api.patch(`/admin/disputes/${id}/resolve`, { action, reason }),
     onSuccess: () => {
       toast.success("Dispute resolved");
       qc.invalidateQueries({ queryKey: ["admin", "disputes"] });
@@ -166,7 +171,10 @@ function RefundDisputesTab() {
 
   return (
     <div className="divide-y divide-white/5">
-      {disputes.map((d: any) => (
+      {disputes.map((d: any) => {
+        const reason = reasons[d.id] ?? "";
+        const canReject = rejectionReasonIsValid(reason);
+        return (
         <div
           key={d.id}
           className="px-8 py-6 hover:bg-white/2 transition-colors"
@@ -200,21 +208,32 @@ function RefundDisputesTab() {
           </div>
 
           {!d.resolved && (
-            <div className="mt-4 flex flex-col sm:flex-row gap-3">
-              <input
-                value={notes[d.id] ?? ""}
-                onChange={(e) =>
-                  setNotes((n) => ({ ...n, [d.id]: e.target.value }))
-                }
-                placeholder="Admin notes (optional)…"
-                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs text-white placeholder-white/20 focus:outline-none focus:border-white/20"
-              />
+            <div className="mt-4 flex flex-col sm:flex-row gap-3 sm:items-start">
+              <div className="flex-1 space-y-1.5">
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  aria-label="Reason for rejecting refund"
+                  value={reason}
+                  onChange={(e) =>
+                    setReasons((current) => ({
+                      ...current,
+                      [d.id]: e.target.value,
+                    }))
+                  }
+                  placeholder="Reason for rejecting (10–1,000 characters)"
+                  className="w-full resize-y bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs text-white placeholder-white/20 focus:outline-none focus:border-white/20"
+                />
+                <p className="text-[10px] text-white/35">
+                  {reason.trim().length}/1,000 characters. At least 10 are
+                  required to reject.
+                </p>
+              </div>
               <button
                 onClick={() =>
                   resolve.mutate({
                     id: d.id,
                     action: "approve",
-                    adminNotes: notes[d.id],
                   })
                 }
                 disabled={resolve.isPending}
@@ -227,10 +246,10 @@ function RefundDisputesTab() {
                   resolve.mutate({
                     id: d.id,
                     action: "reject",
-                    adminNotes: notes[d.id],
+                    reason: reason.trim(),
                   })
                 }
-                disabled={resolve.isPending}
+                disabled={resolve.isPending || !canReject}
                 className="px-5 py-2 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold hover:bg-red-500/30 transition-colors disabled:opacity-40"
               >
                 Reject
@@ -245,7 +264,8 @@ function RefundDisputesTab() {
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
       <QueuePager
         pagination={data?.pagination}
         page={page}

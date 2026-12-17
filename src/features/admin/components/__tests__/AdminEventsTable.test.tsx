@@ -74,4 +74,29 @@ describe("AdminEventsTable", () => {
       ),
     );
   });
+
+  // D6: a rejection needs a reason of 10 to 1,000 characters, sent trimmed.
+  it("rejects only with a reason of at least 10 characters, sent trimmed", async () => {
+    renderTable();
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+
+    const box = screen.getByPlaceholderText(/Event details are incomplete/);
+    expect(box).toHaveAttribute("maxLength", "1000");
+    const confirm = screen.getByRole("button", { name: "Confirm Rejection" });
+
+    fireEvent.change(box, { target: { value: "  123456789  " } });
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText("1 more character required")).toBeInTheDocument();
+
+    fireEvent.change(box, { target: { value: "  Blurry photos.  " } });
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/admin/event-templates/pending-template-1/reject",
+        { reason: "Blurry photos." },
+      ),
+    );
+  });
 });

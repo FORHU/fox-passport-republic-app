@@ -158,7 +158,7 @@ export default function AdminReviewPanel() {
                         <p className="text-white truncate">
                           {booking.user?.name ||
                             booking.user?.email ||
-                            "Deleted user"}
+                            "Deleted User"}
                         </p>
                         <p className="text-xs text-white/40">
                           {booking.guestCount} guests ·{" "}

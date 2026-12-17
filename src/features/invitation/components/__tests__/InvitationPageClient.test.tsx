@@ -120,6 +120,22 @@ describe("InvitationPageClient", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists who runs the door once the event has started, while it is on (api#802)", async () => {
+    h.fetch.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          doorTeam: [{ name: "Omar Owner", photo: null, role: "owner" }],
+        },
+      },
+    });
+    renderPage();
+    expect(await screen.findByText(/already started/i)).toBeInTheDocument();
+    expect(screen.getByText("Who runs the door")).toBeInTheDocument();
+    expect(screen.getByText("Omar Owner")).toBeInTheDocument();
+    expect(screen.queryByText(/see you at the next one/i)).toBeNull();
+  });
+
   it("opens the envelope, then answers when the guest picks", async () => {
     h.fetch.mockResolvedValue(invitation());
     h.respond.mockResolvedValue(

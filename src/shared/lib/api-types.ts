@@ -27,6 +27,7 @@ export type BackendAsset = {
   ownerId?: Id | null;
   category?: string | null;
   images?: BackendImage[] | null;
+  rejectionReason?: string | null;
 };
 
 export type BackendService = {
@@ -41,6 +42,7 @@ export type BackendService = {
   city?: string | null;
   country?: string | null;
   images?: BackendImage[] | null;
+  rejectionReason?: string | null;
 };
 
 export type CreateAssetPayload = {

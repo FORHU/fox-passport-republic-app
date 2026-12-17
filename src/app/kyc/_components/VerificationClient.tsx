@@ -22,6 +22,7 @@ interface MyRoleRequest extends RequestWithExperience {
   id: string;
   roleType: RoleType;
   status: RoleRequestStatus;
+  rejectionReason?: string | null;
 }
 
 /**
@@ -237,6 +238,12 @@ export function VerificationClient() {
                         {experience && (
                           <span className="block text-xs text-white/50">
                             {experience}
+                          </span>
+                        )}
+                        {/* Why it was refused, as the admin wrote it (D6). */}
+                        {r.status === "rejected" && r.rejectionReason && (
+                          <span className="block text-xs text-white/60">
+                            Reason: {r.rejectionReason}
                           </span>
                         )}
                       </span>

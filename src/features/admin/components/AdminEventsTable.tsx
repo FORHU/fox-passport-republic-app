@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/shared/lib/axios";
 import { toast } from "sonner";
+import {
+  REJECTION_REASON_MAX,
+  REJECTION_REASON_MIN as MIN_REJECTION_REASON_LENGTH,
+} from "@/shared/lib/rejectionReason";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { hasPermission } from "@/shared/lib/permissions";
@@ -18,7 +22,6 @@ interface EventsTableProps {
   isLoading: boolean;
 }
 
-const MIN_REJECTION_REASON_LENGTH = 20;
 const PAGE_SIZE = 5;
 
 export const AdminEventsTable: React.FC<EventsTableProps> = ({
@@ -144,6 +147,7 @@ export const AdminEventsTable: React.FC<EventsTableProps> = ({
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="e.g. Event details are incomplete, capacity exceeds venue limits"
                 rows={4}
+                maxLength={REJECTION_REASON_MAX}
                 disabled={updatingId === rejectingEvent.id}
                 className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-red-500/50 resize-none disabled:opacity-50"
               />

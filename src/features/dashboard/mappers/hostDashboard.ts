@@ -102,5 +102,6 @@ export function mapBackendVenueToVenueItem(venue: unknown): VenueItem {
     bookings: v?.bookings ?? "New",
     revenue: v?.revenue != null ? Number(v.revenue) : null,
     img,
+    rejectionReason: v?.rejectionReason ?? null,
   };
 }

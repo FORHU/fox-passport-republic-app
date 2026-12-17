@@ -1,4 +1,5 @@
 import api from "@/shared/lib/axios";
+import type { DoorTeamMember } from "@/shared/components/door-team/door-team.types";
 import type {
   Invitation,
   InvitationAnswer,
@@ -25,6 +26,13 @@ export async function respondToInvitation(
     { status },
   );
   return resp.data?.data;
+}
+
+/** Who runs the door, sent with the 409 while the event is on (api#802). */
+export function closedDoorTeam(error: unknown): DoorTeamMember[] {
+  const team = (error as { response?: { data?: { doorTeam?: unknown } } })
+    ?.response?.data?.doorTeam;
+  return Array.isArray(team) ? (team as DoorTeamMember[]) : [];
 }
 
 /**
