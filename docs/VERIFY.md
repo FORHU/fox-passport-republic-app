@@ -36,9 +36,10 @@ connection, watch the **Messages** pane. That pane is the evidence.
 
 ## Accounts
 
-For local verification with the updated API seed, set `SEED_PASSWORD` in
-the seeder's environment. For shared Dev verification, obtain access to
-an approved test account from the project owner.
+**Passwords are never written here.** A local seed gives every account the
+`SEED_PASSWORD` you set when you seed (API `prisma/seeder/seed-safety.ts`;
+there is no built-in one). On dev, each account has its own password, kept
+in the team's password manager.
 
 | Account | Is |
 |---|---|
