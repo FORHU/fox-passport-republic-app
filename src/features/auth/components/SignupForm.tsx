@@ -5,10 +5,18 @@ import { useForm, SubmitHandler, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Check } from "lucide-react";
 
-import { useSignup } from "@/features/auth/hooks/useAuth";
 import {
-  signupSchema,
-  SignupFormData,
+  clock,
+  useSignUpSteps,
+  type SignUpSteps,
+} from "@/features/auth/hooks/useSignUpSteps";
+import {
+  signupDetailsSchema,
+  signupPasswordSchema,
+  verifyEmailSchema,
+  type SignupDetailsFormData,
+  type SignupPasswordFormData,
+  type VerifyEmailFormData,
   FIX_HIGHLIGHTED_FIELDS,
 } from "@/shared/lib/schema";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
@@ -88,14 +96,322 @@ const SocialButtons = ({ compact }: { compact: boolean }) => (
   </div>
 );
 
+const SUBMIT_CLASS =
+  "btn-neon w-full rounded-xl bg-accent text-black font-bold text-sm sm:text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-70 disabled:cursor-not-allowed text-center relative overflow-hidden";
+
+const TITLES = {
+  details: {
+    title: (
+      <>
+        Join the <span className="text-gradient-lime">Hype</span>
+      </>
+    ),
+    subtitle: "Unlock exclusive events and meet your crew.",
+  },
+  code: { title: <>Verify your email</>, subtitle: null },
+  password: {
+    title: <>Set a password</>,
+    subtitle: "Keep your bookings and tickets safe.",
+  },
+} as const;
+
+/** The inline errors carry the detail; one toast id, so they don't stack. */
+const onInvalid = () =>
+  toast.error(FIX_HIGHLIGHTED_FIELDS, { id: "signup-invalid" });
+
+function SubmitButton({
+  pending,
+  label,
+  pendingLabel,
+  compact,
+}: {
+  pending: boolean;
+  label: string;
+  pendingLabel: string;
+  compact: boolean;
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className={`${SUBMIT_CLASS} ${compact ? "sm:col-span-2 py-3" : "py-3 sm:py-4 mt-2"}`}
+    >
+      {pending ? (
+        <>
+          <Loader2 aria-hidden="true" className="animate-spin w-5 h-5" />
+          <span className="sr-only">{pendingLabel}</span>
+        </>
+      ) : (
+        <>
+          <span className="relative z-10 flex items-center justify-center gap-2">
+            {label}
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform"
+            >
+              arrow_forward
+            </span>
+          </span>
+          <div className="absolute inset-0 -translate-x-full group-hover:translate-x-0 bg-white/30 transition-transform duration-300 ease-out skew-x-12"></div>
+        </>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Sign-up in three steps (api#817): the name and email, the code emailed to
+ * it, then the password. No username: /account-setup asks for one after.
+ * The same form opens in the dialog, on /auth and on the invitation page.
+ */
 export default function SignupForm({
   compact = false,
 }: {
   /** Set inside a page that has its own heading: no title, fields in pairs. */
   compact?: boolean;
 }) {
-  const signupMutation = useSignup();
+  const steps = useSignUpSteps();
   const { toggleView } = useAuthStore();
+  const { title, subtitle } = TITLES[steps.step];
+
+  return (
+    <div className="animate-in fade-in slide-in-from-left-8 duration-300">
+      <div className={compact ? "hidden" : "text-center mb-5 sm:mb-8"}>
+        <AuthDialogTitle className="text-2xl sm:text-3xl font-display font-bold text-white mb-2">
+          {title}
+        </AuthDialogTitle>
+        <p className="text-gray-400 text-sm">
+          {steps.step === "code" ? (
+            <>
+              We sent a 6-digit code to{" "}
+              <span className="text-white font-bold">{steps.codeSentTo}</span>
+            </>
+          ) : (
+            subtitle
+          )}
+        </p>
+      </div>
+
+      <p
+        className={`text-[11px] font-bold uppercase tracking-widest text-white/40 ${compact ? "mb-2" : "mb-3"}`}
+      >
+        Step {steps.number} of 3
+      </p>
+
+      {steps.step === "details" && (
+        <DetailsStep steps={steps} compact={compact} />
+      )}
+      {steps.step === "code" && <CodeStep steps={steps} compact={compact} />}
+      {steps.step === "password" && (
+        <PasswordStep steps={steps} compact={compact} />
+      )}
+
+      {/* Footer Switch */}
+      <div className={`text-center ${compact ? "mt-3" : "mt-6"}`}>
+        <p className="text-sm text-gray-400">
+          Already have an account?{" "}
+          <button
+            type="button"
+            onClick={toggleView}
+            className="font-bold text-white hover:text-accent transition-colors relative inline-block group"
+          >
+            Log in
+            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-accent transition-all group-hover:w-full"></span>
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const formClass = (compact: boolean) =>
+  compact
+    ? "grid items-start gap-2.5 sm:grid-cols-2 [&_input[type=email]]:py-2.5! [&_input[type=password]]:py-2.5! [&_input[type=text]]:py-2.5!"
+    : "space-y-4";
+
+/** Step 1: Google and Facebook, then the name and email, and Continue. */
+function DetailsStep({
+  steps,
+  compact,
+}: {
+  steps: SignUpSteps;
+  compact: boolean;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SignupDetailsFormData>({
+    resolver: zodResolver(signupDetailsSchema),
+    mode: "onChange",
+    defaultValues: steps.details ?? {
+      firstName: "",
+      middleName: "",
+      lastName: "",
+      email: "",
+    },
+  });
+
+  return (
+    <>
+      <SocialButtons compact={compact} />
+
+      <div
+        className={`relative flex items-center ${compact ? "py-1 mb-2" : "py-2 mb-4 sm:mb-6"}`}
+      >
+        <div className="grow border-t border-white/10"></div>
+        <span className="shrink-0 mx-4 text-xs font-medium text-white/30 uppercase tracking-widest">
+          Or sign up with email
+        </span>
+        <div className="grow border-t border-white/10"></div>
+      </div>
+
+      {/* noValidate: the browser's own email check would cancel the submit
+          before zod shows any error. */}
+      <form
+        className={formClass(compact)}
+        noValidate
+        onSubmit={handleSubmit(steps.submitDetails, onInvalid)}
+      >
+        <TextField
+          {...register("firstName")}
+          label="FIRST NAME"
+          placeholder="e.g. Fox"
+          type="text"
+          autoComplete="given-name"
+          autoCapitalize="words"
+          required
+          error={errors.firstName?.message}
+        />
+
+        <TextField
+          {...register("middleName")}
+          label="MIDDLE NAME (OPTIONAL)"
+          placeholder="e.g. William"
+          type="text"
+          autoComplete="additional-name"
+          autoCapitalize="words"
+          error={errors.middleName?.message}
+        />
+
+        <TextField
+          {...register("lastName")}
+          label="LAST NAME"
+          placeholder="e.g. Mulder"
+          type="text"
+          autoComplete="family-name"
+          autoCapitalize="words"
+          required
+          error={errors.lastName?.message}
+        />
+
+        <TextField
+          {...register("email")}
+          label="EMAIL ADDRESS"
+          placeholder="name@example.com"
+          type="email"
+          autoComplete="email"
+          required
+          error={errors.email?.message}
+        />
+
+        <SubmitButton
+          pending={steps.sending}
+          label="Continue"
+          pendingLabel="Sending a code…"
+          compact={compact}
+        />
+      </form>
+    </>
+  );
+}
+
+/** Step 2: the 6-digit code, Resend after a countdown, and Change email. */
+function CodeStep({
+  steps,
+  compact,
+}: {
+  steps: SignUpSteps;
+  compact: boolean;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<VerifyEmailFormData>({
+    resolver: zodResolver(verifyEmailSchema),
+  });
+  const canResend = steps.secondsLeft <= 0 && !steps.sending;
+
+  return (
+    <>
+      {compact && (
+        <p className="mb-2 text-sm text-gray-400">
+          We sent a 6-digit code to{" "}
+          <span className="text-white font-bold">{steps.codeSentTo}</span>
+        </p>
+      )}
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={handleSubmit((d) => steps.submitCode(d.otpCode))}
+      >
+        <TextField
+          {...register("otpCode")}
+          label="VERIFICATION CODE"
+          labelClassName="block text-xs font-bold text-white/70 mb-1.5 ml-1"
+          inputClassName="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 sm:py-3.5 text-white placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/50 focus:bg-white/10 transition-all font-medium text-center text-2xl tracking-widest"
+          placeholder="------"
+          maxLength={6}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          type="text"
+          autoFocus
+          required
+          error={errors.otpCode?.message}
+        />
+
+        <SubmitButton
+          pending={steps.verifying}
+          label="Verify Email"
+          pendingLabel="Verifying…"
+          compact={false}
+        />
+      </form>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={steps.resend}
+          disabled={!canResend}
+          className="text-sm font-bold text-accent hover:underline disabled:text-white/40 disabled:no-underline"
+        >
+          {steps.secondsLeft > 0
+            ? `Resend code in ${clock(steps.secondsLeft)}`
+            : steps.sending
+              ? "Sending..."
+              : "Resend code"}
+        </button>
+        <button
+          type="button"
+          onClick={steps.back}
+          className="text-sm font-bold text-white/60 hover:text-white transition-colors"
+        >
+          Change email
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Step 3: the password twice, the terms, and Create account. */
+function PasswordStep({
+  steps,
+  compact,
+}: {
+  steps: SignUpSteps;
+  compact: boolean;
+}) {
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [hasReadCharter, setHasReadCharter] = React.useState(false);
@@ -111,90 +427,22 @@ export default function SignupForm({
     handleSubmit,
     setValue,
     formState: { errors },
-    reset,
-  } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema),
+  } = useForm<SignupPasswordFormData>({
+    resolver: zodResolver(signupPasswordSchema),
     mode: "onChange",
     defaultValues: { acceptedTerms: false },
   });
 
-  React.useEffect(() => {
-    reset();
-  }, [reset]);
-
-  const onSignup: SubmitHandler<SignupFormData> = (data) =>
-    signupMutation.mutate(data);
-
-  // The inline errors carry the detail; react-hook-form focuses the first
-  // invalid field. One toast id, so repeated submits don't stack toasts.
-  const onInvalid = () =>
-    toast.error(FIX_HIGHLIGHTED_FIELDS, { id: "signup-invalid" });
+  const onSubmit: SubmitHandler<SignupPasswordFormData> = (data) =>
+    steps.submitPassword(data);
 
   return (
-    <div className="animate-in fade-in slide-in-from-left-8 duration-300">
-      <div className={compact ? "hidden" : "text-center mb-5 sm:mb-8"}>
-        <AuthDialogTitle className="text-2xl sm:text-3xl font-display font-bold text-white mb-2">
-          Join the <span className="text-gradient-lime">Hype</span>
-        </AuthDialogTitle>
-        <p className="text-gray-400 text-sm">
-          Unlock exclusive events and meet your crew.
-        </p>
-      </div>
-
-      <SocialButtons compact={compact} />
-
-      <div
-        className={`relative flex items-center ${compact ? "py-1 mb-2" : "py-2 mb-4 sm:mb-6"}`}
-      >
-        <div className="grow border-t border-white/10"></div>
-        <span className="shrink-0 mx-4 text-xs font-medium text-white/30 uppercase tracking-widest">
-          Or sign up with email
-        </span>
-        <div className="grow border-t border-white/10"></div>
-      </div>
-
-      {/* noValidate: the browser's own checks (the required checkbox, the
-          email format) would cancel the submit before zod shows any error. */}
+    <>
       <form
-        className={
-          compact
-            ? "grid items-start gap-2.5 sm:grid-cols-2 [&_input[type=email]]:py-2.5! [&_input[type=password]]:py-2.5! [&_input[type=text]]:py-2.5!"
-            : "space-y-4"
-        }
+        className={formClass(compact)}
         noValidate
-        onSubmit={handleSubmit(onSignup, onInvalid)}
+        onSubmit={handleSubmit(onSubmit, onInvalid)}
       >
-        <TextField
-          {...register("name")}
-          label="FULL NAME"
-          placeholder="e.g. Fox Mulder"
-          type="text"
-          autoComplete="name"
-          required
-          error={errors.name?.message}
-        />
-
-        <TextField
-          {...register("email")}
-          label="EMAIL ADDRESS"
-          placeholder="name@example.com"
-          type="email"
-          autoComplete="email"
-          required
-          error={errors.email?.message}
-        />
-
-        <TextField
-          className={compact ? "sm:col-span-2" : undefined}
-          {...register("username")}
-          label="USERNAME"
-          placeholder="fox_mulder"
-          type="text"
-          autoComplete="username"
-          required
-          error={errors.username?.message}
-        />
-
         <TextField
           {...register("password")}
           label="PASSWORD"
@@ -305,48 +553,21 @@ export default function SignupForm({
           />
         )}
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={signupMutation.isPending}
-          className={`btn-neon w-full ${compact ? "sm:col-span-2 py-3" : "py-3 sm:py-4 mt-2"} rounded-xl bg-accent text-black font-bold text-sm sm:text-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-70 disabled:cursor-not-allowed text-center relative overflow-hidden`}
-        >
-          {signupMutation.isPending ? (
-            <>
-              <Loader2 aria-hidden="true" className="animate-spin w-5 h-5" />
-              <span className="sr-only">Signing up…</span>
-            </>
-          ) : (
-            <>
-              <span className="relative z-10 flex items-center justify-center gap-2">
-                Sign Up
-                <span
-                  aria-hidden="true"
-                  className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform"
-                >
-                  arrow_forward
-                </span>
-              </span>
-              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-0 bg-white/30 transition-transform duration-300 ease-out skew-x-12"></div>
-            </>
-          )}
-        </button>
+        <SubmitButton
+          pending={steps.creating}
+          label="Create account"
+          pendingLabel="Creating your account…"
+          compact={compact}
+        />
       </form>
 
-      {/* Footer Switch */}
-      <div className={`text-center ${compact ? "mt-3" : "mt-6"}`}>
-        <p className="text-sm text-gray-400">
-          Already have an account?{" "}
-          <button
-            type="button"
-            onClick={toggleView}
-            className="font-bold text-white hover:text-accent transition-colors relative inline-block group"
-          >
-            Log in
-            <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-accent transition-all group-hover:w-full"></span>
-          </button>
-        </p>
-      </div>
-    </div>
+      <button
+        type="button"
+        onClick={steps.back}
+        className="mt-3 block w-full text-center text-sm font-bold text-white/60 hover:text-white transition-colors"
+      >
+        Back
+      </button>
+    </>
   );
 }

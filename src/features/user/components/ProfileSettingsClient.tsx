@@ -16,7 +16,7 @@ import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import SearchableDropdown from "@/shared/components/ui/SearchableDropdown";
 import { cn } from "@/shared/lib/utils";
-import { usernameSchema } from "@/shared/lib/schema";
+import { signupDetailsSchema, usernameSchema } from "@/shared/lib/schema";
 import { PhoneNumberInput } from "@/shared/components/ui/PhoneNumberInput";
 import {
   phoneExample,
@@ -37,11 +37,32 @@ import {
 export type SettingsSection =
   "profile" | "privacy" | "security" | "connections" | "danger";
 
-type ValidatedField = "username" | "phone";
+type NameField = "firstName" | "middleName" | "lastName";
+type ValidatedField = NameField | "username" | "phone";
+const NAME_FIELDS: NameField[] = ["firstName", "middleName", "lastName"];
 // How each field is named in the "things to fix" summary.
 const FIELD_FIXES: Record<ValidatedField, string> = {
+  firstName: "Fix your first name",
+  middleName: "Fix your middle name",
+  lastName: "Fix your last name",
   username: "Fix your username",
   phone: "Fix your phone number",
+};
+
+const NAME_LABELS: Record<NameField, string> = {
+  firstName: "First Name",
+  middleName: "Middle Name (optional)",
+  lastName: "Last Name",
+};
+const NAME_PLACEHOLDERS: Record<NameField, string> = {
+  firstName: "e.g. Fox",
+  middleName: "e.g. William",
+  lastName: "e.g. Mulder",
+};
+const NAME_AUTOCOMPLETE: Record<NameField, string> = {
+  firstName: "given-name",
+  middleName: "additional-name",
+  lastName: "family-name",
 };
 
 function schemaError(schema: ZodType, value: string) {
@@ -134,7 +155,11 @@ export default function ProfileSettingsClient({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   // Profile form
-  const [name, setName] = useState("");
+  const [nameParts, setNameParts] = useState<Record<NameField, string>>({
+    firstName: "",
+    middleName: "",
+    lastName: "",
+  });
   const [username, setUsername] = useState("");
   // E.164 (`+639171234567`) or ""; the input shows it formatted for
   // `phoneCountry` (PhoneNumberInput).
@@ -181,13 +206,25 @@ export default function ProfileSettingsClient({
     schemaError(
       field === "phone"
         ? phoneSchema(country, allowedPhoneCountries)
-        : usernameSchema,
+        : field === "username"
+          ? usernameSchema
+          : signupDetailsSchema.shape[field],
       value,
     );
 
+  // Older accounts have only a full name (api#817): their parts are sent, and
+  // so must be complete, only once one of them is changed.
+  const namesChanged = NAME_FIELDS.some(
+    (f) => nameParts[f].trim() !== (profile?.[f] ?? "").trim(),
+  );
+
   useEffect(() => {
     if (profile) {
-      setName(profile.name ?? "");
+      setNameParts({
+        firstName: profile.firstName ?? "",
+        middleName: profile.middleName ?? "",
+        lastName: profile.lastName ?? "",
+      });
       setUsername(profile.username ?? "");
       const saved = splitPhone(profile.phone ?? "");
       setPhone(toE164(profile.phone ?? ""));
@@ -231,18 +268,26 @@ export default function ProfileSettingsClient({
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const errors = {
+    const errors: Partial<Record<ValidatedField, string>> = {
       username: fieldError("username", username),
       phone: fieldError("phone", phone),
     };
+    if (namesChanged) {
+      for (const f of NAME_FIELDS) errors[f] = fieldError(f, nameParts[f]);
+    }
     setFieldErrors(errors);
-    setSaveBlocked(!!(errors.username || errors.phone));
-    if (errors.username || errors.phone) return;
+    const blocked = Object.values(errors).some(Boolean);
+    setSaveBlocked(blocked);
+    if (blocked) return;
 
     setIsSaving(true);
     try {
       await updateProfile({
-        name: name.trim() || undefined,
+        ...(namesChanged && {
+          firstName: nameParts.firstName.trim(),
+          middleName: nameParts.middleName.trim(),
+          lastName: nameParts.lastName.trim(),
+        }),
         username: usernameSchema.parse(username),
         // E.164, or "" on purpose: it clears a saved number.
         phone: phoneSchema(phoneCountry, allowedPhoneCountries).parse(phone),
@@ -255,7 +300,7 @@ export default function ProfileSettingsClient({
     } catch (err: any) {
       const data = err?.response?.data;
       const message = data?.message ?? "Failed to update profile";
-      if (data?.field === "username" || data?.field === "phone") {
+      if (data?.field && data.field in FIELD_FIXES) {
         setFieldErrors((prev) => ({ ...prev, [data.field]: message }));
       } else {
         setFormError(message);
@@ -440,15 +485,41 @@ export default function ProfileSettingsClient({
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Full Name" icon="badge">
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Your full name"
-                      className="input-field"
-                    />
-                  </Field>
+                  {NAME_FIELDS.map((f) => (
+                    <Field
+                      key={f}
+                      label={NAME_LABELS[f]}
+                      icon="badge"
+                      htmlFor={f}
+                      error={fieldErrors[f]}
+                      errorId={`${f}-error`}
+                    >
+                      <FieldControl invalid={!!fieldErrors[f]}>
+                        <input
+                          id={f}
+                          type="text"
+                          value={nameParts[f]}
+                          onChange={(e) =>
+                            setNameParts((prev) => ({
+                              ...prev,
+                              [f]: e.target.value,
+                            }))
+                          }
+                          onBlur={() =>
+                            namesChanged && checkOnBlur(f, nameParts[f])
+                          }
+                          placeholder={NAME_PLACEHOLDERS[f]}
+                          autoComplete={NAME_AUTOCOMPLETE[f]}
+                          autoCapitalize="words"
+                          aria-invalid={fieldErrors[f] ? true : undefined}
+                          aria-describedby={
+                            fieldErrors[f] ? `${f}-error` : undefined
+                          }
+                          className="input-field"
+                        />
+                      </FieldControl>
+                    </Field>
+                  ))}
                   <Field
                     label="Username"
                     icon="alternate_email"

@@ -39,21 +39,20 @@ describe("AuthModal at booking", () => {
     expect(screen.getByText("Your package")).toBeTruthy();
     expect(screen.getByText("Garden Wedding")).toBeTruthy();
     for (const label of [
-      "FULL NAME",
+      "FIRST NAME",
+      "MIDDLE NAME (OPTIONAL)",
+      "LAST NAME",
       "EMAIL ADDRESS",
-      "USERNAME",
-      "PASSWORD",
-      "CONFIRM PASSWORD",
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
-    expect(screen.getByRole("button", { name: /Sign Up/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
   });
 
   it("is the plain modal when there is no package", () => {
     useAuthStore.getState().openSignup();
     renderModal();
     expect(screen.queryByText("Your package")).toBeNull();
-    expect(screen.getByText("FULL NAME")).toBeTruthy();
+    expect(screen.getByText("FIRST NAME")).toBeTruthy();
   });
 });
