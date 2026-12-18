@@ -39,6 +39,17 @@ const only = (template: EventTemplateDetail) => {
 };
 
 describe("Package line status (app#527)", () => {
+  it("omits an explicitly withdrawn Supplier line from the included items", () => {
+    expect(
+      packageContents(
+        withService({
+          supplierWithdrawnAt: "2026-12-18T00:00:00.000Z",
+          service: photos(),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
   it.each(["accepted", "secured"])(
     "shows a %s line's item and provider with no label",
     (status) => {
