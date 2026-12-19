@@ -4,6 +4,7 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useRoleAccess } from "@/shared/auth/useRoleAccess";
 import { canAccessCreatorDashboard } from "@/shared/lib/dashboard-path";
 import { isEventCoordinator } from "@/shared/lib/event-coordinator";
+import { isNavActive } from "@/shared/lib/app-nav";
 
 export interface CreatorNavLink {
   label: string;
@@ -120,7 +121,10 @@ export function useCreatorNavLinks() {
 
 /** The overview matches only itself; every other section, its subpages too. */
 export function isCreatorLinkActive(pathname: string, href: string): boolean {
+  // Overview matches exactly; every other link also covers its sub-pages,
+  // segment-safe, so "/creator-dashboard/events" doesn't light up on a
+  // sibling like "/creator-dashboard/events-archive".
   return href === "/creator-dashboard"
     ? pathname === href
-    : pathname.startsWith(href);
+    : isNavActive(pathname, href);
 }
