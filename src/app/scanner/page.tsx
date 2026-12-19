@@ -18,7 +18,7 @@ export default async function ScannerPage() {
           href={back}
           label={back === "/user" ? "Passport" : "Dashboard"}
         />
-        <span className="text-[11px] font-mono text-accent">
+        <span className="text-xs font-mono text-accent">
           FoxCheck v2.4
         </span>
       </div>
