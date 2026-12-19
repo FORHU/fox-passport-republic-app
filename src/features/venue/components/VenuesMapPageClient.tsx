@@ -162,7 +162,7 @@ function VenueListCard({
             </h3>
             {venue.category && (
               <span
-                className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
+                className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
                 style={categoryBadgeStyle(venue.category)}
               >
                 {CATEGORY_LABELS[venue.category] ?? venue.category}
@@ -174,13 +174,13 @@ function VenueListCard({
               {venue.location}
             </p>
           )}
-          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-white/70">
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-white/70">
             {venue.rating > 0 && (
               <span className="flex items-center gap-1">
                 <Star className="w-3 h-3 fill-accent text-accent" />
                 {venue.rating.toFixed(1)}
                 {venue.reviews > 0 && (
-                  <span className="text-white/50">({venue.reviews})</span>
+                  <span className="text-white/60">({venue.reviews})</span>
                 )}
               </span>
             )}
@@ -194,14 +194,14 @@ function VenueListCard({
           <div className="flex items-center justify-between mt-auto pt-2">
             <p className="text-sm font-bold text-white">
               <Money amount={venue.price} />
-              <span className="text-[10px] font-normal text-white/60">
+              <span className="text-xs font-normal text-white/60">
                 /{venueRateUnit(venue.billingRate)}
               </span>
             </p>
             <Link
               href={`/venues/${venue.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors"
+              className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors"
             >
               Book Now
             </Link>
@@ -251,7 +251,7 @@ function VenueDetailCard({
         </button>
         {venue.category && (
           <span
-            className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow"
+            className="absolute top-3 left-3 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow"
             style={categoryBadgeStyle(venue.category, { onPhoto: true })}
           >
             {CATEGORY_LABELS[venue.category] ?? venue.category}
@@ -275,7 +275,7 @@ function VenueDetailCard({
               <Star className="w-3.5 h-3.5 fill-accent text-accent" />
               {venue.rating.toFixed(1)}
               {venue.reviews > 0 && (
-                <span className="text-white/50">
+                <span className="text-white/60">
                   ({venue.reviews} review{venue.reviews === 1 ? "" : "s"})
                 </span>
               )}
@@ -298,7 +298,7 @@ function VenueDetailCard({
         {/* Same Building / Complex Companions */}
         {buildingCompanions && buildingCompanions.length > 0 && (
           <div className="pt-2.5 border-t border-white/10 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-warning">
               <span>🏢</span>
               <span>
                 Also in this building ({buildingCompanions.length + 1}{" "}
@@ -316,7 +316,7 @@ function VenueDetailCard({
                   <span className="font-bold text-white truncate max-w-[130px] group-hover:text-accent transition-colors">
                     {comp.name}
                   </span>
-                  <span className="text-[10px] text-lime-400 font-bold">
+                  <span className="text-xs text-success font-bold">
                     <Money amount={comp.price} />
                   </span>
                 </button>
@@ -792,7 +792,7 @@ export function VenuesMapPageClient({
                     setSearchQuery(e.target.value);
                     if (nearMeActive) setNearMeActive(false);
                   }}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50 transition-all"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50 transition-all"
                 />
               </div>
               <button
@@ -842,7 +842,7 @@ export function VenuesMapPageClient({
                   type="button"
                   onClick={handleNearMeClear}
                   title="Clear and follow the map again"
-                  className="flex items-center gap-1 text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 hover:bg-accent/20 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 hover:bg-accent/20 transition-colors cursor-pointer"
                 >
                   Near you
                   <X className="w-2.5 h-2.5" />
@@ -852,14 +852,14 @@ export function VenuesMapPageClient({
                   type="button"
                   onClick={handleLocationClear}
                   title="Clear location filter and follow the map again"
-                  className="flex items-center gap-1 text-[10px] font-mono text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 hover:bg-amber-400/20 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-mono text-warning bg-warning/10 px-2 py-0.5 rounded-full border border-warning/20 hover:bg-warning/20 transition-colors cursor-pointer"
                 >
                   Filtered · {selectedLocation.name}
                   <X className="w-2.5 h-2.5" />
                 </button>
               ) : (
                 currentBounds && (
-                  <span className="text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/40">
+                  <span className="text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/40">
                     Live Viewport
                   </span>
                 )
@@ -874,7 +874,7 @@ export function VenuesMapPageClient({
               {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                 <span
                   key={key}
-                  className="flex items-center gap-1.5 text-[10px] text-white/70"
+                  className="flex items-center gap-1.5 text-xs text-white/70"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -912,7 +912,7 @@ export function VenuesMapPageClient({
                 <p className="text-sm font-semibold text-white/70">
                   Couldn&apos;t load venues for this area
                 </p>
-                <p className="text-xs text-white/50 max-w-xs">
+                <p className="text-xs text-white/60 max-w-xs">
                   Check your connection, then try again.
                 </p>
                 <button
@@ -924,7 +924,7 @@ export function VenuesMapPageClient({
                 </button>
               </div>
             ) : listVenues.length === 0 ? (
-              <div className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-white/30 text-center px-4">
+              <div className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-white/60 text-center px-4">
                 <span aria-hidden className="material-symbols-outlined text-[36px] text-white/20">
                   travel_explore
                 </span>
@@ -933,7 +933,7 @@ export function VenuesMapPageClient({
                     <p className="text-sm font-semibold text-white/60">
                       No venues match &ldquo;{debouncedSearch}&rdquo; here
                     </p>
-                    <p className="text-xs text-white/40 max-w-xs">
+                    <p className="text-xs text-white/60 max-w-xs">
                       Clear the search, or pan and zoom the map to look
                       elsewhere.
                     </p>
@@ -950,7 +950,7 @@ export function VenuesMapPageClient({
                     <p className="text-sm font-semibold text-white/60">
                       No venues in this screen area
                     </p>
-                    <p className="text-xs text-white/40 max-w-xs">
+                    <p className="text-xs text-white/60 max-w-xs">
                       Pan or zoom the map to discover venues across other
                       regions or cities.
                     </p>
@@ -962,7 +962,7 @@ export function VenuesMapPageClient({
                 {loadFailed && (
                   <div
                     role="alert"
-                    className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200"
+                    className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
                   >
                     <span>Couldn&apos;t refresh venues for this area.</span>
                     <button
@@ -998,7 +998,7 @@ export function VenuesMapPageClient({
                       type="button"
                       onClick={() => handlePageChange(page - 1)}
                       disabled={!hasPrevPage || isLoadingMore}
-                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                     >
                       ← Prev
                     </button>
@@ -1008,7 +1008,7 @@ export function VenuesMapPageClient({
                         <span>Loading...</span>
                       </div>
                     ) : (
-                      <span className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+                      <span className="text-xs font-mono text-white/60 uppercase tracking-wider">
                         Page {page} of {totalPages}
                       </span>
                     )}
@@ -1016,7 +1016,7 @@ export function VenuesMapPageClient({
                       type="button"
                       onClick={() => handlePageChange(page + 1)}
                       disabled={!hasNextPage || isLoadingMore}
-                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                     >
                       Next →
                     </button>
