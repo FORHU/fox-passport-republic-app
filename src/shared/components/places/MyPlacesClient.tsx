@@ -22,8 +22,9 @@ export function MyPlacesClient() {
           My places
         </h1>
         <p className="text-sm text-text-muted">
-          Your home, a garden, a rooftop: places of your own where an event can
-          happen. Only you see their addresses.
+          Places you own, like your home, a garden or a rooftop, where an event
+          can happen. Only you see their addresses. Venues you save with the
+          heart aren&apos;t listed here.
         </p>
       </header>
 

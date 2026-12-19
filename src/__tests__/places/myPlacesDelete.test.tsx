@@ -44,6 +44,26 @@ const wrap = () =>
     </QueryClientProvider>,
   );
 
+describe("My places: description (app#603)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listMyPlaces.mockResolvedValue([]);
+  });
+
+  it("says these are places you own, not saved venues, and keeps the privacy line", () => {
+    wrap();
+    const text = screen.getByText(/Places you own/);
+    expect(text).toHaveTextContent(
+      "Places you own, like your home, a garden or a rooftop, where an event can happen.",
+    );
+    expect(text).toHaveTextContent("Only you see their addresses.");
+    expect(text).toHaveTextContent(
+      "Venues you save with the heart aren't listed here.",
+    );
+    expect(screen.queryByRole("link", { name: /wishlist/i })).toBeNull();
+  });
+});
+
 describe("My places: delete (api#641)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
