@@ -137,7 +137,10 @@ export function DashboardHeader({
             </Link>
 
             {/* Navigation — Compact pills with clean responsive density */}
-            <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 bg-black/40 p-1 rounded-full border border-white/5">
+            <nav
+              aria-label="Creator dashboard"
+              className="hidden md:flex items-center gap-0.5 lg:gap-1 bg-black/40 p-1 rounded-full border border-white/5"
+            >
               {tabLinks.map((link, i) => {
                 const isActive = isCreatorLinkActive(pathname, link.href);
                 const folded =
@@ -146,6 +149,7 @@ export function DashboardHeader({
                   <Link
                     key={link.label}
                     href={link.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={
                       (isActive
                         ? "px-3.5 py-1.5 lg:px-4 lg:py-2 rounded-full text-xs lg:text-sm font-bold text-black bg-accent transition-all whitespace-nowrap"
@@ -196,6 +200,11 @@ export function DashboardHeader({
                           key={link.label}
                           href={link.href}
                           onClick={() => setMoreMenuOpen(false)}
+                          aria-current={
+                            isCreatorLinkActive(pathname, link.href)
+                              ? "page"
+                              : undefined
+                          }
                           className={`${folded ? "flex xl:hidden" : "flex"} ${moreLinkClass(link.href)}`}
                         >
                           <span className="material-symbols-outlined text-[18px]">
@@ -239,6 +248,7 @@ export function DashboardHeader({
       {/* Mobile floating capsule bottom tab bar */}
       {!hideMobileBottomNav && (
         <nav
+          aria-label="Creator dashboard"
           className="md:hidden fixed bottom-4 left-3 right-3 z-50 flex items-center justify-around px-2"
           style={{
             height: 60,
@@ -258,6 +268,7 @@ export function DashboardHeader({
               <Link
                 key={link.label}
                 href={link.href}
+                aria-current={isActive ? "page" : undefined}
                 className="flex flex-1 flex-col items-center justify-center gap-0.5 min-w-0 py-1"
               >
                 <span
