@@ -236,6 +236,33 @@ export interface BookingBalance {
   payable: boolean;
 }
 
+export interface SupplierWithdrawalPriceReview {
+  status: "pending";
+  previousTotal: number;
+  revisedTotal: number | null;
+  currency: string;
+  itemName: string;
+  createdAt: string;
+}
+
+export async function fetchSupplierWithdrawalPriceReview(
+  bookingId: string,
+): Promise<SupplierWithdrawalPriceReview | null> {
+  const resp = await api.get(
+    `/bookings/${bookingId}/supplier-withdrawal-price-review`,
+  );
+  return resp.data?.data ?? null;
+}
+
+export async function acceptSupplierWithdrawalPriceReview(
+  bookingId: string,
+): Promise<{ previousTotal: number; totalAmount: number; currency: string }> {
+  const resp = await api.post(
+    `/bookings/${bookingId}/supplier-withdrawal-price-review/accept`,
+  );
+  return resp.data?.data;
+}
+
 // What is paid and what is left on a booking of any kind, from the same
 // numbers create-intent charges.
 export async function fetchBookingBalance(
@@ -405,7 +432,10 @@ export async function reportNoShow(type: "service" | "asset", id: string) {
 export async function cancelItemBooking(
   type: "service" | "asset",
   id: string,
-): Promise<{ booking: any; refund: { amount: number; status: string } | null }> {
+): Promise<{
+  booking: any;
+  refund: { amount: number; status: string } | null;
+}> {
   const resp = await api.delete(`/${type}/bookings/${id}`);
   return resp.data?.data ?? resp.data;
 }
@@ -689,7 +719,11 @@ export async function issueItemizedRefund(
   transactionId: string,
   payload: { kind: "asset" | "service"; amount: number; reason: string },
 ): Promise<
-  RefundRecord & { assetTransactionId?: string; serviceTransactionId?: string; alreadyPaidOutWarning?: boolean }
+  RefundRecord & {
+    assetTransactionId?: string;
+    serviceTransactionId?: string;
+    alreadyPaidOutWarning?: boolean;
+  }
 > {
   const idempotencyKey =
     typeof crypto !== "undefined" && "randomUUID" in crypto

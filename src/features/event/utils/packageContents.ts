@@ -36,6 +36,7 @@ const needed = (line: Line) => line.description?.trim() || null;
 
 /** A line still held by its Supplier: agreed, or waiting for their answer. */
 const held = (line: Line) => {
+  if (line.supplierWithdrawnAt) return false;
   const answer = lineAnswer(line);
   return answer !== "declined" && answer !== "expired";
 };
@@ -98,6 +99,7 @@ export function packageContents(
   }
 
   for (const v of template.templateVenues ?? []) {
+    if (v.supplierWithdrawnAt) continue;
     const venue = v.venue as (Item & { city?: string | null }) | null;
     const shown = venue && held(v);
     items.push(
@@ -123,6 +125,7 @@ export function packageContents(
   }
 
   for (const s of template.templateServices ?? []) {
+    if (s.supplierWithdrawnAt) continue;
     const service = s.service as Item | null;
     items.push(
       lineItem(s, service, {
@@ -137,6 +140,7 @@ export function packageContents(
   }
 
   for (const a of template.templateAssets ?? []) {
+    if (a.supplierWithdrawnAt) continue;
     const asset = a.asset as Item | null;
     const what = asset?.category ? categoryLabel(asset.category) : "Gear";
     items.push(
