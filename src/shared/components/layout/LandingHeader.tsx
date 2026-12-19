@@ -100,13 +100,17 @@ export default function LandingHeader({
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-2 bg-black/20 p-1.5 rounded-full border border-white/5">
+            <nav
+              aria-label="Main"
+              className="hidden lg:flex items-center gap-2 bg-black/20 p-1.5 rounded-full border border-white/5"
+            >
               {navTabs.map((tab) => {
                 const active = isTabActive(tab.href);
                 return (
                   <div key={tab.href} className="relative">
                     <Link
                       href={tab.href}
+                      aria-current={active ? "page" : undefined}
                       // Republic: a fresh For You mix on every click, also
                       // when already on the feed (app#308).
                       onClick={
@@ -238,7 +242,7 @@ export default function LandingHeader({
                     <SheetTitle className="px-6 pt-6 text-lg font-display font-bold text-white">
                       Menu
                     </SheetTitle>
-                    <nav className="flex flex-col gap-1 px-3">
+                    <nav aria-label="Main" className="flex flex-col gap-1 px-3">
                       {LANDING_TABS.map((tab) => (
                         <SheetClose asChild key={tab.href}>
                           <Link

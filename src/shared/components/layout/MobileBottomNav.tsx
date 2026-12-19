@@ -134,7 +134,8 @@ export default function MobileBottomNav() {
   );
 
   return (
-    <div
+    <nav
+      aria-label="Main"
       className="lg:hidden fixed left-4 right-4 z-50 grid"
       style={{
         bottom: "max(1rem, env(safe-area-inset-bottom, 1rem))",
@@ -158,6 +159,7 @@ export default function MobileBottomNav() {
             key={tab.href}
             href={tab.href}
             aria-label={tab.label}
+            aria-current={active ? "page" : undefined}
             className="flex items-center justify-center h-full"
           >
             <NavIcon icon={tab.icon} label={tab.label} active={active} />
@@ -170,6 +172,7 @@ export default function MobileBottomNav() {
         <Link
           href={republic.href}
           aria-label={republic.label}
+          aria-current={isActive(republic.href) ? "page" : undefined}
           // A fresh For You mix on every tap, also when already there (app#308).
           onClick={requestRepublicRefresh}
           style={{
@@ -225,6 +228,7 @@ export default function MobileBottomNav() {
           key={tab.href}
           href={tab.href}
           aria-label={tab.label}
+          aria-current={isActive(tab.href) ? "page" : undefined}
           className="flex items-center justify-center h-full"
         >
           <NavIcon
@@ -235,6 +239,6 @@ export default function MobileBottomNav() {
           />
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }

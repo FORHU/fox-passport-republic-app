@@ -63,7 +63,7 @@ export function CreatorNavMoreSheet({
         <SheetTitle className="px-6 pt-6 text-lg font-display font-bold text-white">
           More
         </SheetTitle>
-        <nav className="grid grid-cols-3 gap-2 px-4">
+        <nav aria-label="More creator pages" className="grid grid-cols-3 gap-2 px-4">
           {links.map((link) => {
             const isActive = isCreatorLinkActive(pathname, link.href);
             return (
