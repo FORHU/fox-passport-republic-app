@@ -60,7 +60,7 @@ function PackageCard({ pkg, date }: { pkg: LandingEvent; date?: string }) {
       </div>
       <div className="flex flex-1 flex-col p-5">
         {place && (
-          <p className="font-landing-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white/60">
+          <p className="font-landing-mono text-xs font-bold uppercase tracking-[0.16em] text-white/60">
             {place}
           </p>
         )}

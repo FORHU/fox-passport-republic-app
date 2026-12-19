@@ -509,7 +509,7 @@ export default function SearchClient() {
               maxLength={SEARCH_QUERY_MAX}
               placeholder="Search by name, service or city"
               autoComplete="off"
-              className="h-12 w-full rounded-full border border-white/15 bg-white/5 pl-12 pr-12 text-base text-white placeholder:text-white/50 focus:border-accent/60 focus:bg-white/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-full border border-white/15 bg-white/5 pl-12 pr-12 text-base text-white placeholder:text-white/60 focus:border-accent/60 focus:bg-white/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
               <button
