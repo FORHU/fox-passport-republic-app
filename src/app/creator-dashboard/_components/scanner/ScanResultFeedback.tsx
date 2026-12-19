@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { ScanResult, ScanState } from "./types";
+import { ScanErrorKind, ScanResult, ScanState } from "./types";
+
+/** Title for each kind of failure; the message under it says the detail. */
+const ERROR_TITLE: Record<ScanErrorKind, string> = {
+  read: "Couldn't read that code",
+  camera: "Camera unavailable",
+  network: "No connection",
+  checkin: "Check-In Failed",
+};
 
 interface ScanResultFeedbackProps {
   scanState: ScanState;
@@ -11,6 +19,10 @@ interface ScanResultFeedbackProps {
   onChooseEvent: (eventId: string) => void;
   /** A guest who said no has changed their mind. */
   onConfirmChangedMind: () => void;
+  /** After a network failure: send the same code again. */
+  onRetry?: () => void;
+  /** After a camera failure: scan an uploaded screenshot instead. */
+  onUseUpload?: () => void;
   isProcessing?: boolean;
 }
 
@@ -58,6 +70,8 @@ export function ScanResultFeedback({
   onReset,
   onChooseEvent,
   onConfirmChangedMind,
+  onRetry,
+  onUseUpload,
   isProcessing = false,
 }: ScanResultFeedbackProps) {
   if (scanState === "success") {
@@ -188,19 +202,61 @@ export function ScanResultFeedback({
         </div>
         <div>
           <p className="text-rose-400 font-black text-lg mb-1">
-            Check-In Failed
+            {ERROR_TITLE[lastResult?.errorKind ?? "checkin"]}
           </p>
           <p className="text-white/50 text-xs max-w-xs">
             {lastResult?.message || "This person could not be checked in."}
           </p>
         </div>
-        <button
-          onClick={onReset}
-          className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[16px]">refresh</span>
-          Try Again
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          {lastResult?.errorKind === "network" && onRetry ? (
+            <>
+              <button
+                type="button"
+                onClick={onRetry}
+                disabled={isProcessing}
+                className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[16px]">refresh</span>
+                {isProcessing ? "Trying again…" : "Try again"}
+              </button>
+              <button
+                type="button"
+                onClick={onReset}
+                className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-xs hover:bg-white/10 transition-all cursor-pointer"
+              >
+                Scan someone else
+              </button>
+            </>
+          ) : lastResult?.errorKind === "camera" && onUseUpload ? (
+            <>
+              <button
+                type="button"
+                onClick={onUseUpload}
+                className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[16px]">upload</span>
+                Upload a screenshot instead
+              </button>
+              <button
+                type="button"
+                onClick={onReset}
+                className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-xs hover:bg-white/10 transition-all cursor-pointer"
+              >
+                Try the camera again
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onReset}
+              className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
+            >
+              <span aria-hidden className="material-symbols-outlined text-[16px]">refresh</span>
+              Scan again
+            </button>
+          )}
+        </div>
       </div>
     );
   }
