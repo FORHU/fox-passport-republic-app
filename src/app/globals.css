@@ -423,6 +423,15 @@ body {
 }
 
 /* Hide scrollbar but keep functionality */
+/* One visible keyboard focus ring for the app shell (WUIX-05): accent
+ * outline, offset so it reads on dark buttons and on the lime fill. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
 @utility hide-scrollbar {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
@@ -1110,6 +1119,12 @@ body {
   --accent-hover: #ADD13F;
   /* Lime used as a text colour in inline styles. */
   --accent-text: #C4E85A;
+  /* Floating nav bars (WUIX-05): glass fill, drop shadow, and the ink for
+   * inactive tabs. The ink mixes --color-white, which .light swaps to dark
+   * text, so it stays at least 4.5:1 in both themes. */
+  --nav-glass: rgb(14 14 20 / 0.92);
+  --nav-shadow: 0 16px 48px rgb(0 0 0 / 0.7);
+  --nav-ink-muted: color-mix(in srgb, var(--color-white) 60%, transparent);
   /* The supporting accent, and the two status inks. */
   --periwinkle: #A3A8F5;
   --error: #F2766E;
@@ -1150,6 +1165,9 @@ body {
   --category-ink-mix: 62%;
   --accent-hover: #ADD13F;
   --accent-text: #4A6B10;
+  --nav-glass: rgb(255 255 255 / 0.92);
+  --nav-shadow: 0 8px 32px rgb(21 23 28 / 0.12);
+  --nav-ink-muted: color-mix(in srgb, var(--color-white) 60%, transparent);
   --periwinkle: #3F45B0;
   --error: #B42318;
   --warning: #8A5A00;

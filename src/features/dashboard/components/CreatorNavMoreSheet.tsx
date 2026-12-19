@@ -21,7 +21,7 @@ import {
 export function CreatorNavMoreSheet({
   links,
   iconSize = 20,
-  labelClassName = "text-[9px] font-bold",
+  labelClassName = "text-xs font-bold",
 }: {
   links: CreatorNavLink[];
   iconSize?: number;
@@ -30,14 +30,14 @@ export function CreatorNavMoreSheet({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const active = links.some((l) => isCreatorLinkActive(pathname, l.href));
-  const color = active ? "#C4E85A" : "rgba(255,255,255,0.45)";
+  const color = active ? "var(--accent-text)" : "var(--nav-ink-muted)";
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
           type="button"
-          className="flex flex-1 flex-col items-center justify-center gap-0.5 min-w-0 py-1 cursor-pointer"
+          className="focus-ring rounded-2xl flex flex-1 flex-col items-center justify-center gap-0.5 min-w-0 py-1 cursor-pointer"
         >
           <span
             aria-hidden
