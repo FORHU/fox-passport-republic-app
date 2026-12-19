@@ -9,6 +9,7 @@ const SHELL = [
   "src/shared/components/layout/MobileBottomNav.tsx",
   "src/features/dashboard/components/DashboardHeader.tsx",
   "src/features/dashboard/components/CreatorNavMoreSheet.tsx",
+  "src/features/dashboard/components/MobileCreatorBottomNav.tsx",
 ];
 
 /**
@@ -21,7 +22,7 @@ describe("Web shell uses theme tokens (WUIX-05)", () => {
     const src = read(file);
     expect(src).not.toMatch(/#C4E85A/i);
     expect(src).not.toMatch(/rgba\(\s*255\s*,\s*255\s*,\s*255/);
-    expect(src).not.toMatch(/rgba\(\s*(14|20)\s*,\s*(14|22)\s*,/);
+    expect(src).not.toMatch(/rgba\(\s*(8|14|20)\s*,\s*(8|14|22)\s*,/);
   });
 
   it.each(SHELL)("%s keeps text at 12px or more", (file) => {

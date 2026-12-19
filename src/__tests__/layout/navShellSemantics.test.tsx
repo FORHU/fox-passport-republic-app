@@ -42,6 +42,8 @@ vi.mock("@/shared/auth/useRoleAccess", () => ({
     canManageServices: true,
     canManagePerformers: true,
     canProposePartnerships: true,
+    hasListings: true,
+    canReceivePayouts: true,
   }),
   RoleAccess: {},
 }));
@@ -58,6 +60,7 @@ vi.mock("@/shared/hooks/useUnreadMessagesCount", () => ({
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import MobileBottomNav from "@/shared/components/layout/MobileBottomNav";
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
+import MobileCreatorBottomNav from "@/features/dashboard/components/MobileCreatorBottomNav";
 import { isCreatorLinkActive } from "@/features/dashboard/hooks/useCreatorNavLinks";
 
 const current = (root: HTMLElement) =>
@@ -132,5 +135,17 @@ describe("Mobile bottom nav keyboard focus and labels (WUIX-05)", () => {
     const republic = within(bar).getByRole("link", { name: "Republic" });
     expect(republic).toHaveTextContent("Republic");
     expect(republic).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("Mobile creator bottom nav (WUIX-05)", () => {
+  it("is a named nav that marks the current tab and has the focus ring", () => {
+    nav.pathname = "/creator-dashboard/earnings";
+    render(<MobileCreatorBottomNav />);
+    const bar = screen.getByRole("navigation", { name: "Creator dashboard" });
+    const earnings = within(bar).getByRole("link", { name: "Earnings" });
+    expect(earnings).toHaveAttribute("aria-current", "page");
+    expect(earnings).toHaveClass("focus-ring");
+    expect(within(bar).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
   });
 });
