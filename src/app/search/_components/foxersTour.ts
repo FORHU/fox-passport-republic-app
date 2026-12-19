@@ -17,7 +17,7 @@ export const FOXERS_TOUR: TourStep[] = [
   {
     target: "foxers-kinds",
     title: "Pick a kind of Foxer",
-    body: "Switch between everyone, Event Foxers and each kind of Provider. The count shows how many match.",
+    body: "Switch between everyone, Event Foxers and Providers. Under Providers, narrow to services or gear. The count shows how many match.",
   },
   {
     target: "foxers-filters",
