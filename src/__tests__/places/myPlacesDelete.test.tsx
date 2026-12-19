@@ -44,6 +44,32 @@ const wrap = () =>
     </QueryClientProvider>,
   );
 
+describe("My places: description (app#603)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listMyPlaces.mockResolvedValue([]);
+  });
+
+  it("says these are places you own, not saved venues, and who sees the address", () => {
+    wrap();
+    const text = screen.getByText(/Places you own/);
+    expect(text).toHaveTextContent(
+      "Places you own, like your home, a garden or a rooftop, where an event can happen.",
+    );
+    expect(text).toHaveTextContent(
+      "Venues you save with the heart aren't listed here.",
+    );
+    // Accurate about who else sees the address (owner decision 2026-12-19).
+    expect(screen.queryByText(/Only you see/)).toBeNull();
+    expect(
+      screen.getByText(/exact address is shared only with people taking part/),
+    ).toHaveTextContent(
+      "its hosts, confirmed guests and assigned suppliers) and with FoxPassport reviewers when needed. Everyone else sees only its name and city.",
+    );
+    expect(screen.queryByRole("link", { name: /wishlist/i })).toBeNull();
+  });
+});
+
 describe("My places: delete (api#641)", () => {
   beforeEach(() => {
     vi.clearAllMocks();

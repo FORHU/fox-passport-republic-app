@@ -27,9 +27,19 @@ export default function MobileWishlistView() {
         paddingTop: 96,
       }}
     >
-      <h1 className="font-landing-display text-5xl leading-[0.9] text-white px-4 mb-6">
+      <h1 className="font-landing-display text-5xl leading-[0.9] text-white px-4 mb-2">
         Wishlists
       </h1>
+      <p
+        style={{
+          padding: "0 16px",
+          marginBottom: 24,
+          color: "color-mix(in srgb, var(--color-white) 55%, transparent)",
+          fontSize: 13,
+        }}
+      >
+        Venues, events and Foxers you added with the heart.
+      </p>
 
       {isLoading ? (
         <p
