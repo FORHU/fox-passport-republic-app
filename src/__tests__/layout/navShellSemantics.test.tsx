@@ -120,3 +120,17 @@ describe("isCreatorLinkActive", () => {
     expect(isCreatorLinkActive("/creator-dashboard/events-archive", "/creator-dashboard/events")).toBe(false);
   });
 });
+
+describe("Mobile bottom nav keyboard focus and labels (WUIX-05)", () => {
+  it("gives every tab the shared focus ring and a readable Republic label", () => {
+    nav.pathname = "/republic";
+    render(<MobileBottomNav />);
+    const bar = screen.getByRole("navigation", { name: "Main" });
+    const links = within(bar).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveClass("focus-ring");
+    const republic = within(bar).getByRole("link", { name: "Republic" });
+    expect(republic).toHaveTextContent("Republic");
+    expect(republic).toHaveAttribute("aria-current", "page");
+  });
+});
