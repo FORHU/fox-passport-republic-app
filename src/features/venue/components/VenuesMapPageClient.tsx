@@ -145,7 +145,20 @@ function VenueListCard({
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="flex items-start justify-between gap-1">
             <h3 className="text-sm font-bold text-white truncate">
-              {venue.name}
+              {/* The keyboard way to select the card (the card itself is a
+                  mouse target); stopPropagation so the card's own click
+                  doesn't toggle it straight back. */}
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect();
+                }}
+                className="max-w-full truncate text-left cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-text)"
+              >
+                {venue.name}
+              </button>
             </h3>
             {venue.category && (
               <span
@@ -387,6 +400,9 @@ export function VenuesMapPageClient({
 
   const [isLoadingViewport, setIsLoadingViewport] = useState<boolean>(false);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+  // The last viewport load failed: the list is stale or empty for that
+  // reason, not because the area has no venues.
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
 
   // Debounce viewport queries (350ms) to prevent API spam while actively dragging
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -549,12 +565,14 @@ export function VenuesMapPageClient({
           });
           if (seq !== viewportFetchSeqRef.current) return;
           listQueryRef.current = { bounds, search };
+          setLoadFailed(false);
           setRawVenues(resp.venues);
           setTotalCount(resp.total);
           setPage(1);
           scrollListToTop();
         } catch (err) {
           console.warn("Could not query viewport venues:", err);
+          if (seq === viewportFetchSeqRef.current) setLoadFailed(true);
         } finally {
           if (seq === viewportFetchSeqRef.current) {
             setIsLoadingViewport(false);
@@ -614,7 +632,7 @@ export function VenuesMapPageClient({
           const venues = await fetchVenuesNear(lat, lng);
           if (venues.length === 0) {
             toast.error(
-              "No venue's service area covers your current location yet.",
+              "No venue's service area covers your current location yet. Search for a nearby city instead.",
             );
             return;
           }
@@ -634,7 +652,9 @@ export function VenuesMapPageClient({
           setPage(1);
           scrollListToTop();
         } catch {
-          toast.error("Couldn't check your location right now.");
+          toast.error(
+            "Couldn't check your location right now. Try again, or search for a city.",
+          );
         } finally {
           setIsLocatingNear(false);
         }
@@ -642,8 +662,8 @@ export function VenuesMapPageClient({
       (err) => {
         toast.error(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission denied."
-            : "Couldn't get your location.",
+            ? "Location is blocked. Allow it in your browser's site settings, or search for a city instead."
+            : "Couldn't get your location. Try again, or search for a city.",
         );
         setIsLocatingNear(false);
       },
@@ -718,6 +738,7 @@ export function VenuesMapPageClient({
         scrollListToTop();
       } catch (err) {
         console.warn("Error loading page:", err);
+        toast.error("Couldn't load that page of venues. Try again.");
       } finally {
         setIsLoadingMore(false);
       }
@@ -764,6 +785,7 @@ export function VenuesMapPageClient({
                 </span>
                 <input
                   type="text"
+                  aria-label="Search venues or location"
                   placeholder="Search venues or location..."
                   value={searchQuery}
                   onChange={(e) => {
@@ -777,6 +799,8 @@ export function VenuesMapPageClient({
                 type="button"
                 onClick={nearMeActive ? handleNearMeClear : handleNearMe}
                 disabled={isLocatingNear}
+                aria-label="Venues near me"
+                aria-pressed={nearMeActive}
                 title={
                   nearMeActive
                     ? "Clear and browse the map again"
@@ -798,7 +822,7 @@ export function VenuesMapPageClient({
 
             {/* Screen-Scoped Counter */}
             <div className="flex items-center justify-between mt-1 text-xs">
-              <p className="text-white/60">
+              <p className="text-white/60" aria-live="polite">
                 {isLoadingViewport ? (
                   <span className="flex items-center gap-1.5 text-accent font-mono">
                     <Loader2 className="w-3 h-3 animate-spin" /> Scanning
@@ -877,21 +901,79 @@ export function VenuesMapPageClient({
                   />
                 ))}
               </div>
+            ) : loadFailed && listVenues.length === 0 ? (
+              <div
+                role="alert"
+                className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-center px-4"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[36px] text-white/20">
+                  cloud_off
+                </span>
+                <p className="text-sm font-semibold text-white/70">
+                  Couldn&apos;t load venues for this area
+                </p>
+                <p className="text-xs text-white/50 max-w-xs">
+                  Check your connection, then try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => currentBounds && handleViewportChange(currentBounds)}
+                  className="mt-3 rounded-full bg-accent px-5 py-2 text-xs font-extrabold text-black cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
             ) : listVenues.length === 0 ? (
               <div className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-white/30 text-center px-4">
-                <span className="material-symbols-outlined text-[36px] text-white/20">
+                <span aria-hidden className="material-symbols-outlined text-[36px] text-white/20">
                   travel_explore
                 </span>
-                <p className="text-sm font-semibold text-white/60">
-                  No venues in this screen area
-                </p>
-                <p className="text-xs text-white/40 max-w-xs">
-                  Pan or zoom the map to discover venues across other regions or
-                  cities.
-                </p>
+                {debouncedSearch ? (
+                  <>
+                    <p className="text-sm font-semibold text-white/60">
+                      No venues match &ldquo;{debouncedSearch}&rdquo; here
+                    </p>
+                    <p className="text-xs text-white/40 max-w-xs">
+                      Clear the search, or pan and zoom the map to look
+                      elsewhere.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="mt-3 rounded-full border border-white/20 px-5 py-2 text-xs font-bold text-white hover:bg-white/10 cursor-pointer"
+                    >
+                      Clear search
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-white/60">
+                      No venues in this screen area
+                    </p>
+                    <p className="text-xs text-white/40 max-w-xs">
+                      Pan or zoom the map to discover venues across other
+                      regions or cities.
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <>
+                {loadFailed && (
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200"
+                  >
+                    <span>Couldn&apos;t refresh venues for this area.</span>
+                    <button
+                      type="button"
+                      onClick={() => currentBounds && handleViewportChange(currentBounds)}
+                      className="font-bold underline underline-offset-2 cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
                 <div className="relative w-full space-y-3 pb-4">
                   {listVenues.map((venue) => (
                     <div
