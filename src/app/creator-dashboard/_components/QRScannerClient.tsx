@@ -23,6 +23,7 @@ export default function QRScannerClient() {
     switchTab,
     chooseEvent,
     confirmChangedMind,
+    retry,
     handleFileUpload,
   } = useQRScanner();
 
@@ -66,15 +67,23 @@ export default function QRScannerClient() {
         />
       )}
 
-      {/* Result Feedback states (success / already checked in / error) */}
-      <ScanResultFeedback
-        scanState={scanState}
-        lastResult={lastResult}
-        onReset={reset}
-        onChooseEvent={chooseEvent}
-        onConfirmChangedMind={confirmChangedMind}
-        isProcessing={isProcessing}
-      />
+      {/* Result Feedback states (success / already checked in / error).
+          A live region, so the outcome is announced; failures as alerts. */}
+      <div
+        role={scanState === "error" ? "alert" : "status"}
+        aria-live={scanState === "error" ? "assertive" : "polite"}
+      >
+        <ScanResultFeedback
+          scanState={scanState}
+          lastResult={lastResult}
+          onReset={reset}
+          onChooseEvent={chooseEvent}
+          onConfirmChangedMind={confirmChangedMind}
+          onRetry={retry}
+          onUseUpload={() => switchTab("upload")}
+          isProcessing={isProcessing}
+        />
+      </div>
     </div>
   );
 }

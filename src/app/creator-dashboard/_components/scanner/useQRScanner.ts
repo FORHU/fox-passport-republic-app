@@ -12,6 +12,13 @@ import {
 } from "@/shared/lib/personalCode";
 import { ModeTab, ScanResult, ScanState } from "./types";
 
+/** No HTTP response at all: the request never reached the API. */
+const isNetworkError = (err: unknown) =>
+  !(err as { response?: unknown } | null)?.response;
+
+export const NO_CONNECTION =
+  "Couldn't reach FoxPassport. Check the connection, then try again.";
+
 /** What to send again once the door has answered a question. */
 interface Pending {
   code: string;
@@ -42,14 +49,18 @@ export function useQRScanner() {
   const pendingRef = useRef<Pending | null>(null);
 
   const stopScanner = useCallback(async () => {
-    if (scannerRef.current) {
-      try {
-        const isRunning = scannerRef.current.isScanning;
-        if (isRunning) await scannerRef.current.stop();
-      } catch {
-        // ignore stop errors
-      }
-      scannerRef.current = null;
+    const scanner = scannerRef.current;
+    if (!scanner) return;
+    scannerRef.current = null;
+    try {
+      // The live camera is an Html5QrcodeScanner, whose only teardown is
+      // clear(): it stops the stream and removes its view. It has no
+      // stop() or isScanning (those are Html5Qrcode's), so checking them
+      // left the camera on after every scan and every Cancel (app#592).
+      if (typeof scanner.clear === "function") await scanner.clear();
+      else if (scanner.isScanning) await scanner.stop();
+    } catch {
+      // ignore stop errors
     }
   }, []);
 
@@ -97,13 +108,21 @@ export function useQRScanner() {
         });
       }
     } catch (err: unknown) {
+      if (isNetworkError(err)) {
+        // Nothing reached the API: keep the code so "Try again" resends it
+        // without scanning the guest again.
+        pendingRef.current = pending;
+        setScanState("error");
+        setLastResult({ message: NO_CONNECTION, errorKind: "network" });
+        return;
+      }
       pendingRef.current = null;
       const message = personCheckInMessage(err);
       const already =
         (err as { response?: { status?: number } })?.response?.status === 409 &&
         /already checked in/i.test(message);
       setScanState(already ? "already_checked_in" : "error");
-      setLastResult({ message });
+      setLastResult({ message, errorKind: "checkin" });
     } finally {
       processingRef.current = false;
       setIsProcessing(false);
@@ -120,7 +139,7 @@ export function useQRScanner() {
       if (!code) {
         // An old ticket QR, a perk QR or some other link: never sent.
         setScanState("error");
-        setLastResult({ message: NOT_A_PERSONAL_QR });
+        setLastResult({ message: NOT_A_PERSONAL_QR, errorKind: "read" });
         setIsProcessingFile(false);
         return;
       }
@@ -138,6 +157,13 @@ export function useQRScanner() {
     },
     [send],
   );
+
+  /** Sends the last code again, after a network failure. */
+  const retry = useCallback(async () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    await send(pending);
+  }, [send]);
 
   /** A guest who said no has changed their mind: accept and check them in. */
   const confirmChangedMind = useCallback(async () => {
@@ -159,6 +185,7 @@ export function useQRScanner() {
       setLastResult({
         message:
           "That file isn't an image. Upload a PNG, JPG or WebP screenshot of the QR code.",
+        errorKind: "read",
       });
       return;
     }
@@ -184,6 +211,7 @@ export function useQRScanner() {
       setLastResult({
         message:
           "Could not detect a valid QR code in this image. Try another screenshot or use the camera.",
+        errorKind: "read",
       });
     }
   };
@@ -212,6 +240,7 @@ export function useQRScanner() {
       setScanState("error");
       setLastResult({
         message: "Camera access denied or webcam not available on this device.",
+        errorKind: "camera",
       });
     } finally {
       setIsStarting(false);
@@ -256,6 +285,7 @@ export function useQRScanner() {
     switchTab,
     chooseEvent,
     confirmChangedMind,
+    retry,
     handleFileUpload,
   };
 }
