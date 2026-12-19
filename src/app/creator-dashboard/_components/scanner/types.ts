@@ -16,7 +16,20 @@ export interface EventChoice {
   eventName: string | null;
 }
 
+/** Why a scan didn't go through, so the screen can offer the right way on. */
+export type ScanErrorKind =
+  /** Not a readable FoxPassport personal QR (or not an image). */
+  | "read"
+  /** The camera couldn't start. */
+  | "camera"
+  /** The check-in never reached the API; the same code can be sent again. */
+  | "network"
+  /** The API answered and said no. */
+  | "checkin";
+
 export interface ScanResult {
+  /** For `error`: what went wrong. */
+  errorKind?: ScanErrorKind;
   /** Who was scanned, once the API has said. */
   personName?: string;
   personPhoto?: string | null;
