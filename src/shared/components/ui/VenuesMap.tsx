@@ -171,8 +171,8 @@ export function createBuildingClusterPinElement(
       <div style="width:20px;height:20px;border-radius:50%;background:${selected ? "#C4E85A" : "rgba(217,154,38,0.25)"};color:${selected ? "#000" : "#D99A26"};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">
         🏢
       </div>
-      <span style="font-size:11px;font-weight:800;color:#fff;letter-spacing:0.02em;white-space:nowrap;">
-        ${count} <span style="font-size:9px;color:${selected ? "#C4E85A" : "#D99A26"};text-transform:uppercase;font-weight:900;">spaces/events</span>
+      <span style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;">
+        ${count} <span style="font-size:12px;color:${selected ? "#C4E85A" : "#D99A26"};font-weight:800;">spaces/events</span>
       </span>
     </div>
   `;
@@ -354,7 +354,7 @@ export function VenuesMap({
           .setHTML(
             `<div style="font-family:inherit;padding:2px 4px;">
               <div style="color:#111317;font-weight:700;font-size:13px;">${escapeHtml(venue.name)}</div>
-              ${venue.subtitle ? `<div style="color:#555;font-size:11px;margin-top:2px;">${escapeHtml(venue.subtitle)}</div>` : ""}
+              ${venue.subtitle ? `<div style="color:#545B67;font-size:12px;margin-top:2px;">${escapeHtml(venue.subtitle)}</div>` : ""}
             </div>`,
           )
           .addTo(map);
@@ -372,23 +372,23 @@ export function VenuesMap({
         const itemsHtml = cluster.venues
           .map(
             (v) => `
-          <div class="building-popup-item" data-id="${escapeHtml(v.id)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:10px;cursor:pointer;margin-bottom:4px;transition:background 0.15s;">
+          <div class="building-popup-item" data-id="${escapeHtml(v.id)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:#F2F3F1;border:1px solid rgba(21,23,28,0.1);border-radius:10px;cursor:pointer;margin-bottom:4px;transition:background 0.15s;">
             <div style="min-width:0;flex:1;">
-              <div style="font-weight:800;font-size:12px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(v.name)}</div>
-              ${v.subtitle ? `<div style="font-size:10px;color:#A9AFBB;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(v.subtitle)}</div>` : ""}
+              <div style="font-weight:800;font-size:13px;color:#111317;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(v.name)}</div>
+              ${v.subtitle ? `<div style="font-size:12px;color:#545B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(v.subtitle)}</div>` : ""}
             </div>
-            <span style="font-size:10px;font-weight:800;color:#C4E85A;background:rgba(196,232,90,0.12);padding:2px 7px;border-radius:6px;border:1px solid rgba(196,232,90,0.3);white-space:nowrap;">View</span>
+            <span style="font-size:12px;font-weight:800;color:#4A6B10;background:rgba(196,232,90,0.25);padding:2px 8px;border-radius:6px;border:1px solid rgba(74,107,16,0.3);white-space:nowrap;">View</span>
           </div>`,
           )
           .join("");
 
         popupContent.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(21,23,28,0.1);margin-bottom:8px;">
             <div style="display:flex;align-items:center;gap:5px;">
               <span style="font-size:14px;">🏢</span>
-              <span style="font-size:11px;font-weight:900;text-transform:uppercase;color:#C4E85A;">Building Complex</span>
+              <span style="font-size:12px;font-weight:900;text-transform:uppercase;color:#4A6B10;">Building Complex</span>
             </div>
-            <span style="font-size:10px;font-weight:800;background:#262A31;color:#D99A26;padding:1px 6px;border-radius:99px;">${cluster.venues.length} spaces/events</span>
+            <span style="font-size:12px;font-weight:800;background:#FBEBC4;color:#8A5A00;padding:1px 8px;border-radius:99px;">${cluster.venues.length} spaces/events</span>
           </div>
           <div style="max-height:180px;overflow-y:auto;padding-right:2px;">
             ${itemsHtml}
