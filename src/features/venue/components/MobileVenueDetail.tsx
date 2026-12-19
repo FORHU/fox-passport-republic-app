@@ -127,7 +127,7 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
           type="button"
           onClick={() => venue?.id && toggleFavorite(venue.id)}
           disabled={!venue?.id}
-          aria-label={saved ? "Remove from favorites" : "Save to favorites"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={saved}
           style={{
             width: 36,

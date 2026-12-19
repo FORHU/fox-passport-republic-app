@@ -61,7 +61,7 @@ export function VenueCard({ venue }: VenueCardProps) {
             toggleFavorite(venue.id);
           }}
           className={`absolute top-3 left-3 h-9 w-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200 ${saved ? "bg-red-500 text-white scale-110" : "bg-black/40 text-white hover:bg-black/60 hover:scale-105"}`}
-          aria-label={saved ? "Remove from favorites" : "Save to favorites"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart
             className={`w-4 h-4 transition-all ${saved ? "fill-current" : ""}`}
