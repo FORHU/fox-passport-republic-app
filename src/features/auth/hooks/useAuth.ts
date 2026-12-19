@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import api from "@/shared/lib/axios";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
-import { LoginFormData, SignupFormData } from "@/shared/lib/schema";
+import { LoginFormData } from "@/shared/lib/schema";
 import { LoginResponse } from "@/shared/auth/types";
 import { canAccessAdmin } from "@/shared/lib/permissions";
 import { takeReturnTo } from "@/shared/auth/returnTo";
 import { getLandingPath } from "@/shared/lib/dashboard-path";
+import { refreshSession } from "@/shared/auth/session-api";
+import { ACCOUNT_SETUP_PATH } from "@/features/auth/api/accountSetup";
 
 // These used to go through a private axios instance pointed straight at
 // `config.apiUrl` - the one place the browser talked to the API directly, and
@@ -116,23 +118,62 @@ const realResendOtp = async (email: string) => {
   return DONE;
 };
 
-const realSignup = async (data: SignupFormData) => {
-  const result = await authClient.signUp.email({
-    email: data.email,
-    password: data.password,
-    name: data.name,
-  });
+// --- SIGN-UP (api#817) ---
+// The API's sign-up confirms the email before the password: start mails a
+// code, verify-email trades it for a one-time token, complete creates the
+// account (email verified, no username yet) and sets the session cookie.
 
-  if (result.error) {
-    throw new Error(result.error.message || "Failed to create account");
-  }
+async function signUpCall<T>(
+  path: string,
+  body: Record<string, unknown>,
+  fallback: string,
+): Promise<T> {
+  const result = await authClient.$fetch<T>(path, { method: "POST", body });
+  if (result.error || !result.data) fail(result.error ?? {}, fallback);
+  return result.data;
+}
 
-  return {
-    success: true,
-    message: "Registration successful",
-    user: (result.data as any)?.user,
-  };
-};
+export const startSignUp = (email: string) =>
+  signUpCall<{ success: boolean }>(
+    "/sign-up/start",
+    { email },
+    "Could not send a code.",
+  );
+
+export const verifySignUpEmail = async (data: {
+  email: string;
+  otpCode: string;
+}) =>
+  (
+    await signUpCall<{ token: string }>(
+      "/sign-up/verify-email",
+      { email: data.email, otp: data.otpCode },
+      "Invalid or expired code.",
+    )
+  ).token;
+
+export interface CompleteSignUpInput {
+  email: string;
+  token: string;
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  password: string;
+}
+
+export const completeSignUp = (data: CompleteSignUpInput) =>
+  signUpCall<{ token: string }>(
+    "/sign-up/complete",
+    {
+      email: data.email,
+      token: data.token,
+      firstName: data.firstName,
+      ...(data.middleName ? { middleName: data.middleName } : {}),
+      lastName: data.lastName,
+      password: data.password,
+    },
+    "Failed to create account",
+  );
 
 // --- HOOKS ---
 
@@ -196,26 +237,57 @@ export const useLogin = () => {
   });
 };
 
-export const useSignup = () => {
-  const { setView, setPendingVerificationEmail } = useAuthStore();
+const errorMessage = (error: any, fallback: string): string =>
+  error?.response?.data?.message || fallback;
+
+/** Sign-up step 1, and Resend: mails a code. No account exists yet. */
+export const useStartSignUp = () =>
+  useMutation({
+    mutationFn: startSignUp,
+    onError: (error: any) =>
+      toast.error(errorMessage(error, "Could not send a code. Try again.")),
+  });
+
+/** Sign-up step 2: the code, for the token step 3 takes. */
+export const useVerifySignUpEmail = () =>
+  useMutation({
+    mutationFn: verifySignUpEmail,
+    onError: (error: any) =>
+      toast.error(
+        errorMessage(error, "Verification failed. Please check your code."),
+      ),
+  });
+
+/**
+ * Sign-up step 3: creates the account and signs in. It has no username yet,
+ * so it goes to /account-setup, then on to onboarding, as a first Google
+ * sign-in does.
+ */
+export const useCompleteSignUp = () => {
+  const router = useRouter();
+  const { login, close } = useAuthStore();
 
   return useMutation({
-    mutationFn: realSignup,
-    onSuccess: (_data, variables) => {
-      toast.success("Account created! Please verify your email.");
-
-      // Carry the email forward and show the OTP entry screen
-      setPendingVerificationEmail(variables.email);
-      setView("verify-email");
+    mutationFn: async (data: CompleteSignUpInput) => {
+      await completeSignUp(data);
+      // The session cookie is set; /profile says what is still missing.
+      const user = await refreshSession();
+      if (!user) throw new Error("Your account was created. Please log in.");
+      return user;
     },
-    onError: (error: any) => {
-      console.error("Signup failed", {
-        status: error.response?.status ?? "unknown",
-      });
-      const msg =
-        error.response?.data?.message || "Signup Failed. Please try again.";
-      toast.error(msg);
+    onSuccess: (user) => {
+      login({ user });
+      close();
+      toast.success("Account created! Now pick a username.");
+      localStorage.setItem("fp_new_user", "1");
+      router.replace(
+        user.needsCredentialSetup
+          ? `${ACCOUNT_SETUP_PATH}?then=onboarding`
+          : "/onboarding",
+      );
     },
+    onError: (error: any) =>
+      toast.error(errorMessage(error, "Signup Failed. Please try again.")),
   });
 };
 

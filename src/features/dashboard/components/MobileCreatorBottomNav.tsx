@@ -75,7 +75,8 @@ export default function MobileCreatorBottomNav() {
       : pathname.startsWith(href);
 
   return (
-    <div
+    <nav
+      aria-label="Creator dashboard"
       className="lg:hidden"
       style={{
         position: "fixed",
@@ -85,7 +86,7 @@ export default function MobileCreatorBottomNav() {
         minHeight: 72,
         height: "calc(58px + env(safe-area-inset-bottom, 14px))",
         zIndex: 50,
-        background: "rgba(8,8,11,0.92)",
+        background: "var(--nav-glass)",
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
         borderTop: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
@@ -102,6 +103,8 @@ export default function MobileCreatorBottomNav() {
             key={tab.href}
             href={tab.href}
             aria-label={tab.label}
+            aria-current={active ? "page" : undefined}
+            className="focus-ring rounded-2xl"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -115,7 +118,7 @@ export default function MobileCreatorBottomNav() {
               className="material-symbols-outlined"
               style={{
                 fontSize: 21,
-                color: active ? "#C4E85A" : "rgba(255,255,255,0.35)",
+                color: active ? "var(--accent-text)" : "var(--nav-ink-muted)",
                 fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0",
               }}
             >
@@ -123,11 +126,10 @@ export default function MobileCreatorBottomNav() {
             </span>
             <span
               style={{
-                fontSize: 9,
+                fontSize: 12,
                 fontWeight: 700,
-                letterSpacing: "0.04em",
                 lineHeight: 1,
-                color: active ? "#C4E85A" : "rgba(255,255,255,0.35)",
+                color: active ? "var(--accent-text)" : "var(--nav-ink-muted)",
               }}
             >
               {tab.label}
@@ -139,9 +141,9 @@ export default function MobileCreatorBottomNav() {
         <CreatorNavMoreSheet
           links={more}
           iconSize={21}
-          labelClassName="text-[9px] font-bold tracking-[0.04em] leading-none"
+          labelClassName="text-xs font-bold leading-none"
         />
       </div>
-    </div>
+    </nav>
   );
 }

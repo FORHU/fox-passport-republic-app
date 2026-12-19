@@ -61,6 +61,8 @@ export interface TemplateResource {
  */
 export interface TemplateLineAnswer {
   id?: string;
+  /** Set only when an accepted Supplier explicitly left this package. */
+  supplierWithdrawnAt?: string | null;
   /** True when the Supplier was asked to join; any other line joined at once. */
   matched?: boolean;
   matchRequestStatus?:

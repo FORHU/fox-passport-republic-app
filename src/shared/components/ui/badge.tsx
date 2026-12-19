@@ -11,7 +11,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] shadow-sm transition-colors",
+  "inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs shadow-sm transition-colors",
   {
     variants: {
       variant: {
@@ -31,7 +31,7 @@ const badgeVariants = cva(
         neutral:
           "bg-zinc-800/80 border-zinc-700/80 text-zinc-300 font-semibold capitalize shadow-none",
         destructive:
-          "bg-red-500/10 border-red-500/30 text-red-400 font-bold uppercase tracking-wider",
+          "bg-error/10 border-error/30 text-error font-bold uppercase tracking-wider",
         // Filled, high-emphasis versions for when the badge needs to pop
         // (e.g. against a busy image) instead of sitting flush with the card.
         solid:

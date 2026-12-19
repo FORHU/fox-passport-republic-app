@@ -9,6 +9,7 @@ export { AdminVenuesTable } from "./AdminVenuesTable";
 export { AdminVenuesMap } from "./AdminVenuesMap";
 export { AdminEventsTable } from "./AdminEventsTable";
 export { AdminCategoriesTable } from "./AdminCategoriesTable";
+export { default as AdminProviderSpecialtySuggestions } from "./AdminProviderSpecialtySuggestions";
 export { AdminCitizenTable } from "./AdminCitizenTable";
 export { AdminAssetsTable } from "./AdminAssetsTable";
 export { AdminServicesTable } from "./AdminServicesTable";

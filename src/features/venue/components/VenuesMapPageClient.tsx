@@ -145,11 +145,24 @@ function VenueListCard({
         <div className="flex-1 min-w-0 flex flex-col">
           <div className="flex items-start justify-between gap-1">
             <h3 className="text-sm font-bold text-white truncate">
-              {venue.name}
+              {/* The keyboard way to select the card (the card itself is a
+                  mouse target); stopPropagation so the card's own click
+                  doesn't toggle it straight back. */}
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect();
+                }}
+                className="max-w-full truncate text-left cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-text)"
+              >
+                {venue.name}
+              </button>
             </h3>
             {venue.category && (
               <span
-                className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
+                className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
                 style={categoryBadgeStyle(venue.category)}
               >
                 {CATEGORY_LABELS[venue.category] ?? venue.category}
@@ -161,13 +174,13 @@ function VenueListCard({
               {venue.location}
             </p>
           )}
-          <div className="flex items-center gap-3 mt-1.5 text-[11px] text-white/70">
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-white/70">
             {venue.rating > 0 && (
               <span className="flex items-center gap-1">
                 <Star className="w-3 h-3 fill-accent text-accent" />
                 {venue.rating.toFixed(1)}
                 {venue.reviews > 0 && (
-                  <span className="text-white/50">({venue.reviews})</span>
+                  <span className="text-white/60">({venue.reviews})</span>
                 )}
               </span>
             )}
@@ -181,14 +194,14 @@ function VenueListCard({
           <div className="flex items-center justify-between mt-auto pt-2">
             <p className="text-sm font-bold text-white">
               <Money amount={venue.price} />
-              <span className="text-[10px] font-normal text-white/60">
+              <span className="text-xs font-normal text-white/60">
                 /{venueRateUnit(venue.billingRate)}
               </span>
             </p>
             <Link
               href={`/venues/${venue.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors"
+              className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors"
             >
               Book Now
             </Link>
@@ -238,7 +251,7 @@ function VenueDetailCard({
         </button>
         {venue.category && (
           <span
-            className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow"
+            className="absolute top-3 left-3 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow"
             style={categoryBadgeStyle(venue.category, { onPhoto: true })}
           >
             {CATEGORY_LABELS[venue.category] ?? venue.category}
@@ -262,7 +275,7 @@ function VenueDetailCard({
               <Star className="w-3.5 h-3.5 fill-accent text-accent" />
               {venue.rating.toFixed(1)}
               {venue.reviews > 0 && (
-                <span className="text-white/50">
+                <span className="text-white/60">
                   ({venue.reviews} review{venue.reviews === 1 ? "" : "s"})
                 </span>
               )}
@@ -285,7 +298,7 @@ function VenueDetailCard({
         {/* Same Building / Complex Companions */}
         {buildingCompanions && buildingCompanions.length > 0 && (
           <div className="pt-2.5 border-t border-white/10 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-warning">
               <span>🏢</span>
               <span>
                 Also in this building ({buildingCompanions.length + 1}{" "}
@@ -303,7 +316,7 @@ function VenueDetailCard({
                   <span className="font-bold text-white truncate max-w-[130px] group-hover:text-accent transition-colors">
                     {comp.name}
                   </span>
-                  <span className="text-[10px] text-lime-400 font-bold">
+                  <span className="text-xs text-success font-bold">
                     <Money amount={comp.price} />
                   </span>
                 </button>
@@ -387,6 +400,9 @@ export function VenuesMapPageClient({
 
   const [isLoadingViewport, setIsLoadingViewport] = useState<boolean>(false);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+  // The last viewport load failed: the list is stale or empty for that
+  // reason, not because the area has no venues.
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
 
   // Debounce viewport queries (350ms) to prevent API spam while actively dragging
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -549,12 +565,14 @@ export function VenuesMapPageClient({
           });
           if (seq !== viewportFetchSeqRef.current) return;
           listQueryRef.current = { bounds, search };
+          setLoadFailed(false);
           setRawVenues(resp.venues);
           setTotalCount(resp.total);
           setPage(1);
           scrollListToTop();
         } catch (err) {
           console.warn("Could not query viewport venues:", err);
+          if (seq === viewportFetchSeqRef.current) setLoadFailed(true);
         } finally {
           if (seq === viewportFetchSeqRef.current) {
             setIsLoadingViewport(false);
@@ -614,7 +632,7 @@ export function VenuesMapPageClient({
           const venues = await fetchVenuesNear(lat, lng);
           if (venues.length === 0) {
             toast.error(
-              "No venue's service area covers your current location yet.",
+              "No venue's service area covers your current location yet. Search for a nearby city instead.",
             );
             return;
           }
@@ -634,7 +652,9 @@ export function VenuesMapPageClient({
           setPage(1);
           scrollListToTop();
         } catch {
-          toast.error("Couldn't check your location right now.");
+          toast.error(
+            "Couldn't check your location right now. Try again, or search for a city.",
+          );
         } finally {
           setIsLocatingNear(false);
         }
@@ -642,8 +662,8 @@ export function VenuesMapPageClient({
       (err) => {
         toast.error(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission denied."
-            : "Couldn't get your location.",
+            ? "Location is blocked. Allow it in your browser's site settings, or search for a city instead."
+            : "Couldn't get your location. Try again, or search for a city.",
         );
         setIsLocatingNear(false);
       },
@@ -718,6 +738,7 @@ export function VenuesMapPageClient({
         scrollListToTop();
       } catch (err) {
         console.warn("Error loading page:", err);
+        toast.error("Couldn't load that page of venues. Try again.");
       } finally {
         setIsLoadingMore(false);
       }
@@ -764,19 +785,22 @@ export function VenuesMapPageClient({
                 </span>
                 <input
                   type="text"
+                  aria-label="Search venues or location"
                   placeholder="Search venues or location..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     if (nearMeActive) setNearMeActive(false);
                   }}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50 transition-all"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/50 transition-all"
                 />
               </div>
               <button
                 type="button"
                 onClick={nearMeActive ? handleNearMeClear : handleNearMe}
                 disabled={isLocatingNear}
+                aria-label="Venues near me"
+                aria-pressed={nearMeActive}
                 title={
                   nearMeActive
                     ? "Clear and browse the map again"
@@ -798,7 +822,7 @@ export function VenuesMapPageClient({
 
             {/* Screen-Scoped Counter */}
             <div className="flex items-center justify-between mt-1 text-xs">
-              <p className="text-white/60">
+              <p className="text-white/60" aria-live="polite">
                 {isLoadingViewport ? (
                   <span className="flex items-center gap-1.5 text-accent font-mono">
                     <Loader2 className="w-3 h-3 animate-spin" /> Scanning
@@ -818,7 +842,7 @@ export function VenuesMapPageClient({
                   type="button"
                   onClick={handleNearMeClear}
                   title="Clear and follow the map again"
-                  className="flex items-center gap-1 text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 hover:bg-accent/20 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 hover:bg-accent/20 transition-colors cursor-pointer"
                 >
                   Near you
                   <X className="w-2.5 h-2.5" />
@@ -828,14 +852,14 @@ export function VenuesMapPageClient({
                   type="button"
                   onClick={handleLocationClear}
                   title="Clear location filter and follow the map again"
-                  className="flex items-center gap-1 text-[10px] font-mono text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 hover:bg-amber-400/20 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-mono text-warning bg-warning/10 px-2 py-0.5 rounded-full border border-warning/20 hover:bg-warning/20 transition-colors cursor-pointer"
                 >
                   Filtered · {selectedLocation.name}
                   <X className="w-2.5 h-2.5" />
                 </button>
               ) : (
                 currentBounds && (
-                  <span className="text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/40">
+                  <span className="text-xs font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/40">
                     Live Viewport
                   </span>
                 )
@@ -850,7 +874,7 @@ export function VenuesMapPageClient({
               {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                 <span
                   key={key}
-                  className="flex items-center gap-1.5 text-[10px] text-white/70"
+                  className="flex items-center gap-1.5 text-xs text-white/70"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -877,21 +901,79 @@ export function VenuesMapPageClient({
                   />
                 ))}
               </div>
+            ) : loadFailed && listVenues.length === 0 ? (
+              <div
+                role="alert"
+                className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-center px-4"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[36px] text-white/20">
+                  cloud_off
+                </span>
+                <p className="text-sm font-semibold text-white/70">
+                  Couldn&apos;t load venues for this area
+                </p>
+                <p className="text-xs text-white/60 max-w-xs">
+                  Check your connection, then try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => currentBounds && handleViewportChange(currentBounds)}
+                  className="mt-3 rounded-full bg-accent px-5 py-2 text-xs font-extrabold text-black cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
             ) : listVenues.length === 0 ? (
-              <div className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-white/30 text-center px-4">
-                <span className="material-symbols-outlined text-[36px] text-white/20">
+              <div className="rounded-2xl border border-listing-edge bg-listing py-16 flex flex-col items-center justify-center gap-2 text-white/60 text-center px-4">
+                <span aria-hidden className="material-symbols-outlined text-[36px] text-white/20">
                   travel_explore
                 </span>
-                <p className="text-sm font-semibold text-white/60">
-                  No venues in this screen area
-                </p>
-                <p className="text-xs text-white/40 max-w-xs">
-                  Pan or zoom the map to discover venues across other regions or
-                  cities.
-                </p>
+                {debouncedSearch ? (
+                  <>
+                    <p className="text-sm font-semibold text-white/60">
+                      No venues match &ldquo;{debouncedSearch}&rdquo; here
+                    </p>
+                    <p className="text-xs text-white/60 max-w-xs">
+                      Clear the search, or pan and zoom the map to look
+                      elsewhere.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="mt-3 rounded-full border border-white/20 px-5 py-2 text-xs font-bold text-white hover:bg-white/10 cursor-pointer"
+                    >
+                      Clear search
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-white/60">
+                      No venues in this screen area
+                    </p>
+                    <p className="text-xs text-white/60 max-w-xs">
+                      Pan or zoom the map to discover venues across other
+                      regions or cities.
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <>
+                {loadFailed && (
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
+                  >
+                    <span>Couldn&apos;t refresh venues for this area.</span>
+                    <button
+                      type="button"
+                      onClick={() => currentBounds && handleViewportChange(currentBounds)}
+                      className="font-bold underline underline-offset-2 cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
                 <div className="relative w-full space-y-3 pb-4">
                   {listVenues.map((venue) => (
                     <div
@@ -916,7 +998,7 @@ export function VenuesMapPageClient({
                       type="button"
                       onClick={() => handlePageChange(page - 1)}
                       disabled={!hasPrevPage || isLoadingMore}
-                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                     >
                       ← Prev
                     </button>
@@ -926,7 +1008,7 @@ export function VenuesMapPageClient({
                         <span>Loading...</span>
                       </div>
                     ) : (
-                      <span className="text-[11px] font-mono text-white/50 uppercase tracking-wider">
+                      <span className="text-xs font-mono text-white/60 uppercase tracking-wider">
                         Page {page} of {totalPages}
                       </span>
                     )}
@@ -934,7 +1016,7 @@ export function VenuesMapPageClient({
                       type="button"
                       onClick={() => handlePageChange(page + 1)}
                       disabled={!hasNextPage || isLoadingMore}
-                      className="text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border border-white/10 text-white/60 hover:text-white hover:border-white/30 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                     >
                       Next →
                     </button>

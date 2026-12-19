@@ -17,6 +17,7 @@ import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
 import BookingBalanceCard from "./BookingBalanceCard";
+import SupplierWithdrawalPriceReviewCard from "./SupplierWithdrawalPriceReviewCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
 import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
@@ -575,6 +576,9 @@ export default function BookingDetailClient({
           </div>
 
           {/* Paid in part: what is left, and a way to pay it (api#559). */}
+          {isOwner && booking.status === "pending" && (
+            <SupplierWithdrawalPriceReviewCard bookingId={booking.id} />
+          )}
           {isOwner && booking.status === "pending" && (
             <BookingBalanceCard
               booking={booking}

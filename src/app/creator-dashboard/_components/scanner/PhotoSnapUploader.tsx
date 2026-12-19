@@ -58,7 +58,7 @@ export function PhotoSnapUploader({
               ? "Scanning QR Image..."
               : "Or upload screenshot from files / photo gallery"}
           </p>
-          <p className="text-[10px] text-white/40 mt-0.5">
+          <p className="text-xs text-white/60 mt-0.5">
             PNG, JPG, WebP supported
           </p>
         </div>

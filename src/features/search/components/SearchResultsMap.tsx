@@ -41,7 +41,7 @@ export function SearchResultsMap({ venues }: { venues: SearchVenue[] }) {
         <span className="material-symbols-outlined text-[40px] text-white/20">
           map
         </span>
-        <p className="text-sm text-white/50 max-w-xs">
+        <p className="text-sm text-white/60 max-w-xs">
           None of these results have a map location yet.
         </p>
         <Link

@@ -5,7 +5,7 @@ import {
   passwordPolicyError,
   passwordSchema,
 } from "../passwordPolicy";
-import { resetPasswordSchema, signupSchema } from "../schema";
+import { resetPasswordSchema, signupPasswordSchema } from "../schema";
 
 /** A valid password of exactly `n` characters (n >= 4). */
 const ofLength = (n: number) => "Aa1!" + "x".repeat(n - 4);
@@ -37,12 +37,9 @@ describe("password policy (BUG-27): 12–128 chars, all four character types", (
   it("applies the same rule to sign-up and reset", () => {
     const weak = "Short1!a";
     expect(
-      signupSchema.safeParse({
-        email: "a@b.co",
+      signupPasswordSchema.safeParse({
         password: weak,
         confirmPassword: weak,
-        username: "valid_user",
-        name: "Ana",
         acceptedTerms: true,
       }).success,
     ).toBe(false);

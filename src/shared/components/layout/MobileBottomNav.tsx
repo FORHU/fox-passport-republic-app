@@ -66,8 +66,7 @@ export default function MobileBottomNav() {
             width: 20,
             height: 3,
             borderRadius: 999,
-            background: "#C4E85A",
-            boxShadow: "none",
+            background: "var(--accent-text)",
           }}
         />
       )}
@@ -81,9 +80,8 @@ export default function MobileBottomNav() {
             borderRadius: "50%",
             overflow: "hidden",
             border: active
-              ? "2px solid #C4E85A"
-              : "2px solid rgba(255,255,255,0.2)",
-            boxShadow: active ? "none" : "none",
+              ? "2px solid var(--accent-text)"
+              : "2px solid var(--nav-ink-muted)",
             background: "color-mix(in srgb, var(--color-white) 8%, transparent)",
             display: "flex",
             alignItems: "center",
@@ -99,7 +97,7 @@ export default function MobileBottomNav() {
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />
           ) : (
-            <span style={{ fontSize: 11, fontWeight: 700, color: "var(--accent-text)" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-text)" }}>
               {userInitial}
             </span>
           )}
@@ -109,7 +107,7 @@ export default function MobileBottomNav() {
           className="material-symbols-outlined"
           style={{
             fontSize: 22,
-            color: active ? "#C4E85A" : "rgba(255,255,255,0.4)",
+            color: active ? "var(--accent-text)" : "var(--nav-ink-muted)",
             fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0",
             transition: "color 0.2s",
           }}
@@ -120,10 +118,9 @@ export default function MobileBottomNav() {
 
       <span
         style={{
-          fontSize: 9,
+          fontSize: 12,
           fontWeight: 700,
-          letterSpacing: "0.04em",
-          color: active ? "#C4E85A" : "rgba(255,255,255,0.3)",
+          color: active ? "var(--accent-text)" : "var(--nav-ink-muted)",
           transition: "color 0.2s",
           lineHeight: 1,
         }}
@@ -134,18 +131,18 @@ export default function MobileBottomNav() {
   );
 
   return (
-    <div
+    <nav
+      aria-label="Main"
       className="lg:hidden fixed left-4 right-4 z-50 grid"
       style={{
         bottom: "max(1rem, env(safe-area-inset-bottom, 1rem))",
         height: 68,
-        background: "rgba(14,14,20,0.92)",
+        background: "var(--nav-glass)",
         backdropFilter: "blur(28px)",
         WebkitBackdropFilter: "blur(28px)",
         border: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
         borderRadius: 999,
-        boxShadow:
-          "0 -2px 0 rgba(255,255,255,0.04) inset, 0 16px 48px rgba(0,0,0,0.7)",
+        boxShadow: "var(--nav-shadow)",
         gridTemplateColumns: "repeat(5, 1fr)",
         alignItems: "center",
       }}
@@ -158,66 +155,74 @@ export default function MobileBottomNav() {
             key={tab.href}
             href={tab.href}
             aria-label={tab.label}
-            className="flex items-center justify-center h-full"
+            aria-current={active ? "page" : undefined}
+            className="focus-ring rounded-full flex items-center justify-center h-full"
           >
             <NavIcon icon={tab.icon} label={tab.label} active={active} />
           </Link>
         );
       })}
 
-      {/* Center Republic Foxer Tab */}
-      <div className="flex items-center justify-center">
-        <Link
-          href={republic.href}
-          aria-label={republic.label}
-          // A fresh For You mix on every tap, also when already there (app#308).
-          onClick={requestRepublicRefresh}
+      {/* Center Republic tab: the raised circle carries the icon; its label
+          sits underneath like the other tabs, so it can be 12px (WUIX-05). */}
+      <Link
+        href={republic.href}
+        aria-label={republic.label}
+        aria-current={isActive(republic.href) ? "page" : undefined}
+        // A fresh For You mix on every tap, also when already there (app#308).
+        onClick={requestRepublicRefresh}
+        className="focus-ring rounded-full flex flex-col items-center justify-center h-full"
+        style={{ textDecoration: "none" }}
+      >
+        <span
           style={{
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             borderRadius: 999,
             background: isActive(republic.href)
-              ? "linear-gradient(135deg, #CBEB6E 0%, #ADD13F 100%)"
-              : "linear-gradient(135deg, #1C1F26 0%, #14161B 100%)",
+              ? "linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%)"
+              : "linear-gradient(135deg, var(--surface-raised) 0%, var(--surface) 100%)",
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            transform: "translateY(-14px)",
+            marginTop: -26,
             boxShadow: isActive(republic.href)
-              ? "0 0 0 4px rgba(14,14,20,0.92), 0 0 0 6px rgba(196,232,90,0.3)"
-              : "0 0 0 4px rgba(14,14,20,0.92), 0 4px 16px rgba(0,0,0,0.5)",
+              ? "0 0 0 4px var(--nav-glass), 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent)"
+              : "0 0 0 4px var(--nav-glass), 0 4px 16px rgb(0 0 0 / 0.25)",
             border: isActive(republic.href)
               ? "none"
-              : "1px solid rgba(255,255,255,0.12)",
-            textDecoration: "none",
-            transition: "transform 0.15s, box-shadow 0.15s, background 0.15s",
+              : "1px solid color-mix(in srgb, var(--color-white) 12%, transparent)",
+            transition: "box-shadow 0.15s, background 0.15s",
           }}
         >
           <span
+            aria-hidden
             className="material-symbols-outlined"
             style={{
-              color: isActive(republic.href) ? "#111317" : "#C4E85A",
+              color: isActive(republic.href)
+                ? "var(--accent-foreground)"
+                : "var(--accent-text)",
               fontSize: 24,
               fontVariationSettings: "'FILL' 1, 'wght' 700",
             }}
           >
             {republic.icon}
           </span>
-          <span
-            style={{
-              fontSize: 8,
-              fontWeight: 800,
-              letterSpacing: "0.02em",
-              color: isActive(republic.href) ? "#111317" : "#C4E85A",
-              lineHeight: 1,
-              marginTop: 1,
-            }}
-          >
-            {republic.label.toUpperCase()}
-          </span>
-        </Link>
-      </div>
+        </span>
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            lineHeight: 1,
+            marginTop: 4,
+            color: isActive(republic.href)
+              ? "var(--accent-text)"
+              : "var(--nav-ink-muted)",
+          }}
+        >
+          {republic.label}
+        </span>
+      </Link>
 
       {/* Right tabs */}
       {rightTabs.map((tab) => (
@@ -225,7 +230,8 @@ export default function MobileBottomNav() {
           key={tab.href}
           href={tab.href}
           aria-label={tab.label}
-          className="flex items-center justify-center h-full"
+          aria-current={isActive(tab.href) ? "page" : undefined}
+          className="focus-ring rounded-full flex items-center justify-center h-full"
         >
           <NavIcon
             icon={tab.icon}
@@ -235,6 +241,6 @@ export default function MobileBottomNav() {
           />
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }

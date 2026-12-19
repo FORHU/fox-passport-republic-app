@@ -13,6 +13,7 @@ import {
   AdminVenuesMap,
   AdminEventsTable,
   AdminCategoriesTable,
+  AdminProviderSpecialtySuggestions,
   AdminCitizenTable,
   AdminAssetsTable,
   AdminServicesTable,
@@ -171,6 +172,10 @@ export const AdminContent: React.FC<Props> = ({
           categories={categories}
           isLoading={loadingCategories}
         />
+      )}
+
+      {activeTab === "provider-specialties" && (
+        <AdminProviderSpecialtySuggestions />
       )}
 
       {activeTab === "venues" && (

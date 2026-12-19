@@ -136,12 +136,16 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
   const hasTemplates = (foxer.eventTemplates?.length ?? 0) > 0;
   const firstName = foxer.name?.split(" ")[0] || foxer.name;
 
+  // A Provider's offerings are its services and its gear; show both.
+  const services = foxer.services ?? [];
+  const assets = foxer.assets ?? [];
+
   const portfolioImages = (
     isHost && hasTemplates
       ? (foxer.eventTemplates ?? []).flatMap((t) =>
           t.images.map((img) => img.url),
         )
-      : foxer.services.flatMap((s) => s.images.map((img) => img.url))
+      : [...services, ...assets].flatMap((o) => (o.images ?? []).map((img) => img.url))
   )
     .filter(Boolean)
     .slice(0, 3);
@@ -156,7 +160,12 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
           0,
           4,
         )
-      : [...new Set(foxer.services.flatMap((s) => s.tags))].slice(0, 4);
+      : [
+          ...new Set([
+            ...services.flatMap((s) => s.tags ?? []),
+            ...assets.map((a) => a.category?.replace(/_/g, " ")).filter(Boolean),
+          ]),
+        ].slice(0, 4);
 
   const roleMeta = getRoleMeta(foxer);
   const primaryRole = getPrimaryRole(foxer);
@@ -167,7 +176,7 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
   const bio =
     isHost && hasTemplates
       ? (foxer.eventTemplates?.[0]?.description ?? null)
-      : (foxer.services[0]?.description ?? null);
+      : (services[0]?.description ?? assets[0]?.description ?? null);
 
   const avatarUrl = foxer.imgId
     ? `https://fox-passport-republic-assets.s3.ap-southeast-1.amazonaws.com/${foxer.imgId}`

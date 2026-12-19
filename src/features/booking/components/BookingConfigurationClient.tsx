@@ -20,6 +20,7 @@ import {
 } from "@/features/booking/api/bookings";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
+import { withdrawnPackageItems } from "@/features/booking/lib/supplierWithdrawal";
 import {
   PRIVATE,
   fits,
@@ -113,6 +114,11 @@ export default function BookingConfigurationClient({
   const feeRate =
     knownFee !== null && basePrice > 0 ? knownFee / basePrice : null;
   const currentAttendees = template?.currentAttendees ?? 0;
+  const withdrawnItems = withdrawnPackageItems(template);
+  const withdrawnOptionalItems = withdrawnItems.filter(
+    (item) => !item.required,
+  );
+  const withdrawnRequiredItems = withdrawnItems.filter((item) => item.required);
   const isFull =
     template?.maxAttendees != null && currentAttendees >= template.maxAttendees;
   // Full is the Event Foxer's number, not the venue's: they can raise it in
@@ -124,10 +130,10 @@ export default function BookingConfigurationClient({
 
   // Collect all optional items from the template
   const optionalAssets: any[] = (template?.templateAssets ?? []).filter(
-    (ta: any) => ta.isOptional,
+    (ta: any) => ta.isOptional && !ta.supplierWithdrawnAt,
   );
   const optionalServices: any[] = (template?.templateServices ?? []).filter(
-    (ts: any) => ts.isOptional,
+    (ts: any) => ts.isOptional && !ts.supplierWithdrawnAt,
   );
   // The venue is never optional (api#477), whatever an older line says, so it
   // is never offered for removal.
@@ -156,7 +162,7 @@ export default function BookingConfigurationClient({
   const totalAmount = packageAmount + (serviceFee ?? 0);
   const includedServices: any[] =
     template?.templateServices
-      ?.filter((ts: any) => !ts.isOptional)
+      ?.filter((ts: any) => !ts.isOptional && !ts.supplierWithdrawnAt)
       .slice(0, 4) ?? [];
 
   const [guests, setGuests] = useState(2);
@@ -523,6 +529,25 @@ export default function BookingConfigurationClient({
                         What&apos;s Included
                       </h3>
                     </div>
+                    {withdrawnRequiredItems.length > 0 && (
+                      <InlineAlert tone="warning">
+                        Required items no longer available:{" "}
+                        {withdrawnRequiredItems
+                          .map((item) => item.name)
+                          .join(", ")}
+                        . This package can&apos;t be booked until they are
+                        restored or replaced.
+                      </InlineAlert>
+                    )}
+                    {withdrawnOptionalItems.length > 0 && (
+                      <InlineAlert tone="warning">
+                        Optional items removed:{" "}
+                        {withdrawnOptionalItems
+                          .map((item) => item.name)
+                          .join(", ")}
+                        . The updated package price is shown below.
+                      </InlineAlert>
+                    )}
                     {isLoadingTemplate ? (
                       <div className="grid sm:grid-cols-2 gap-4">
                         {[1, 2, 3, 4].map((i) => (
@@ -807,7 +832,10 @@ export default function BookingConfigurationClient({
                             opens up.
                           </p>
                         </div>
-                        <WaitlistButton key={template.id} templateId={template.id} />
+                        <WaitlistButton
+                          key={template.id}
+                          templateId={template.id}
+                        />
                         {eventFoxer &&
                           renderAskEventFoxer?.({
                             foxer: eventFoxer,
@@ -821,6 +849,7 @@ export default function BookingConfigurationClient({
                           disabled={
                             isCreatingBooking ||
                             isLoadingTemplate ||
+                            withdrawnRequiredItems.length > 0 ||
                             !(totalAmount > 0) ||
                             guestListTooLong ||
                             !visibilityFits

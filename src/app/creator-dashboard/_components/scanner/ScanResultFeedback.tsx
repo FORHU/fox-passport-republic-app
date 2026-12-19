@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { ScanResult, ScanState } from "./types";
+import { ScanErrorKind, ScanResult, ScanState } from "./types";
+
+/** Title for each kind of failure; the message under it says the detail. */
+const ERROR_TITLE: Record<ScanErrorKind, string> = {
+  read: "Couldn't read that code",
+  camera: "Camera unavailable",
+  network: "No connection",
+  checkin: "Check-In Failed",
+};
 
 interface ScanResultFeedbackProps {
   scanState: ScanState;
@@ -11,6 +19,10 @@ interface ScanResultFeedbackProps {
   onChooseEvent: (eventId: string) => void;
   /** A guest who said no has changed their mind. */
   onConfirmChangedMind: () => void;
+  /** After a network failure: send the same code again. */
+  onRetry?: () => void;
+  /** After a camera failure: scan an uploaded screenshot instead. */
+  onUseUpload?: () => void;
   isProcessing?: boolean;
 }
 
@@ -45,7 +57,7 @@ function Person({ result }: { result: ScanResult | null }) {
       <div className="text-left">
         <p className="font-display text-base font-bold text-white">{name}</p>
         {result?.eventName && (
-          <p className="text-xs text-white/50">{result.eventName}</p>
+          <p className="text-xs text-white/60">{result.eventName}</p>
         )}
       </div>
     </div>
@@ -58,18 +70,20 @@ export function ScanResultFeedback({
   onReset,
   onChooseEvent,
   onConfirmChangedMind,
+  onRetry,
+  onUseUpload,
   isProcessing = false,
 }: ScanResultFeedbackProps) {
   if (scanState === "success") {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center animate-in fade-in zoom-in-95">
-        <div className="h-20 w-20 rounded-full bg-emerald-500/10 border-2 border-emerald-500/30 flex items-center justify-center">
-          <span className="material-symbols-outlined text-emerald-400 text-5xl">
+        <div className="h-20 w-20 rounded-full bg-success/10 border-2 border-success/30 flex items-center justify-center">
+          <span className="material-symbols-outlined text-success text-5xl">
             check_circle
           </span>
         </div>
         <div className="flex flex-col items-center gap-3">
-          <p className="text-emerald-400 font-black text-lg">
+          <p className="text-success font-black text-lg">
             {lastResult?.message || "Check-In Verified!"}
           </p>
           <Person result={lastResult} />
@@ -90,12 +104,12 @@ export function ScanResultFeedback({
   if (scanState === "already_checked_in") {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center animate-in fade-in zoom-in-95">
-        <div className="h-20 w-20 rounded-full bg-amber-500/10 border-2 border-amber-500/30 flex items-center justify-center">
-          <span className="material-symbols-outlined text-amber-400 text-5xl">
+        <div className="h-20 w-20 rounded-full bg-warning/10 border-2 border-warning/30 flex items-center justify-center">
+          <span className="material-symbols-outlined text-warning text-5xl">
             warning
           </span>
         </div>
-        <p className="text-amber-400 font-black text-lg">
+        <p className="text-warning font-black text-lg">
           {lastResult?.message || "Already Checked In"}
         </p>
         <button
@@ -114,7 +128,7 @@ export function ScanResultFeedback({
       <div className="flex flex-col items-center gap-4 py-6 text-center animate-in fade-in zoom-in-95">
         <Person result={lastResult} />
         <p className="text-white font-black text-lg">Which event?</p>
-        <p className="text-white/50 text-xs max-w-xs">
+        <p className="text-white/60 text-xs max-w-xs">
           {lastResult?.personName ?? "This person"} is on more than one event
           right now.
         </p>
@@ -132,7 +146,7 @@ export function ScanResultFeedback({
         </div>
         <button
           onClick={onReset}
-          className="text-xs font-semibold text-white/50 hover:text-white cursor-pointer"
+          className="text-xs font-semibold text-white/60 hover:text-white cursor-pointer"
         >
           Cancel
         </button>
@@ -143,17 +157,17 @@ export function ScanResultFeedback({
   if (scanState === "declined") {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center animate-in fade-in zoom-in-95">
-        <div className="h-20 w-20 rounded-full bg-amber-500/10 border-2 border-amber-500/30 flex items-center justify-center">
-          <span className="material-symbols-outlined text-amber-400 text-5xl">
+        <div className="h-20 w-20 rounded-full bg-warning/10 border-2 border-warning/30 flex items-center justify-center">
+          <span className="material-symbols-outlined text-warning text-5xl">
             front_hand
           </span>
         </div>
         <Person result={lastResult} />
         <div>
-          <p className="text-amber-400 font-black text-lg mb-1">
+          <p className="text-warning font-black text-lg mb-1">
             {lastResult?.personName ?? "This guest"} said no to this invitation
           </p>
-          <p className="text-white/50 text-xs max-w-xs">
+          <p className="text-white/60 text-xs max-w-xs">
             Ask if they have changed their mind. If they say yes, the invitation
             is accepted and they are checked in.
           </p>
@@ -181,26 +195,68 @@ export function ScanResultFeedback({
   if (scanState === "error") {
     return (
       <div className="flex flex-col items-center gap-4 py-6 text-center animate-in fade-in zoom-in-95">
-        <div className="h-20 w-20 rounded-full bg-rose-500/10 border-2 border-rose-500/30 flex items-center justify-center">
-          <span className="material-symbols-outlined text-rose-400 text-5xl">
+        <div className="h-20 w-20 rounded-full bg-error/10 border-2 border-error/30 flex items-center justify-center">
+          <span className="material-symbols-outlined text-error text-5xl">
             cancel
           </span>
         </div>
         <div>
-          <p className="text-rose-400 font-black text-lg mb-1">
-            Check-In Failed
+          <p className="text-error font-black text-lg mb-1">
+            {ERROR_TITLE[lastResult?.errorKind ?? "checkin"]}
           </p>
-          <p className="text-white/50 text-xs max-w-xs">
+          <p className="text-white/60 text-xs max-w-xs">
             {lastResult?.message || "This person could not be checked in."}
           </p>
         </div>
-        <button
-          onClick={onReset}
-          className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[16px]">refresh</span>
-          Try Again
-        </button>
+        <div className="flex flex-wrap justify-center gap-3">
+          {lastResult?.errorKind === "network" && onRetry ? (
+            <>
+              <button
+                type="button"
+                onClick={onRetry}
+                disabled={isProcessing}
+                className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[16px]">refresh</span>
+                {isProcessing ? "Trying again…" : "Try again"}
+              </button>
+              <button
+                type="button"
+                onClick={onReset}
+                className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-xs hover:bg-white/10 transition-all cursor-pointer"
+              >
+                Scan someone else
+              </button>
+            </>
+          ) : lastResult?.errorKind === "camera" && onUseUpload ? (
+            <>
+              <button
+                type="button"
+                onClick={onUseUpload}
+                className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
+              >
+                <span aria-hidden className="material-symbols-outlined text-[16px]">upload</span>
+                Upload a screenshot instead
+              </button>
+              <button
+                type="button"
+                onClick={onReset}
+                className="px-6 py-3 rounded-full border border-white/20 text-white font-bold text-xs hover:bg-white/10 transition-all cursor-pointer"
+              >
+                Try the camera again
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onReset}
+              className="px-8 py-3 rounded-full bg-accent text-black font-black text-xs hover:bg-accent-hover transition-all flex items-center gap-2 shadow-md cursor-pointer"
+            >
+              <span aria-hidden className="material-symbols-outlined text-[16px]">refresh</span>
+              Scan again
+            </button>
+          )}
+        </div>
       </div>
     );
   }

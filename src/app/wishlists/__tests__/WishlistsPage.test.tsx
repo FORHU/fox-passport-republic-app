@@ -61,6 +61,14 @@ describe("WishlistsPage", () => {
     expect(container.textContent).not.toMatch(/saved/i);
   });
 
+  it("describes what the page holds, on both views (app#603)", () => {
+    render(<WishlistsPage />);
+
+    expect(
+      screen.getAllByText("Venues, events and Foxers you added with the heart."),
+    ).toHaveLength(2);
+  });
+
   // app#313: saved Foxers show in the wishlist and can be removed there.
   it("lists a saved Foxer, linking to their profile with role and city", () => {
     favs.list = [

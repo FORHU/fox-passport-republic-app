@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Users, Heart } from "lucide-react";
+import { toast } from "sonner";
 import { Venue } from "@/features/venue/hooks/useVenuesByCategory";
 import { useFavorites } from "@/shared/hooks/useFavorites";
 import { assetUrl } from "@/shared/lib/assets";
@@ -58,10 +59,17 @@ export function VenueCard({ venue }: VenueCardProps) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            toggleFavorite(venue.id);
+            // Say where it went once the API confirms (app#603). Saved state
+            // flips optimistically, so read it before the click.
+            const message = saved
+              ? "Removed from wishlist"
+              : "Saved to wishlist";
+            toggleFavorite(venue.id, {
+              onSuccess: () => toast.success(message),
+            });
           }}
           className={`absolute top-3 left-3 h-9 w-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200 ${saved ? "bg-red-500 text-white scale-110" : "bg-black/40 text-white hover:bg-black/60 hover:scale-105"}`}
-          aria-label={saved ? "Remove from favorites" : "Save to favorites"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart
             className={`w-4 h-4 transition-all ${saved ? "fill-current" : ""}`}

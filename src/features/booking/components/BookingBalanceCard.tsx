@@ -28,7 +28,7 @@ export default function BookingBalanceCard({
     queryFn: () => fetchBookingBalance(booking.id),
   });
 
-  if (!balance || balance.paidAmount <= 0 || balance.remainingBalance <= 0) {
+  if (!balance || balance.remainingBalance <= 0) {
     return null;
   }
 
@@ -62,10 +62,14 @@ export default function BookingBalanceCard({
       </h2>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
-          <dt className="text-text-muted">Paid</dt>
-          <dd className="text-white font-medium">
-            {formatCurrency(balance.paidAmount, balance.currency)}
-          </dd>
+          {balance.paidAmount > 0 && (
+            <>
+              <dt className="text-text-muted">Paid</dt>
+              <dd className="text-white font-medium">
+                {formatCurrency(balance.paidAmount, balance.currency)}
+              </dd>
+            </>
+          )}
         </div>
         <div className="flex justify-between items-end">
           <dt className="text-white font-bold font-display">Left to pay</dt>
@@ -80,7 +84,7 @@ export default function BookingBalanceCard({
           onClick={payTheRest}
           className="mt-6 w-full rounded-2xl bg-accent py-3 px-6 text-black font-bold transition-all active:scale-95"
         >
-          Pay the rest
+          {balance.paidAmount > 0 ? "Pay the rest" : "Pay now"}
         </button>
       )}
     </div>

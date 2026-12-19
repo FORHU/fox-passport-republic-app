@@ -17,6 +17,10 @@ export type { ProfileData };
 
 export interface UpdateProfilePayload {
   name?: string;
+  /** Sent together; the API joins them into `name` (api#817). */
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
   username?: string;
   phone?: string;
   profileImage?: string;

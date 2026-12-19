@@ -79,7 +79,7 @@ export default function LandingHeader({
             {/* Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2 sm:gap-3 group cursor-pointer relative shrink-0"
+              className="focus-ring rounded-xl flex items-center gap-2 sm:gap-3 group cursor-pointer relative shrink-0"
             >
               <div className="flex h-8 w-8 sm:h-12 sm:w-12 items-center justify-center group-hover:scale-110 transition-transform duration-300 overflow-hidden shrink-0">
                 <Image
@@ -100,13 +100,17 @@ export default function LandingHeader({
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-2 bg-black/20 p-1.5 rounded-full border border-white/5">
+            <nav
+              aria-label="Main"
+              className="hidden lg:flex items-center gap-2 bg-black/20 p-1.5 rounded-full border border-white/5"
+            >
               {navTabs.map((tab) => {
                 const active = isTabActive(tab.href);
                 return (
                   <div key={tab.href} className="relative">
                     <Link
                       href={tab.href}
+                      aria-current={active ? "page" : undefined}
                       // Republic: a fresh For You mix on every click, also
                       // when already on the feed (app#308).
                       onClick={
@@ -119,8 +123,8 @@ export default function LandingHeader({
                         // don't fit a 1024px header at px-6. No wrapping
                         // when the search box squeezes the header.
                         active
-                          ? "px-4 xl:px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap text-black bg-accent hover:bg-accent-hover transition-all transform hover:-translate-y-0.5"
-                          : "px-4 xl:px-6 py-2.5 rounded-full text-sm font-medium whitespace-nowrap text-white/70 hover:text-white hover:bg-white/10 transition-all hover:scale-105"
+                          ? "focus-ring px-4 xl:px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap text-black bg-accent hover:bg-accent-hover transition-all transform hover:-translate-y-0.5"
+                          : "focus-ring px-4 xl:px-6 py-2.5 rounded-full text-sm font-medium whitespace-nowrap text-white/70 hover:text-white hover:bg-white/10 transition-all hover:scale-105"
                       }
                     >
                       {tab.label}
@@ -132,12 +136,12 @@ export default function LandingHeader({
                       <Badge
                         variant="partner"
                         icon={false}
-                        // The badge's own height (~19px from its py-1 +
-                        // text-[9px]) is taller than a -top-3 (12px) offset
-                        // can clear, so its bottom edge dipped back down
-                        // into the pill it's meant to float above.
-                        // -top-6 (24px) clears it with a bit of margin.
-                        className="pointer-events-none absolute -top-6 -right-1 whitespace-nowrap bg-zinc-900 text-[9px] shadow-md"
+                        // The badge's own height (~24px from its py-1 +
+                        // text-xs, the 12px floor from WUIX-05) is taller
+                        // than a -top-3 (12px) offset can clear, so its bottom
+                        // edge would dip back into the pill it floats above.
+                        // -top-7 (28px) clears it with a bit of margin.
+                        className="pointer-events-none absolute -top-7 -right-1 whitespace-nowrap bg-zinc-900 text-xs shadow-md"
                       >
                         Beta Community
                       </Badge>
@@ -155,7 +159,7 @@ export default function LandingHeader({
                 <div className="relative flex-1 min-w-0 sm:max-w-55 md:max-w-xs">
                   <span
                     aria-hidden="true"
-                    className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-white/30 text-[16px] pointer-events-none"
+                    className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-white/60 text-[16px] pointer-events-none"
                   >
                     search
                   </span>
@@ -165,7 +169,7 @@ export default function LandingHeader({
                     value={search.value}
                     onChange={(e) => search.onChange(e.target.value)}
                     placeholder={search.placeholder ?? "Search anything..."}
-                    className="w-full bg-white/6 border border-white/10 rounded-full py-1.5 sm:py-2 pl-10 pr-3 text-xs sm:text-sm font-semibold text-white placeholder:text-white/30 focus:outline-none focus:border-accent/40 focus:bg-white/10 transition-all"
+                    className="w-full bg-white/6 border border-white/10 rounded-full py-1.5 sm:py-2 pl-10 pr-3 text-xs sm:text-sm font-semibold text-white placeholder:text-white/60 focus:outline-none focus:border-accent/40 focus:bg-white/10 transition-all"
                   />
                 </div>
               )}
@@ -238,7 +242,7 @@ export default function LandingHeader({
                     <SheetTitle className="px-6 pt-6 text-lg font-display font-bold text-white">
                       Menu
                     </SheetTitle>
-                    <nav className="flex flex-col gap-1 px-3">
+                    <nav aria-label="Main" className="flex flex-col gap-1 px-3">
                       {LANDING_TABS.map((tab) => (
                         <SheetClose asChild key={tab.href}>
                           <Link

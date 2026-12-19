@@ -6,6 +6,7 @@ import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFavorites } from "@/shared/hooks/useFavorites";
+import { toast } from "sonner";
 
 interface MobileVenueDetailProps {
   venue?: any;
@@ -21,6 +22,13 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
   // This heart used to have no click handler at all.
   const { isFavorited, toggleFavorite } = useFavorites();
   const saved = venue?.id ? isFavorited(venue.id, "venue") : false;
+  // Say where it went once the API confirms (app#603). Saved state flips
+  // optimistically, so read it before the click.
+  const handleSave = () => {
+    if (!venue?.id) return;
+    const message = saved ? "Removed from wishlist" : "Saved to wishlist";
+    toggleFavorite(venue.id, { onSuccess: () => toast.success(message) });
+  };
 
   const name: string = venue?.name ?? "Skyline Rooftop Loft";
   const rating: string = venue?.rating ? String(venue.rating) : "4.9";
@@ -125,9 +133,9 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
         </p>
         <button
           type="button"
-          onClick={() => venue?.id && toggleFavorite(venue.id)}
+          onClick={handleSave}
           disabled={!venue?.id}
-          aria-label={saved ? "Remove from favorites" : "Save to favorites"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={saved}
           style={{
             width: 36,
