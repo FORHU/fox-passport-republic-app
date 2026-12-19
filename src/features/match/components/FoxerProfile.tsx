@@ -26,7 +26,7 @@ function ProfileSpecializationChip({ spec }: { spec: FoxerSpecialization }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide bg-white/5 border border-white/15 text-white/50">
+    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide bg-white/5 border border-white/15 text-white/60">
       <span className="material-symbols-outlined text-[13px]">label</span>
       {label}
     </span>
@@ -250,7 +250,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     <p className="text-xl font-display font-bold text-white">
                       {primaryCount}
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {primaryLabel}
                     </p>
                   </div>
@@ -259,7 +259,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     <p className="text-xl font-display font-bold text-white">
                       {secondaryCount}
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {secondaryLabel}
                     </p>
                   </div>
@@ -274,7 +274,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                         pets
                       </span>
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {foxer.reviewCount
                         ? `${foxer.reviewCount} Review${foxer.reviewCount !== 1 ? "s" : ""}`
                         : "No Reviews"}
@@ -301,7 +301,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     {chipLabels.map((label) => (
                       <span
                         key={label}
-                        className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold text-white/70 uppercase"
+                        className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-bold text-white/70 uppercase"
                       >
                         {label}
                       </span>
@@ -337,7 +337,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                       </h3>
                       {Object.entries(grouped).map(([roleType, specs]) => (
                         <div key={roleType} className="space-y-2">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+                          <p className="text-xs font-bold uppercase tracking-widest text-white/60">
                             {ROLE_LABELS[roleType] ?? roleType}
                           </p>
                           <div className="flex flex-wrap gap-2">
@@ -402,7 +402,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Public Events
                       </span>
                     </div>
@@ -425,7 +425,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                               </p>
                             </div>
                             {(tmpl.targetCity || tmpl.targetState) && (
-                              <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0 flex items-center gap-1">
+                              <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0 flex items-center gap-1">
                                 <span className="material-symbols-outlined text-[12px]">
                                   location_on
                                 </span>
@@ -476,7 +476,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Available
                       </span>
                     </div>
@@ -498,7 +498,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                                 {venue.city}
                               </p>
                             </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={venue.price} /> /{" "}
                               {venue.billingRate}
                             </span>
@@ -543,7 +543,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Available Now
                       </span>
                     </div>
@@ -564,7 +564,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                                 {svc.category.replace(/_/g, " ")}
                               </p>
                             </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={svc.price} /> / {svc.billingRate}
                             </span>
                           </div>
@@ -573,7 +573,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                               {svc.tags.slice(0, 3).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="text-[10px] text-white/50 bg-white/5 px-2 py-0.5 rounded-full"
+                                  className="text-xs text-white/60 bg-white/5 px-2 py-0.5 rounded-full"
                                 >
                                   {tag}
                                 </span>
@@ -612,7 +612,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Available Now
                       </span>
                     </div>
@@ -633,7 +633,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                                 {asset.category.replace(/_/g, " ")}
                               </p>
                             </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={asset.price} /> /{" "}
                               {asset.billingRate}
                             </span>

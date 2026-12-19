@@ -106,7 +106,7 @@ export default function SearchFilters({ onClose }: SearchFiltersProps = {}) {
   const labelClass =
     "mb-2 block text-xs font-bold uppercase tracking-wider text-white/70";
   const inputClass =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:border-accent/50 focus:outline-none";
+    "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/60 focus:border-accent/50 focus:outline-none";
 
   return (
     <div className="h-fit space-y-6 rounded-2xl border border-white/10 bg-surface p-6">
@@ -256,14 +256,14 @@ export default function SearchFilters({ onClose }: SearchFiltersProps = {}) {
           className={cn(
             inputClass,
             "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-            maxPriceMessage && "border-red-400/60 focus:border-red-400",
+            maxPriceMessage && "border-error/60 focus:border-error",
           )}
         />
         {maxPriceMessage && (
           <p
             id="filter-max-price-error"
             role="alert"
-            className="mt-1.5 text-xs text-red-400"
+            className="mt-1.5 text-xs text-error"
           >
             {maxPriceMessage}
           </p>
