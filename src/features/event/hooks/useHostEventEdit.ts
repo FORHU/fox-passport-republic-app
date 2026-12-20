@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import {
+  builderSnapshot,
   useEventBuilder,
   splitCategoryOtherNote,
   withCategoryOtherNote,
@@ -28,11 +29,14 @@ import {
   savePackageSite,
 } from "@/features/event/lib/packageSite";
 import {
-  EVENT_CATEGORIES,
   isVenueItem,
   VENUE_ICONS,
   TALENT_ICONS,
 } from "@/features/event/data/eventBuilderData";
+import {
+  categoryLabelOf,
+  categoryValueOf,
+} from "@/features/event/lib/eventCategory";
 import type { Id } from "@/shared/lib/api-types";
 import { EVENT_DESCRIPTION_MAX, firstLimitError } from "@/shared/lib/limits";
 
@@ -55,25 +59,6 @@ function normalizeLower(value: unknown) {
     .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\s+/g, " ");
-}
-
-function mapEventTypeToCategory(eventType: unknown): string {
-  const t = normalizeLower(eventType);
-  const map: Record<string, string> = {
-    corporate: "Corporate",
-    fair: "Celebration",
-    birthday: "Private Experience",
-    wedding: "Popup",
-    anniversary: "Other",
-    graduation: "Other",
-    other: "Other",
-  };
-
-  // If backend already sent a display label (e.g. "Corporate")
-  const asLabel = String(eventType ?? "").trim();
-  if (EVENT_CATEGORIES.includes(asLabel as string)) return asLabel;
-
-  return map[t] ?? "Other";
 }
 
 function belongsToHost(record: any, hostId: Id): boolean {
@@ -190,7 +175,9 @@ export function useHostEventEdit(eventId: string) {
   const user = useAuthStore((s) => s.user);
   const hostId = user?.id;
 
-  const builder = useEventBuilder();
+  /** The package as loaded; null until then (app#610). */
+  const [savedAs, setSavedAs] = useState<string | null>(null);
+  const builder = useEventBuilder({ savedAs });
 
   const [isPrefilling, setIsPrefilling] = useState(true);
   const [prefillError, setPrefillError] = useState<string | null>(null);
@@ -255,25 +242,6 @@ export function useHostEventEdit(eventId: string) {
 
     builder.setIsSubmitting(true);
     try {
-      const safeEventTypeMapping: Record<string, string> = {
-        corporate: "corporate",
-        fair: "other",
-        birthday: "birthday",
-        wedding: "wedding",
-        anniversary: "other",
-        graduation: "other",
-        other: "other",
-        celebration: "other",
-        "private experience": "other",
-        popup: "other",
-      };
-
-      const rawCategory = builder.category
-        .toLowerCase()
-        .replace(/\s+/g, "_")
-        .replace(/_/g, " ");
-      const eventType = safeEventTypeMapping[rawCategory] || "other";
-
       const description = withCategoryOtherNote(
         builder.description,
         builder.category,
@@ -282,7 +250,7 @@ export function useHostEventEdit(eventId: string) {
       const payload: Record<string, unknown> = {
         name: builder.eventTitle,
         description: description || undefined,
-        category: eventType,
+        category: categoryValueOf(builder.category),
         isPublic: false,
         maxAttendees:
           builder.maxAttendees > 0 ? builder.maxAttendees : undefined,
@@ -370,6 +338,7 @@ export function useHostEventEdit(eventId: string) {
     let cancelled = false;
     (async () => {
       setIsPrefilling(true);
+      setSavedAs(null);
       setPrefillError(null);
       try {
         const raw = await fetchEventsByHostId(hostId);
@@ -389,15 +358,13 @@ export function useHostEventEdit(eventId: string) {
 
         // Prefill store state.
         builder.reset();
-        // Set draftId immediately so the auto-save in useEventBuilder PUTs to
-        // this template instead of POSTing a new draft while the form is filling in.
+        // So the auto-save in useEventBuilder PUTs to this template instead of
+        // POSTing a new draft.
         builder.setDraftId(String(found.id));
         builder.setShowGuide(false);
 
         builder.setEventTitle(found?.name ?? found?.title ?? "Untitled Event");
-        const resolvedCategory = mapEventTypeToCategory(
-          found?.eventType ?? found?.type ?? "",
-        );
+        const resolvedCategory = categoryLabelOf(found?.category);
         builder.setCategory(resolvedCategory);
         // "Other" categories fold their custom label into the description on
         // save (the backend category is a fixed enum) — parse it back out so
@@ -457,6 +424,8 @@ export function useHostEventEdit(eventId: string) {
           publicOpenAt: found?.publicOpenAt ?? null,
         });
 
+        builder.setCancellationPolicyId(found?.cancellationPolicyId ?? null);
+
         // Prefill gallery (optional).
         const images =
           found?.images ??
@@ -507,6 +476,8 @@ export function useHostEventEdit(eventId: string) {
             builder.addBaseItem(eventServiceToResourceItem(es));
           });
         }
+        // The form now says what's saved: only a change from here saves itself.
+        setSavedAs(builderSnapshot());
         // Check if there is an active/booked Event instance matching this template
         try {
           const orgEvents = await fetchOrganizerEvents(hostId);
