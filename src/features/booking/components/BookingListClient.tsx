@@ -27,6 +27,7 @@ import { AgendaRow } from "@/features/booking/components/bookings/AgendaRow";
 import { MonthStrip } from "@/features/booking/components/bookings/MonthStrip";
 import { ProductTour } from "@/shared/components/ui/ProductTour";
 import { BOOKINGS_TOUR, BOOKINGS_TOUR_KEY } from "./bookingsTour";
+import { InvitedSection } from "@/features/booking/components/bookings/InvitedSection";
 import { SheetPager } from "@/features/booking/components/bookings/SheetPager";
 import {
   Arrow,
@@ -261,6 +262,13 @@ export default function BookingListClient({
           {isFetching && !loading ? "Updating bookings" : ""}
         </p>
 
+        {/* Someone with invitations and no bookings still sees them. */}
+        {!viewerIsHost && (
+          <div className="mt-10 empty:hidden">
+            <InvitedSection userId={userId} when="upcoming" />
+          </div>
+        )}
+
         {loading ? (
           <SkeletonPages />
         ) : isError && bookings.length === 0 ? (
@@ -286,7 +294,7 @@ export default function BookingListClient({
           ) : (
             <Notice
               title="No bookings yet"
-              body="Start by exploring events and booking your next one. Invited to someone else's event? Open it from your invitation or your notifications."
+              body="Start by exploring events and booking your next one."
               action={
                 <Link
                   href="/packages"
@@ -414,6 +422,12 @@ export default function BookingListClient({
 
         {!loading && totalPages > 1 && (
           <SheetPager page={page} totalPages={totalPages} onPage={setPage} />
+        )}
+
+        {!viewerIsHost && (
+          <div className="mt-14 empty:hidden">
+            <InvitedSection userId={userId} when="past" />
+          </div>
         )}
       </main>
 

@@ -90,9 +90,12 @@ export function AgendaRow({
         )}
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <StatusTag booking={booking} />
-          <span className="font-landing-mono text-sm font-bold tabular-nums text-white">
-            {formatCurrency(displayTotal(booking))}
-          </span>
+          {/* Left out for a Venue's team, who don't see the price (api#842). */}
+          {booking.totalAmount != null && (
+            <span className="font-landing-mono text-sm font-bold tabular-nums text-white">
+              {formatCurrency(displayTotal(booking))}
+            </span>
+          )}
         </p>
         {pastDue && (
           <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
