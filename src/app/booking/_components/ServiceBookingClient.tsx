@@ -103,12 +103,19 @@ export default function ServiceBookingClient({
   );
 
   // One booking is one stretch of time, from the first day's call time until
-  // the hours needed on the last day.
+  // the hours needed on the last day. Until a booking can hold separate
+  // sessions (api#857), it's refused when that stretch would charge for time
+  // nobody asked for (app#621): an hourly service is one day, and several
+  // days must follow each other.
   const firstDate = sortedBookingDates[0];
   const lastDate = sortedBookingDates[sortedBookingDates.length - 1];
+  const sessionProblem = oneSessionProblem(
+    sortedBookingDates,
+    service?.billingRate,
+  );
   const price = usePriceQuote(
     "service",
-    service && firstDate && lastDate && callTime
+    service && firstDate && lastDate && callTime && !sessionProblem
       ? {
           serviceId: service.id,
           scheduledDate: new Date(`${firstDate}T${callTime}:00`).toISOString(),
@@ -129,6 +136,7 @@ export default function ServiceBookingClient({
     const newErrors: typeof errors = {};
     if (bookingDates.length === 0)
       newErrors.dates = "Please select at least one date.";
+    else if (sessionProblem) newErrors.dates = sessionProblem;
     if (!eventLocation.trim())
       newErrors.location = "Please enter the event location.";
     if (Object.keys(newErrors).length > 0) {
@@ -420,12 +428,17 @@ export default function ServiceBookingClient({
                       </span>
                     </p>
                   )}
-                  {bookingDates.length > 1 && (
-                    <InlineAlert tone="info" className="mt-3">
-                      These dates are booked as one stretch, from the first day
-                      to the last, and the time between them counts. For
-                      separate days, make a booking for each.
+                  {sessionProblem ? (
+                    <InlineAlert tone="warning" className="mt-3">
+                      {sessionProblem}
                     </InlineAlert>
+                  ) : (
+                    bookingDates.length > 1 && (
+                      <InlineAlert tone="info" className="mt-3">
+                        These days are booked as one stretch, from the first
+                        day&apos;s call time to the end of the last day.
+                      </InlineAlert>
+                    )
                   )}
                   <ScheduleConflictWarning conflicts={scheduleConflicts} />
                 </div>
@@ -734,4 +747,27 @@ export default function ServiceBookingClient({
       </footer>
     </div>
   );
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Why these days can't be one booking of a service at this rate, or null
+ * (app#621). Dates are `YYYY-MM-DD`, sorted.
+ */
+export function oneSessionProblem(
+  dates: readonly string[],
+  billingRate?: string | null,
+): string | null {
+  if (dates.length < 2) return null;
+  if (billingRate === "hourly") {
+    return "An hourly service is booked for one day at a time. For another day, make another booking.";
+  }
+  const inARow = dates.every(
+    (d, i) =>
+      i === 0 || Date.parse(`${d}T00:00:00Z`) - Date.parse(`${dates[i - 1]}T00:00:00Z`) === DAY_MS,
+  );
+  return inARow
+    ? null
+    : "Days with a gap between them can't be one booking yet. Choose days in a row, or make a booking for each.";
 }
