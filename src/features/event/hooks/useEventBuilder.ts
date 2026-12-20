@@ -95,7 +95,36 @@ export interface BlueprintHealthItem {
   required: boolean;
 }
 
-export function useEventBuilder() {
+/** The fields that make the builder save by itself once they change. */
+const AUTO_SAVED = [
+  "eventTitle",
+  "description",
+  "category",
+  "date",
+  "location",
+  "maxAttendees",
+  "cancellationPolicyId",
+  "targetCity",
+  "targetState",
+  "targetCountry",
+  "lat",
+  "lng",
+  "baseItems",
+] as const;
+
+/** What the builder holds now, to tell a change from filling in the form. */
+export const builderSnapshot = () => {
+  const state = useEventBuilderStore.getState();
+  return JSON.stringify(AUTO_SAVED.map((field) => state[field]));
+};
+
+/**
+ * `savedAs` is for editing a saved package: the snapshot of it as loaded, or
+ * null while it loads. Nothing saves by itself until the form differs from it,
+ * so opening a live package doesn't change it (app#610). Left out, every
+ * change is saved, as when creating one.
+ */
+export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
   const router = useRouter();
   const store = useEventBuilderStore();
   const { uploadFile } = useFileUpload();
@@ -877,9 +906,16 @@ export function useEventBuilder() {
     saveDraftRef.current = handleSaveDraft;
   });
 
+  const changedRef = useRef(false);
   // Auto-save: fire 2 seconds after the user stops editing any tracked field
   useEffect(() => {
-    if (!store.eventTitle) return;
+    if (savedAs === null) changedRef.current = false;
+    if (!store.eventTitle || savedAs === null) return;
+    if (savedAs !== undefined && !changedRef.current) {
+      if (savedAs === builderSnapshot()) return;
+      // From here on, putting a field back is a change to save too.
+      changedRef.current = true;
+    }
     const timer = setTimeout(() => {
       saveDraftRef.current({ silent: true });
     }, 2000);
@@ -898,6 +934,7 @@ export function useEventBuilder() {
     store.lat,
     store.lng,
     store.baseItems,
+    savedAs,
   ]);
 
   const handlePublish = useCallback(async () => {
