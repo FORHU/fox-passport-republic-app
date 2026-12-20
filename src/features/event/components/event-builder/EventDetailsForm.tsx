@@ -4,6 +4,7 @@ import React from "react";
 import { EVENT_CATEGORIES } from "@/features/event/data/eventBuilderData";
 import { countWords } from "@/features/event/utils/textStats";
 import CancellationPolicyPicker from "@/shared/components/ui/CancellationPolicyPicker";
+import { NewPinPrompt } from "./NewPinPrompt";
 import { BookingWindowFields } from "./BookingWindowFields";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
 import { CascadingLocationFields } from "@/shared/components/ui/CascadingLocationFields";
@@ -143,8 +144,7 @@ export function EventDetailsForm({
             />
           )}
           <p className="text-[10px] text-white/30 mt-1.5">
-            Determines which category page and filters your event appears
-            under.
+            Determines which category page and filters your event appears under.
           </p>
         </div>
 
@@ -209,6 +209,7 @@ export function EventDetailsForm({
           }}
           onCoordinates={(lat, lng) => onLatLngChange?.(lat, lng)}
         />
+        <NewPinPrompt />
 
         {/* Cancellation Policy */}
         <div className="max-w-xs">

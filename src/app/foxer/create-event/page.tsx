@@ -61,8 +61,7 @@ export default function EventCreationBuilder() {
     setTargetCity,
     setTargetState,
     setTargetCountry,
-    setLat,
-    setLng,
+    choosePin,
     setMaxAttendees,
     setCancellationPolicyId,
     setActiveCategory,
@@ -162,10 +161,7 @@ export default function EventCreationBuilder() {
                 onTargetCityChange={setTargetCity}
                 onTargetStateChange={setTargetState}
                 onTargetCountryChange={setTargetCountry}
-                onLatLngChange={(lat, lng) => {
-                  setLat(lat);
-                  setLng(lng);
-                }}
+                onLatLngChange={choosePin}
                 onMaxAttendeesChange={setMaxAttendees}
                 onCancellationPolicyChange={setCancellationPolicyId}
                 onCloseGuide={() => setShowGuide(false)}

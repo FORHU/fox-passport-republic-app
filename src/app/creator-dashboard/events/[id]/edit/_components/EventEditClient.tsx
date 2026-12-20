@@ -64,6 +64,7 @@ function EventEditContent({ id }: Props) {
     setTargetCity,
     setTargetState,
     setTargetCountry,
+    choosePin,
     setMaxAttendees,
     setCancellationPolicyId,
     setShowGuide,
@@ -165,6 +166,7 @@ function EventEditContent({ id }: Props) {
                   onTargetCityChange={setTargetCity}
                   onTargetStateChange={setTargetState}
                   onTargetCountryChange={setTargetCountry}
+                  onLatLngChange={choosePin}
                   onMaxAttendeesChange={setMaxAttendees}
                   onCancellationPolicyChange={setCancellationPolicyId}
                   onCloseGuide={() => setShowGuide(false)}

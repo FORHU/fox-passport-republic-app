@@ -94,6 +94,10 @@ describe("the vocabulary matches the API's", () => {
     expect(lib).not.toMatch(/export const PERMISSIONS = \[/);
   });
 
+  // Known here before the API has them, so a change to both can merge in either
+  // order. Take a name off once the API's `main` has it.
+  const AHEAD_OF_API = ["places:reveal-address"]; // api#840
+
   it.runIf(required || existsSync(apiPermissions))(
     "same names, same order",
     () => {
@@ -107,7 +111,11 @@ describe("the vocabulary matches the API's", () => {
       );
       expect(block, "could not find PERMISSIONS in the API").not.toBeNull();
       const names = [...block![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-      expect(names).toEqual([...PERMISSIONS]);
+      expect(names).toEqual(
+        PERMISSIONS.filter(
+          (p) => names.includes(p) || !AHEAD_OF_API.includes(p),
+        ),
+      );
     },
   );
 });
