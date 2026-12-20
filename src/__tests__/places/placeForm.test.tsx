@@ -102,6 +102,19 @@ describe("PlaceForm", () => {
     expect(createPlace).not.toHaveBeenCalled();
   });
 
+  it("says the name is public, and shows why the API refused one (api#840)", async () => {
+    geocodePlace.mockResolvedValueOnce({ center: [120.9, 14.1] });
+    const message = "Leave the street address out of the place's name.";
+    createPlace.mockRejectedValue({
+      response: { status: 400, data: { code: "PLACE_NAME_ADDRESS", message } },
+    });
+    wrap(<PlaceForm />);
+    expect(screen.getByText(/everyone can see the name/i)).toBeTruthy();
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Save place" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+  });
+
   it("can't be sent before name, address, province and city are in", () => {
     wrap(<PlaceForm />);
     expect(

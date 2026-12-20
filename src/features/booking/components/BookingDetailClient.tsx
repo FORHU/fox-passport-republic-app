@@ -16,6 +16,7 @@ import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import EventProposalCard from "./EventProposalCard";
+import { EventPlaceCard } from "./EventPlaceCard";
 import BookingBalanceCard from "./BookingBalanceCard";
 import SupplierWithdrawalPriceReviewCard from "./SupplierWithdrawalPriceReviewCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
@@ -457,6 +458,11 @@ export default function BookingDetailClient({
               </div>
             </div>
           </div>
+
+          <EventPlaceCard
+            place={booking.event?.place}
+            status={booking.status}
+          />
 
           {(booking.guestCount ?? 0) > 0 && (
             <BookingGuestsCard booking={booking} userId={user?.id} />

@@ -5,16 +5,21 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { PassportReveal, type RevealStage } from "./PassportReveal";
 import { InvitationTicket } from "./InvitationTicket";
+import { InvitationAddress } from "./InvitationAddress";
 import {
   useInvitation,
+  useLinkInvitation,
   useRespondToInvitation,
 } from "@/features/invitation/hooks/useInvitation";
 import {
+  closedAddress,
   closedDoorTeam,
   invitationProblem,
 } from "@/features/invitation/api/invitations";
+import { addressState } from "@/features/invitation/lib/address";
 import { whenWatched } from "@/features/invitation/lib/invitation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { signInThen } from "@/shared/auth/returnTo";
 import { SignUpPanel } from "./SignUpPanel";
 import { DoorTeamSection } from "@/shared/components/door-team/DoorTeamSection";
 import type {
@@ -71,8 +76,8 @@ export function InvitationPageClient({
         <AppBanner />
         {isLoading ? (
           <LoadingState />
-        ) : error || !data ? (
-          <ProblemState error={error} />
+        ) : !data || (error && invitationProblem(error) !== "unknown") ? (
+          <ProblemState token={token} error={error} />
         ) : data.eventCancelled ? (
           <Notice
             title={`${data.hostFirstName ?? "The host"} cancelled this event`}
@@ -89,6 +94,39 @@ export function InvitationPageClient({
     </main>
   );
 }
+
+/**
+ * Links an accepted invitation to the signed-in account, and says why when the
+ * API doesn't: the account may be unverified, or not the one invited.
+ */
+function useLinkToAccount(token: string) {
+  const link = useLinkInvitation(token);
+  return {
+    linking: link.isPending,
+    onLink: () =>
+      link.mutate(undefined, {
+        onSuccess: (invitation) => {
+          if (invitation?.hasAccount) {
+            toast.success("This invitation is in your account now.");
+          } else {
+            toast.error(
+              "This account can't hold the invitation. Sign in with the invited email, and check that it's verified.",
+            );
+          }
+        },
+        onError: (e) =>
+          toast.error(
+            invitationProblem(e) === "unknown"
+              ? "Couldn't link the invitation. Try again."
+              : "This invitation can't be linked to this account.",
+          ),
+      }),
+  };
+}
+
+/** The sign-in popup, coming back to this invitation afterwards. */
+const signInHere = (token: string) => () =>
+  signInThen(`/invite/${encodeURIComponent(token)}`);
 
 function InvitationView({
   token,
@@ -286,6 +324,10 @@ function GoingView({
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const [later, setLater] = React.useState(false);
   const signingUp = !invitation.hasAccount && !signedIn && !later;
+  const address = addressState(invitation);
+  const linkable =
+    address.status === "link_account" || (signedIn && !invitation.hasAccount);
+  const { onLink, linking } = useLinkToAccount(token);
   // Replay the whole opening: the cover again, then the stamp and confetti.
   const [replay, setReplay] = React.useState(0);
   const [replaying, setReplaying] = React.useState(false);
@@ -314,7 +356,9 @@ function GoingView({
       <p className="mt-2 text-[15px] text-white/70 md:text-[17px]">
         {invitation.hasAccount
           ? `${host} knows. See you there, ${invitation.guestFirstName}.`
-          : `Sign up, ${invitation.guestFirstName}, and we'll tell ${host} you're coming.`}
+          : linkable
+            ? `One step left, ${invitation.guestFirstName}: link this invitation to your account.`
+            : `Sign up, ${invitation.guestFirstName}, and we'll tell ${host} you're coming.`}
       </p>
       {fromEmail && (
         <p className="mt-2 text-[13px] text-white/50">
@@ -330,6 +374,8 @@ function GoingView({
       stage={stage}
       stamp="going"
       celebrate={celebrate || replay > 0}
+      // Signing up and linking have their own place beside the ticket.
+      onSignIn={signingUp ? undefined : signInHere(token)}
     />
   );
 
@@ -383,6 +429,8 @@ function GoingView({
       <div className="mt-6 md:col-start-2 md:row-span-3 md:row-start-1 md:mt-0">
         {invitation.hasAccount ? (
           <PassReady token={token} />
+        ) : linkable ? (
+          <LinkAccount onLink={onLink} linking={linking} />
         ) : (
           <NewGuestSteps
             celebrate={celebrate}
@@ -436,6 +484,38 @@ function PassReady({ token }: { token: string }) {
           See your passport on the web
         </Link>
       </p>
+    </section>
+  );
+}
+
+/** Signed in, and said yes before any account held the invitation (api#840). */
+function LinkAccount({
+  onLink,
+  linking,
+}: {
+  onLink: () => void;
+  linking: boolean;
+}) {
+  return (
+    <section
+      aria-label="Link this invitation"
+      className="rounded-2xl border border-accent/30 bg-surface p-5"
+    >
+      <h2 className="font-display text-lg font-bold leading-tight">
+        Link this invitation to your account
+      </h2>
+      <p className="mt-1 text-[13px] leading-relaxed text-white/70">
+        You&apos;ve already said yes, so there&apos;s nothing to answer again.
+        Linking makes it yours, with its QR pass.
+      </p>
+      <button
+        type="button"
+        onClick={onLink}
+        disabled={linking}
+        className="mt-4 h-[52px] w-full rounded-xl bg-accent text-base font-extrabold text-accent-foreground disabled:opacity-60 md:w-auto md:px-10"
+      >
+        {linking ? "Linking…" : "Link invitation"}
+      </button>
     </section>
   );
 }
@@ -737,7 +817,38 @@ function LoadingState() {
   );
 }
 
-function ProblemState({ error }: { error: unknown }) {
+/**
+ * The event is on, and a guest who had said yes may still need its address, or
+ * to link the account that shows it (api#840).
+ */
+function ClosedAddress({ token, error }: { token: string; error: unknown }) {
+  const { onLink, linking } = useLinkToAccount(token);
+  const sent = closedAddress(error);
+  const state = sent && addressState(sent);
+  if (!state || state.status === "accept" || state.status === "unavailable") {
+    return null;
+  }
+  return (
+    <section
+      aria-label="Where it is"
+      className="mt-4 rounded-2xl border border-[#2a2a31] bg-surface p-6 text-center"
+    >
+      <h2 className="font-mono text-[11px] uppercase tracking-wider text-white/55">
+        Where
+      </h2>
+      <div className="mt-1 text-[15px]">
+        <InvitationAddress
+          state={state}
+          onSignIn={signInHere(token)}
+          onLink={onLink}
+          linking={linking}
+        />
+      </div>
+    </section>
+  );
+}
+
+function ProblemState({ token, error }: { token: string; error: unknown }) {
   const problem = invitationProblem(error);
   if (problem === "closed") {
     // While the event is on the guest may be at the door (api#802).
@@ -749,15 +860,23 @@ function ProblemState({ error }: { error: unknown }) {
             title="This event has already started"
             body="Invitations can't be answered once the event is on."
           />
+          <ClosedAddress token={token} error={error} />
           <DoorTeamSection team={team} className="mt-4" />
         </>
       );
     }
     return (
-      <Notice
-        title="This event has already started"
-        body="Invitations can't be answered once the event is on. See you at the next one."
-      />
+      <>
+        <Notice
+          title="This event has already started"
+          body={
+            closedAddress(error)
+              ? "Invitations can't be answered once the event is on."
+              : "Invitations can't be answered once the event is on. See you at the next one."
+          }
+        />
+        <ClosedAddress token={token} error={error} />
+      </>
     );
   }
   if (problem === "not_found") {

@@ -7,12 +7,29 @@ import type { DoorTeamMember } from "@/shared/components/door-team/door-team.typ
  */
 export type InvitationStatus = "pending" | "accepted" | "declined";
 
+/**
+ * Why the address is or isn't here (api#840):
+ * - `visible`: it is in `address`;
+ * - `accept`: it comes with a yes;
+ * - `sign_in`: accepted, and the guest's own account has to be signed in;
+ * - `link_account`: signed in, but no account holds the invitation yet;
+ * - `unavailable`: cancelled, over, or there is none.
+ */
+export type InvitationAddressStatus =
+  "visible" | "accept" | "sign_in" | "link_account" | "unavailable";
+
+export interface InvitationAddress {
+  address: string | null;
+  /** Missing from an API older than api#840. */
+  addressStatus?: InvitationAddressStatus;
+}
+
 export type InvitationAnswer = "accepted" | "declined";
 
 export type EventCategory =
   "corporate" | "birthday" | "wedding" | "social" | "other";
 
-export interface Invitation {
+export interface Invitation extends InvitationAddress {
   event: {
     name: string | null;
     startAt: string;
@@ -33,8 +50,6 @@ export interface Invitation {
   hasAccount: boolean;
   /** While no account holds it, the invited email, masked. */
   inviteEmail: string | null;
-  /** Only once accepted. */
-  address: string | null;
   /** Who runs the door, so the guest knows who may scan them (app#511). */
   doorTeam?: DoorTeamMember[];
 }

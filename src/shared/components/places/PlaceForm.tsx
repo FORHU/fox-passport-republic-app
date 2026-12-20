@@ -20,8 +20,8 @@ const labelClass = "mb-1 block text-xs font-bold uppercase text-text-muted";
 /**
  * Adds one of your own Places (api#518): a name, a street address, and the
  * province and city from the API's list. The map pin comes from "Use my
- * location", or else from looking the address up. The address stays private:
- * others only ever see the Place's name and city.
+ * location", or else from looking the address up. The name is public; the API
+ * refuses one that holds the street address (api#840).
  */
 export function PlaceForm({ onCreated, onCancel }: PlaceFormProps) {
   const create = useCreatePlace();
@@ -110,8 +110,12 @@ export function PlaceForm({ onCreated, onCancel }: PlaceFormProps) {
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Our garden"
           maxLength={120}
+          aria-describedby="place-name-hint"
           className={inputClass}
         />
+        <p id="place-name-hint" className="mt-1 text-xs text-text-muted">
+          Everyone can see the name, so leave the street address out of it.
+        </p>
       </div>
       <div>
         <label htmlFor="place-address" className={labelClass}>
@@ -126,7 +130,8 @@ export function PlaceForm({ onCreated, onCancel }: PlaceFormProps) {
           className={inputClass}
         />
         <p className="mt-1 text-xs text-text-muted">
-          Only you see the address. Others see the name and city.
+          Only people taking part in an event here see the address, until
+          shortly after it ends. Everyone else sees the name and city.
         </p>
       </div>
       <CascadingLocationFields

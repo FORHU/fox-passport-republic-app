@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { CategoryIcon } from "./CategoryIcon";
 import { Confetti } from "./Confetti";
+import { InvitationAddress } from "./InvitationAddress";
 import type { RevealStage } from "./PassportReveal";
 import {
   CATEGORY_BAND,
@@ -8,6 +9,7 @@ import {
   formatStampDay,
   formatTime,
 } from "@/features/invitation/lib/invitation";
+import { addressState } from "@/features/invitation/lib/address";
 import type { Invitation } from "@/features/invitation/types/invitation.types";
 
 /** The fox's outline, in the stamp's ink. */
@@ -45,6 +47,7 @@ export function InvitationTicket({
   stamp,
   celebrate = false,
   stage = "static",
+  onSignIn,
   children,
 }: {
   invitation: Invitation;
@@ -59,12 +62,15 @@ export function InvitationTicket({
    * (`static`) just shows.
    */
   stage?: RevealStage;
+  /** Opens sign-in, for a private address. Left out while a form is open. */
+  onSignIn?: () => void;
   /** The answer controls or the next step, under the facts. */
   children?: React.ReactNode;
 }) {
   const reduce = useReducedMotion();
   const { event } = invitation;
   const accepted = invitation.status === "accepted";
+  const address = addressState(invitation);
   const band = CATEGORY_BAND[event.category ?? "other"];
   const where = [event.placeName, event.city].filter(Boolean).join(" · ");
   // The stamp's ink: lime for a yes, grey for a no.
@@ -170,35 +176,12 @@ export function InvitationTicket({
                 Where
               </dt>
               <dd className="font-semibold">
-                {accepted && invitation.address ? (
-                  <>
-                    {event.placeName && (
-                      <span className="block">{event.placeName}</span>
-                    )}
-                    <span className="mt-0.5 block font-normal text-white/85">
-                      {invitation.address}
-                    </span>
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        [event.placeName, invitation.address]
-                          .filter(Boolean)
-                          .join(", "),
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1.5 inline-block text-[13px] font-bold text-accent"
-                    >
-                      Open in Maps
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    {where}
-                    <span className="mt-0.5 block text-xs font-normal text-white/55">
-                      Exact address once you say yes
-                    </span>
-                  </>
-                )}
+                {address.status === "visible" ? event.placeName : where}
+                <InvitationAddress
+                  state={address}
+                  placeName={event.placeName}
+                  onSignIn={onSignIn}
+                />
               </dd>
             </>
           )}
