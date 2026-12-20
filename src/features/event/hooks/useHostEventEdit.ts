@@ -22,6 +22,11 @@ import {
   submitEventTemplate,
 } from "@/features/event/api/events";
 import api from "@/shared/lib/axios";
+import { heldVenue } from "@/features/event/utils/packageContents";
+import {
+  SiteNotChanged,
+  savePackageSite,
+} from "@/features/event/lib/packageSite";
 import {
   EVENT_CATEGORIES,
   isVenueItem,
@@ -190,8 +195,8 @@ export function useHostEventEdit(eventId: string) {
   const [isPrefilling, setIsPrefilling] = useState(true);
   const [prefillError, setPrefillError] = useState<string | null>(null);
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
-  const existingVenueIdRef = useRef<string | null>(null);
-  const existingPlaceIdRef = useRef<string | null>(null);
+  /** It was at a private Place when the editor opened. */
+  const leftPlaceRef = useRef(false);
   const existingEndDatetimeRef = useRef<string | null>(null);
 
   const backHref = "/creator-dashboard/events";
@@ -200,10 +205,11 @@ export function useHostEventEdit(eventId: string) {
     router.push(backHref);
   }, [router]);
 
-  const submitEvent = async (targetStatus: string) => {
+  /** Whether everything was saved; a toast says why when it wasn't. */
+  const submitEvent = async (targetStatus: string): Promise<boolean> => {
     if (!builder.eventTitle) {
       toast.error("Please add an event title");
-      return;
+      return false;
     }
     const limitMsg = firstLimitError({
       name: builder.eventTitle,
@@ -213,11 +219,11 @@ export function useHostEventEdit(eventId: string) {
     });
     if (limitMsg) {
       toast.error(limitMsg);
-      return;
+      return false;
     }
     if (targetStatus === "pending" && !builder.category) {
       toast.error("Please select a category");
-      return;
+      return false;
     }
     if (
       targetStatus === "pending" &&
@@ -225,7 +231,7 @@ export function useHostEventEdit(eventId: string) {
       !builder.categoryOther.trim()
     ) {
       toast.error("Please specify the event category");
-      return;
+      return false;
     }
 
     if (
@@ -234,7 +240,17 @@ export function useHostEventEdit(eventId: string) {
       venueSpot(builder.baseItems)
     ) {
       toast.error("Choose a new map pin for your event first");
-      return;
+      return false;
+    }
+
+    if (
+      targetStatus === "pending" &&
+      leftPlaceRef.current &&
+      !builder.placeId &&
+      !builder.baseItems.some(isVenueItem)
+    ) {
+      toast.error("Choose a venue or one of your places for your event first");
+      return false;
     }
 
     builder.setIsSubmitting(true);
@@ -284,30 +300,10 @@ export function useHostEventEdit(eventId: string) {
 
       await updateEvent(eventId, payload);
 
-      if (targetStatus === "pending") {
-        // Attach venue separately if one is in the package
-        const venueItem = builder.baseItems.find(isVenueItem);
-        const venueId = venueItem?.id ?? existingVenueIdRef.current ?? null;
-        // Off its Place first, or the API refuses the venue (api#520).
-        if (venueItem && existingPlaceIdRef.current && !builder.placeId) {
-          await api.delete(`/event-templates/${eventId}/place`);
-          existingPlaceIdRef.current = null;
-        }
-        // Every event has a venue (api#477). Attaching it again is a no-op on
-        // the API, so a failure here is real: stop before submitting, and the
-        // catch below shows the API's reason.
-        if (venueId) {
-          await api.post(`/event-templates/${eventId}/venues`, {
-            venueId,
-            agreedPrice: venueItem?.agreedPrice ?? venueItem?.cost ?? 0,
-            isOptional: false,
-          });
-        }
-        await saveChosenPin(eventId, builder);
-        await submitEventTemplate(eventId);
-      } else {
-        await saveChosenPin(eventId, builder);
-      }
+      // Where it's held, then the pin the host chose for it (app#609).
+      await savePackageSite(eventId, builder);
+      await saveChosenPin(eventId, builder);
+      if (targetStatus === "pending") await submitEventTemplate(eventId);
 
       // The save is on the package's History now; show it without a reload.
       queryClient.invalidateQueries({
@@ -324,7 +320,16 @@ export function useHostEventEdit(eventId: string) {
           router.push(backHref);
         }, 500);
       }
+      return true;
     } catch (error: any) {
+      if (error instanceof SiteNotChanged) {
+        toast.error(error.message, {
+          description: error.kept
+            ? "Your other changes are saved. The location hasn't changed."
+            : "Your other changes are saved, but the package has no location now. Choose one again.",
+        });
+        return false;
+      }
       console.error("Event update error:", error);
       const backendMessage =
         error?.response?.data?.message ||
@@ -333,6 +338,7 @@ export function useHostEventEdit(eventId: string) {
           ? error.response.data
           : null);
       toast.error(backendMessage || "Failed to save event");
+      return false;
     } finally {
       builder.setIsSubmitting(false);
     }
@@ -380,10 +386,6 @@ export function useHostEventEdit(eventId: string) {
         // Keep originals for update payload consistency.
         existingEndDatetimeRef.current =
           found?.endDatetime ?? found?.end_datetime ?? null;
-        existingVenueIdRef.current =
-          found?.venueId ??
-          (found?.venue as Record<string, unknown>)?.id ??
-          null;
 
         // Prefill store state.
         builder.reset();
@@ -431,7 +433,7 @@ export function useHostEventEdit(eventId: string) {
         // At a private Place, or left one and still without a pin (api#840).
         const placeId: string | null =
           found?.placeId ?? found?.place?.id ?? null;
-        existingPlaceIdRef.current = placeId;
+        leftPlaceRef.current = Boolean(placeId);
         if (placeId) {
           builder.setPlaceId(placeId);
         } else {
@@ -475,7 +477,8 @@ export function useHostEventEdit(eventId: string) {
         }
 
         // Prefill core package items.
-        const venue = found?.venue ?? found?.venueData ?? null;
+        const venue =
+          found?.venue ?? found?.venueData ?? heldVenue(found) ?? null;
         if (venue) {
           builder.addBaseItem({
             id: venue?.id ?? venue?.venueId ?? `venue-${found?.id}`,

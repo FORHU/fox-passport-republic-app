@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 /** app#605: a package held at the host's own Place, in public and in the editor. */
 
@@ -13,7 +13,10 @@ vi.mock("@/features/event/hooks/useBookingOpening", () => ({
 }));
 vi.mock("@/shared/hooks/usePlaces", () => ({
   useMyPlaces: () => ({
-    data: [{ id: "p1", name: "Our garden", city: "Makati" }],
+    data: [
+      { id: "p1", name: "Our garden", city: "Makati", archived: false },
+      { id: "p2", name: "Old house", city: "Pasig", archived: true },
+    ],
   }),
 }));
 vi.mock("@/shared/components/ui/LocationMap", () => ({
@@ -21,7 +24,7 @@ vi.mock("@/shared/components/ui/LocationMap", () => ({
 }));
 
 import MobileEventDetail from "@/features/event/components/MobileEventDetail";
-import { HeldAtPlaceNote } from "@/features/event/components/event-builder/HeldAtPlaceNote";
+import { PackagePlaceSection } from "@/features/event/components/event-builder/PackagePlaceSection";
 import { EventVenueOverview } from "@/app/event/[eventId]/_components/EventVenueOverview";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
 
@@ -51,11 +54,23 @@ describe("a package at the host's own Place", () => {
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
-  it("says which place in the editor, and nothing without one", () => {
-    const { container, rerender } = render(<HeldAtPlaceNote />);
-    expect(container).toBeEmptyDOMElement();
-    useEventBuilderStore.setState({ placeId: "p1" });
-    rerender(<HeldAtPlaceNote />);
-    expect(screen.getByText("Our garden · Makati")).toBeVisible();
+  it("offers the host's places, and a way back to a venue", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <PackagePlaceSection placeId={null} onSelect={onSelect} />,
+    );
+    expect(screen.queryByText("Use a venue instead")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Our garden/ }));
+    expect(onSelect).toHaveBeenCalledWith("p1");
+
+    rerender(<PackagePlaceSection placeId="p1" onSelect={onSelect} />);
+    expect(screen.getByRole("radio", { name: /Our garden/ })).toBeChecked();
+    fireEvent.click(screen.getByText("Use a venue instead"));
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it("says when the package is at a place its host removed", () => {
+    render(<PackagePlaceSection placeId="p2" onSelect={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Old house");
   });
 });
