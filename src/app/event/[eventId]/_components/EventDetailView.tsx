@@ -22,6 +22,7 @@ import { fetchEventLineItems } from "@/features/event/api/marketplaceItems";
 import { useApproximateMapCenter } from "../_hooks/useApproximateMapCenter";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useFavorites } from "@/shared/hooks/useFavorites";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import {
   useRouter as useNavigationRouter,
   useSearchParams,
@@ -135,6 +136,26 @@ export function EventDetailView({
   const canPropose = hasPermission(user, "partnership:propose");
   const handleProposePartnership = () => setIsPartnershipOpen(true);
 
+  // Both layouts are in the page and CSS hides one. Only the visible one loads
+  // a map, so a visit costs a single map load.
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const mapPin = hasExactMap ? { lat: mapLat, lng: mapLng } : approxCenter;
+  const venueOverview = (visible: boolean) => (
+    <EventVenueOverview
+      description={template.description}
+      location={location}
+      mapLat={visible ? mapPin?.lat : null}
+      mapLng={visible ? mapPin?.lng : null}
+      mapApproximate={!hasExactMap && !!approxCenter}
+      atPrivatePlace={atPrivatePlace}
+      maxAttendees={maxAttendees}
+      category={category}
+      cancellationPolicy={cancellationPolicy}
+      cancellationPolicyId={template?.cancellationPolicyId}
+      isPreview={isPreview}
+    />
+  );
+
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body">
       {/* Mobile-only redesigned view */}
@@ -142,10 +163,19 @@ export function EventDetailView({
         <MobileEventDetail
           event={template}
           location={location}
-          atPrivatePlace={atPrivatePlace}
           isPreview={isPreview}
           onShareClick={() => setIsShareOpen(true)}
-        />
+        >
+          {/* The same blocks as the desktop page, so both say the same. */}
+          <EventHostCard
+            owner={template.owner}
+            variant="compact"
+            eventId={eventId}
+            eventName={template.name}
+          />
+          <EventInclusions inclusions={inclusions} isPreview={isPreview} />
+          {venueOverview(isDesktop === false)}
+        </MobileEventDetail>
       </div>
 
       {/* Desktop / Tablet View */}
@@ -394,19 +424,7 @@ export function EventDetailView({
                 )}
 
                 {/* Venue Description, Interactive Map & Policies */}
-                <EventVenueOverview
-                  description={template.description}
-                  location={location}
-                  mapLat={hasExactMap ? mapLat : approxCenter?.lat}
-                  mapLng={hasExactMap ? mapLng : approxCenter?.lng}
-                  mapApproximate={!hasExactMap && !!approxCenter}
-                  atPrivatePlace={atPrivatePlace}
-                  maxAttendees={maxAttendees}
-                  category={category}
-                  cancellationPolicy={cancellationPolicy}
-                  cancellationPolicyId={template?.cancellationPolicyId}
-                  isPreview={isPreview}
-                />
+                {venueOverview(isDesktop === true)}
 
                 {/* Booked items and payment belong to a real event. On a public
                     template there is none, and the panels would only say "No
