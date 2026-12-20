@@ -10,7 +10,6 @@ import { useMyPlaces } from "@/shared/hooks/usePlaces";
 import { EventInclusions } from "@/features/event/components/EventInclusions";
 import { builderPackageContents } from "@/features/event/utils/builderPackageContents";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
-import { PlaceChooser } from "@/shared/components/places/PlaceChooser";
 import {
   ResourcePalette,
   EventHeader,
@@ -18,6 +17,7 @@ import {
   EventGallery,
   CorePackageDropZone,
   EventBlueprint,
+  PackagePlaceSection,
 } from "@/features/event/components/event-builder";
 
 export default function EventCreationBuilder() {
@@ -183,40 +183,7 @@ export default function EventCreationBuilder() {
                 onUpdateItem={updateBaseItem}
               />
 
-              {/* Or at one of the host's own Places, instead of a venue
-                  (api#520, app#444). Choosing one takes the venue out. */}
-              <section
-                aria-labelledby="package-place-heading"
-                className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <h2
-                    id="package-place-heading"
-                    className="font-display text-lg font-bold text-white"
-                  >
-                    Or at one of your places
-                  </h2>
-                  {placeId && (
-                    <button
-                      type="button"
-                      onClick={() => selectPlace(null)}
-                      className="min-h-11 text-sm text-text-muted underline hover:text-white"
-                    >
-                      Use a venue instead
-                    </button>
-                  )}
-                </div>
-                <p className="text-sm text-text-muted">
-                  Hold this event at your own place, like your home or a garden,
-                  instead of a venue. Guests see its name and city; the address
-                  stays private.
-                </p>
-                <PlaceChooser
-                  value={placeId}
-                  onChange={(id) => selectPlace(id)}
-                  label="Your place for this event"
-                />
-              </section>
+              <PackagePlaceSection placeId={placeId} onSelect={selectPlace} />
 
               <section
                 aria-label="What's in this package"

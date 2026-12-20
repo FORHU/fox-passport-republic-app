@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import {
+  builderSnapshot,
   useEventBuilder,
   splitCategoryOtherNote,
   withCategoryOtherNote,
@@ -22,12 +23,20 @@ import {
   submitEventTemplate,
 } from "@/features/event/api/events";
 import api from "@/shared/lib/axios";
+import { heldVenue } from "@/features/event/utils/packageContents";
 import {
-  EVENT_CATEGORIES,
+  SiteNotChanged,
+  savePackageSite,
+} from "@/features/event/lib/packageSite";
+import {
   isVenueItem,
   VENUE_ICONS,
   TALENT_ICONS,
 } from "@/features/event/data/eventBuilderData";
+import {
+  categoryLabelOf,
+  categoryValueOf,
+} from "@/features/event/lib/eventCategory";
 import type { Id } from "@/shared/lib/api-types";
 import { EVENT_DESCRIPTION_MAX, firstLimitError } from "@/shared/lib/limits";
 
@@ -50,25 +59,6 @@ function normalizeLower(value: unknown) {
     .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\s+/g, " ");
-}
-
-function mapEventTypeToCategory(eventType: unknown): string {
-  const t = normalizeLower(eventType);
-  const map: Record<string, string> = {
-    corporate: "Corporate",
-    fair: "Celebration",
-    birthday: "Private Experience",
-    wedding: "Popup",
-    anniversary: "Other",
-    graduation: "Other",
-    other: "Other",
-  };
-
-  // If backend already sent a display label (e.g. "Corporate")
-  const asLabel = String(eventType ?? "").trim();
-  if (EVENT_CATEGORIES.includes(asLabel as string)) return asLabel;
-
-  return map[t] ?? "Other";
 }
 
 function belongsToHost(record: any, hostId: Id): boolean {
@@ -185,13 +175,15 @@ export function useHostEventEdit(eventId: string) {
   const user = useAuthStore((s) => s.user);
   const hostId = user?.id;
 
-  const builder = useEventBuilder();
+  /** The package as loaded; null until then (app#610). */
+  const [savedAs, setSavedAs] = useState<string | null>(null);
+  const builder = useEventBuilder({ savedAs });
 
   const [isPrefilling, setIsPrefilling] = useState(true);
   const [prefillError, setPrefillError] = useState<string | null>(null);
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
-  const existingVenueIdRef = useRef<string | null>(null);
-  const existingPlaceIdRef = useRef<string | null>(null);
+  /** It was at a private Place when the editor opened. */
+  const leftPlaceRef = useRef(false);
   const existingEndDatetimeRef = useRef<string | null>(null);
 
   const backHref = "/creator-dashboard/events";
@@ -200,10 +192,11 @@ export function useHostEventEdit(eventId: string) {
     router.push(backHref);
   }, [router]);
 
-  const submitEvent = async (targetStatus: string) => {
+  /** Whether everything was saved; a toast says why when it wasn't. */
+  const submitEvent = async (targetStatus: string): Promise<boolean> => {
     if (!builder.eventTitle) {
       toast.error("Please add an event title");
-      return;
+      return false;
     }
     const limitMsg = firstLimitError({
       name: builder.eventTitle,
@@ -213,11 +206,11 @@ export function useHostEventEdit(eventId: string) {
     });
     if (limitMsg) {
       toast.error(limitMsg);
-      return;
+      return false;
     }
     if (targetStatus === "pending" && !builder.category) {
       toast.error("Please select a category");
-      return;
+      return false;
     }
     if (
       targetStatus === "pending" &&
@@ -225,7 +218,7 @@ export function useHostEventEdit(eventId: string) {
       !builder.categoryOther.trim()
     ) {
       toast.error("Please specify the event category");
-      return;
+      return false;
     }
 
     if (
@@ -234,30 +227,21 @@ export function useHostEventEdit(eventId: string) {
       venueSpot(builder.baseItems)
     ) {
       toast.error("Choose a new map pin for your event first");
-      return;
+      return false;
+    }
+
+    if (
+      targetStatus === "pending" &&
+      leftPlaceRef.current &&
+      !builder.placeId &&
+      !builder.baseItems.some(isVenueItem)
+    ) {
+      toast.error("Choose a venue or one of your places for your event first");
+      return false;
     }
 
     builder.setIsSubmitting(true);
     try {
-      const safeEventTypeMapping: Record<string, string> = {
-        corporate: "corporate",
-        fair: "other",
-        birthday: "birthday",
-        wedding: "wedding",
-        anniversary: "other",
-        graduation: "other",
-        other: "other",
-        celebration: "other",
-        "private experience": "other",
-        popup: "other",
-      };
-
-      const rawCategory = builder.category
-        .toLowerCase()
-        .replace(/\s+/g, "_")
-        .replace(/_/g, " ");
-      const eventType = safeEventTypeMapping[rawCategory] || "other";
-
       const description = withCategoryOtherNote(
         builder.description,
         builder.category,
@@ -266,7 +250,7 @@ export function useHostEventEdit(eventId: string) {
       const payload: Record<string, unknown> = {
         name: builder.eventTitle,
         description: description || undefined,
-        category: eventType,
+        category: categoryValueOf(builder.category),
         isPublic: false,
         maxAttendees:
           builder.maxAttendees > 0 ? builder.maxAttendees : undefined,
@@ -284,30 +268,10 @@ export function useHostEventEdit(eventId: string) {
 
       await updateEvent(eventId, payload);
 
-      if (targetStatus === "pending") {
-        // Attach venue separately if one is in the package
-        const venueItem = builder.baseItems.find(isVenueItem);
-        const venueId = venueItem?.id ?? existingVenueIdRef.current ?? null;
-        // Off its Place first, or the API refuses the venue (api#520).
-        if (venueItem && existingPlaceIdRef.current && !builder.placeId) {
-          await api.delete(`/event-templates/${eventId}/place`);
-          existingPlaceIdRef.current = null;
-        }
-        // Every event has a venue (api#477). Attaching it again is a no-op on
-        // the API, so a failure here is real: stop before submitting, and the
-        // catch below shows the API's reason.
-        if (venueId) {
-          await api.post(`/event-templates/${eventId}/venues`, {
-            venueId,
-            agreedPrice: venueItem?.agreedPrice ?? venueItem?.cost ?? 0,
-            isOptional: false,
-          });
-        }
-        await saveChosenPin(eventId, builder);
-        await submitEventTemplate(eventId);
-      } else {
-        await saveChosenPin(eventId, builder);
-      }
+      // Where it's held, then the pin the host chose for it (app#609).
+      await savePackageSite(eventId, builder);
+      await saveChosenPin(eventId, builder);
+      if (targetStatus === "pending") await submitEventTemplate(eventId);
 
       // The save is on the package's History now; show it without a reload.
       queryClient.invalidateQueries({
@@ -324,7 +288,16 @@ export function useHostEventEdit(eventId: string) {
           router.push(backHref);
         }, 500);
       }
+      return true;
     } catch (error: any) {
+      if (error instanceof SiteNotChanged) {
+        toast.error(error.message, {
+          description: error.kept
+            ? "Your other changes are saved. The location hasn't changed."
+            : "Your other changes are saved, but the package has no location now. Choose one again.",
+        });
+        return false;
+      }
       console.error("Event update error:", error);
       const backendMessage =
         error?.response?.data?.message ||
@@ -333,6 +306,7 @@ export function useHostEventEdit(eventId: string) {
           ? error.response.data
           : null);
       toast.error(backendMessage || "Failed to save event");
+      return false;
     } finally {
       builder.setIsSubmitting(false);
     }
@@ -364,6 +338,7 @@ export function useHostEventEdit(eventId: string) {
     let cancelled = false;
     (async () => {
       setIsPrefilling(true);
+      setSavedAs(null);
       setPrefillError(null);
       try {
         const raw = await fetchEventsByHostId(hostId);
@@ -380,22 +355,16 @@ export function useHostEventEdit(eventId: string) {
         // Keep originals for update payload consistency.
         existingEndDatetimeRef.current =
           found?.endDatetime ?? found?.end_datetime ?? null;
-        existingVenueIdRef.current =
-          found?.venueId ??
-          (found?.venue as Record<string, unknown>)?.id ??
-          null;
 
         // Prefill store state.
         builder.reset();
-        // Set draftId immediately so the auto-save in useEventBuilder PUTs to
-        // this template instead of POSTing a new draft while the form is filling in.
+        // So the auto-save in useEventBuilder PUTs to this template instead of
+        // POSTing a new draft.
         builder.setDraftId(String(found.id));
         builder.setShowGuide(false);
 
         builder.setEventTitle(found?.name ?? found?.title ?? "Untitled Event");
-        const resolvedCategory = mapEventTypeToCategory(
-          found?.eventType ?? found?.type ?? "",
-        );
+        const resolvedCategory = categoryLabelOf(found?.category);
         builder.setCategory(resolvedCategory);
         // "Other" categories fold their custom label into the description on
         // save (the backend category is a fixed enum) — parse it back out so
@@ -431,7 +400,7 @@ export function useHostEventEdit(eventId: string) {
         // At a private Place, or left one and still without a pin (api#840).
         const placeId: string | null =
           found?.placeId ?? found?.place?.id ?? null;
-        existingPlaceIdRef.current = placeId;
+        leftPlaceRef.current = Boolean(placeId);
         if (placeId) {
           builder.setPlaceId(placeId);
         } else {
@@ -455,6 +424,8 @@ export function useHostEventEdit(eventId: string) {
           publicOpenAt: found?.publicOpenAt ?? null,
         });
 
+        builder.setCancellationPolicyId(found?.cancellationPolicyId ?? null);
+
         // Prefill gallery (optional).
         const images =
           found?.images ??
@@ -475,7 +446,8 @@ export function useHostEventEdit(eventId: string) {
         }
 
         // Prefill core package items.
-        const venue = found?.venue ?? found?.venueData ?? null;
+        const venue =
+          found?.venue ?? found?.venueData ?? heldVenue(found) ?? null;
         if (venue) {
           builder.addBaseItem({
             id: venue?.id ?? venue?.venueId ?? `venue-${found?.id}`,
@@ -504,6 +476,8 @@ export function useHostEventEdit(eventId: string) {
             builder.addBaseItem(eventServiceToResourceItem(es));
           });
         }
+        // The form now says what's saved: only a change from here saves itself.
+        setSavedAs(builderSnapshot());
         // Check if there is an active/booked Event instance matching this template
         try {
           const orgEvents = await fetchOrganizerEvents(hostId);
