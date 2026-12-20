@@ -13,22 +13,41 @@ import { useBookingOpening } from "@/features/event/hooks/useBookingOpening";
 
 interface MobileEventDetailProps {
   event?: any;
+  /** Where it is held, as the page words it: a venue or the host's Place. */
+  location?: string | null;
+  /** Held at the host's own Place: nobody sees its address on this page. */
+  atPrivatePlace?: boolean;
   isPreview?: boolean;
   onShareClick?: () => void;
 }
 
 const CATEGORY_PILL: Record<string, { bg: string; color: string }> = {
-  Wedding: { bg: "rgba(92,98,214,0.15)", color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))" },
-  Corporate: { bg: "rgba(92,98,214,0.15)", color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))" },
-  Birthday: { bg: "rgba(217,154,38,0.15)", color: "color-mix(in srgb, #D99A26 55%, var(--color-white))" },
-  Social: { bg: "rgba(173,209,63,0.15)", color: "color-mix(in srgb, #ADD13F 55%, var(--color-white))" },
-  Other: { bg: "rgba(163,168,245,0.15)", color: "color-mix(in srgb, #A3A8F5 55%, var(--color-white))" },
+  Wedding: {
+    bg: "rgba(92,98,214,0.15)",
+    color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))",
+  },
+  Corporate: {
+    bg: "rgba(92,98,214,0.15)",
+    color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))",
+  },
+  Birthday: {
+    bg: "rgba(217,154,38,0.15)",
+    color: "color-mix(in srgb, #D99A26 55%, var(--color-white))",
+  },
+  Social: {
+    bg: "rgba(173,209,63,0.15)",
+    color: "color-mix(in srgb, #ADD13F 55%, var(--color-white))",
+  },
+  Other: {
+    bg: "rgba(163,168,245,0.15)",
+    color: "color-mix(in srgb, #A3A8F5 55%, var(--color-white))",
+  },
 };
-
-const AVATAR_COLORS = ["#5C62D6", "#5C62D6", "#D99A26", "#5C62D6"];
 
 export default function MobileEventDetail({
   event,
+  location,
+  atPrivatePlace = false,
   isPreview,
   onShareClick,
 }: MobileEventDetailProps) {
@@ -53,7 +72,7 @@ export default function MobileEventDetail({
   // No invented details: anything the template lacks is simply left out.
   const name = event?.name || "Untitled event";
   const category = event?.category || "Other";
-  const locationText: string = event?.targetCity || "";
+  const locationText: string = location || event?.targetCity || "";
   const maxAttendees: number | null = event?.maxAttendees ?? null;
   const price: number | null = event?.estimatedTotal ?? null;
   const detailLine = [
@@ -262,45 +281,12 @@ export default function MobileEventDetail({
           </span>
           <span>{detailLine || "Details coming soon"}</span>
         </div>
-
-        {/* Avatar stack */}
-        <div className="flex items-center" style={{ gap: 8, marginBottom: 18 }}>
-          <div style={{ display: "flex" }}>
-            {AVATAR_COLORS.map((color, i) => (
-              <div
-                key={i}
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: "50%",
-                  background: color,
-                  border: "2px solid var(--surface)",
-                  marginLeft: i === 0 ? 0 : -8,
-                  zIndex: 4 - i,
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: 14, color: "var(--color-white)" }}
-                >
-                  person
-                </span>
-              </div>
-            ))}
-          </div>
-          <span
-            style={{
-              color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
-              fontSize: 11,
-            }}
-          >
-            +42 curated
-          </span>
-        </div>
+        {atPrivatePlace && (
+          <p className="mb-4 text-xs text-text-muted">
+            This is the host&apos;s own place. Confirmed guests get the exact
+            address.
+          </p>
+        )}
 
         {/* Price + CTA */}
         <div className="flex items-center justify-between">

@@ -81,8 +81,12 @@ export interface GuestListState {
   locked: boolean;
   /** The viewer made the booking. */
   isMine: boolean;
-  /** Only the citizen who booked changes the list, and only while it's open. */
+  /** Only the citizen who booked adds guests, while the list is open. */
   canEdit: boolean;
+  /** Nobody is removed once the event starts: the door works from the list. */
+  canRemove: boolean;
+  /** Cancelled or over, so the list is only a record now. */
+  ended: boolean;
   /** The booking is live and the event hasn't started. */
   open: boolean;
   /** The citizen who booked may close the list, or reopen it (api#551). */
@@ -120,13 +124,18 @@ export function guestListState(
   const open =
     (booking.status === "pending" || booking.status === "confirmed") &&
     start > now.getTime();
+  const ended =
+    booking.status === "cancelled" || booking.status === "completed";
+  const canEdit = isMine && !locked && !ended;
   return {
     guests,
     capacity,
     count,
     locked,
     isMine,
-    canEdit: isMine && !locked,
+    canEdit,
+    canRemove: canEdit && !(start <= now.getTime()),
+    ended,
     open,
     canLock: isMine && open,
     room: Math.max(0, capacity - count),

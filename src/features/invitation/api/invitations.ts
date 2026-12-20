@@ -2,6 +2,7 @@ import api from "@/shared/lib/axios";
 import type { DoorTeamMember } from "@/shared/components/door-team/door-team.types";
 import type {
   Invitation,
+  InvitationAddress,
   InvitationAnswer,
   InvitationProblem,
 } from "@/features/invitation/types/invitation.types";
@@ -33,6 +34,24 @@ export function closedDoorTeam(error: unknown): DoorTeamMember[] {
   const team = (error as { response?: { data?: { doorTeam?: unknown } } })
     ?.response?.data?.doorTeam;
   return Array.isArray(team) ? (team as DoorTeamMember[]) : [];
+}
+
+/**
+ * The address, or how to get it, sent with the 409 to a guest who had said yes
+ * to an event at a private Place (api#840). Null in every other case.
+ */
+export function closedAddress(error: unknown): InvitationAddress | null {
+  const data = (error as { response?: { status?: number; data?: unknown } })
+    ?.response;
+  const body = data?.data as Partial<InvitationAddress> | undefined;
+  if (data?.status !== 409 || typeof body?.addressStatus !== "string") {
+    return null;
+  }
+  return {
+    address: typeof body.address === "string" ? body.address : null,
+    addressStatus: body.addressStatus,
+    accountLink: body.accountLink,
+  };
 }
 
 /**

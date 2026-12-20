@@ -121,3 +121,15 @@ export type BookingVisibilityBody =
       description: string;
       openSpots: number;
     };
+
+export type InvitationClaimDecision = "approved" | "declined";
+
+/** Someone asking to use a guest's invitation from another account (api#840). */
+export interface InvitationClaim {
+  id: string;
+  attendeeId: string;
+  guestName: string;
+  /** Their email is masked: it belongs to someone else. */
+  requester: { name: string; photo: string | null; email: string | null };
+  requestedAt: string;
+}

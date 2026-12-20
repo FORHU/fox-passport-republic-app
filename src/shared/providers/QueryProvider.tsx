@@ -1,7 +1,8 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onAccountChange, useAuthStore } from "@/shared/auth/useAuthStore";
 
 /**
  * React Query defaults for the whole app.
@@ -37,6 +38,28 @@ const queryDefaults = {
   },
 } as const;
 
+/**
+ * Queries that can hold a private Place's address (api#840): an invitation, a
+ * booking, your own Places. They are emptied when another account signs in or
+ * this one signs out, so the next person never sees it. Not refetched on a
+ * sign-out: a 401 there would look like an expired session.
+ */
+const ADDRESS_QUERIES = [["invitation"], ["user-bookings"], ["places"]];
+
+function dropAddresses(queryClient: QueryClient) {
+  const signedIn = useAuthStore.getState().isAuthenticated;
+  for (const queryKey of ADDRESS_QUERIES) {
+    queryClient.removeQueries({ queryKey, type: "inactive" });
+    for (const query of queryClient.getQueryCache().findAll({ queryKey })) {
+      query.reset();
+    }
+    // An invitation can be read signed out; the rest need an account.
+    if (signedIn || queryKey[0] === "invitation") {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }
+}
+
 export default function QueryProvider({
   children,
 }: {
@@ -55,6 +78,11 @@ export default function QueryProvider({
           },
         },
       }),
+  );
+
+  useEffect(
+    () => onAccountChange(() => dropAddresses(queryClient)),
+    [queryClient],
   );
 
   return (

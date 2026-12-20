@@ -62,4 +62,27 @@ describe("BookingDetailClient door team", () => {
     await screen.findByText("Total");
     expect(screen.queryByText("Who runs the door")).not.toBeInTheDocument();
   });
+
+  it("shows the private Place the API sends, and nothing at a Venue (api#840)", async () => {
+    const place = {
+      type: "place",
+      id: "p1",
+      name: "Our garden",
+      city: "Makati",
+      state: null,
+      country: "Philippines",
+      addressLine: "12 Sample Street",
+    };
+    h.fetch.mockResolvedValue(booking({ event: { id: "e1", place } }));
+    const { unmount } = renderPage();
+    expect(
+      await screen.findByRole("region", { name: "Where it is" }),
+    ).toHaveTextContent("12 Sample Street");
+    unmount();
+
+    h.fetch.mockResolvedValue(booking({ event: { id: "e1", place: null } }));
+    renderPage();
+    await screen.findByText("Total");
+    expect(screen.queryByRole("region", { name: "Where it is" })).toBeNull();
+  });
 });

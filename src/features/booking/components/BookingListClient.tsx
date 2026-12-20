@@ -286,7 +286,7 @@ export default function BookingListClient({
           ) : (
             <Notice
               title="No bookings yet"
-              body="Start by exploring events and booking your next one."
+              body="Start by exploring events and booking your next one. Invited to someone else's event? Open it from your invitation or your notifications."
               action={
                 <Link
                   href="/packages"
