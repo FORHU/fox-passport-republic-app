@@ -200,7 +200,7 @@ export default function EventCreationBuilder() {
                     <button
                       type="button"
                       onClick={() => selectPlace(null)}
-                      className="text-sm text-text-muted underline hover:text-white"
+                      className="min-h-11 text-sm text-text-muted underline hover:text-white"
                     >
                       Use a venue instead
                     </button>

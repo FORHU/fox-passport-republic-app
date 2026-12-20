@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { EVENT_CATEGORIES } from "@/features/event/data/eventBuilderData";
 import { countWords } from "@/features/event/utils/textStats";
 import CancellationPolicyPicker from "@/shared/components/ui/CancellationPolicyPicker";
@@ -71,6 +71,7 @@ export function EventDetailsForm({
   onCancellationPolicyChange,
   onCloseGuide,
 }: EventDetailsFormProps) {
+  const id = useId();
   const titleMsg = nameError(eventTitle);
   const attendeesMsg = quantityError(maxAttendees);
   const descriptionMsg = descriptionError(description, EVENT_DESCRIPTION_MAX);
@@ -92,6 +93,8 @@ export function EventDetailsForm({
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Close the guide"
             onClick={onCloseGuide}
             className="absolute top-2 right-2 text-white/30 hover:text-white"
           >
@@ -103,10 +106,14 @@ export function EventDetailsForm({
       <div className="space-y-8">
         {/* Title */}
         <div>
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block text-justify">
+          <label
+            htmlFor={`${id}-title`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block text-justify"
+          >
             Event Title
           </label>
           <input
+            id={`${id}-title`}
             type="text"
             value={eventTitle}
             onChange={(e) => onTitleChange(e.target.value)}
@@ -137,6 +144,7 @@ export function EventDetailsForm({
           {category === "Other" && (
             <input
               type="text"
+              aria-label="Your event category"
               value={categoryOther}
               onChange={(e) => onCategoryOtherChange(e.target.value)}
               placeholder="Please specify the event category..."
@@ -158,7 +166,10 @@ export function EventDetailsForm({
             <DateTimePicker value={date} onChange={onDateChange} />
           </div>
           <div className="min-w-0">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+            <label
+              htmlFor={`${id}-max`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+            >
               Max Attendees
             </label>
             <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5 focus-within:border-accent/30 transition-colors">
@@ -166,6 +177,7 @@ export function EventDetailsForm({
                 groups
               </span>
               <input
+                id={`${id}-max`}
                 type="number"
                 value={maxAttendees}
                 onChange={(e) =>
@@ -249,7 +261,10 @@ export function EventDetailsForm({
             return (
               <>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+                  <label
+                    htmlFor={`${id}-description`}
+                    className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+                  >
                     Description
                   </label>
                   <span
@@ -262,6 +277,7 @@ export function EventDetailsForm({
                   </span>
                 </div>
                 <textarea
+                  id={`${id}-description`}
                   value={description}
                   onChange={handleChange}
                   placeholder="Describe the vibe, the music, the crowd... (100–500 words)"

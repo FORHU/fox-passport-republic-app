@@ -31,19 +31,27 @@ export function HostGuestList({
   capacity,
   locked,
   door = false,
+  ownOnly = false,
 }: {
   guests: BookingGuest[];
   count: number;
   capacity: number;
   locked: boolean;
   door?: boolean;
+  /** The viewer is an invited guest, so the API sent only their own entry. */
+  ownOnly?: boolean;
 }) {
   return (
     <div className="space-y-3">
       <p className="text-[10px] text-white/40 uppercase tracking-wider font-bold">
         {count} of {capacity} {capacity === 1 ? "guest" : "guests"}
       </p>
-      {!locked && (
+      {ownOnly && (
+        <p className="text-sm text-text-muted">
+          You&apos;re on this guest list. The other names stay private.
+        </p>
+      )}
+      {!ownOnly && !locked && (
         <p className="text-sm text-text-muted">
           {door
             ? "Nothing to show yet. The guest list is still open, so the names aren't final."
@@ -51,12 +59,16 @@ export function HostGuestList({
         </p>
       )}
       {guests.length === 0 ? (
-        locked && <p className="text-sm text-text-muted">No guests added yet.</p>
+        locked && (
+          <p className="text-sm text-text-muted">No guests added yet.</p>
+        )
       ) : (
         <ul className="divide-y divide-white/5">
           {guests.map((guest, i) => {
             const name = `${guest.firstName} ${guest.lastName}`.trim();
-            const status = door ? answerOf(guest) ?? "No answer" : statusOf(guest);
+            const status = door
+              ? (answerOf(guest) ?? "No answer")
+              : statusOf(guest);
             return (
               <li
                 key={guest.id || `${i}-${name}`}

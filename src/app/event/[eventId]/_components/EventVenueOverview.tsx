@@ -17,6 +17,8 @@ export interface EventVenueOverviewProps {
   cancellationPolicyId?: string | null;
   /** `mapLat`/`mapLng` is the geocoded city, not the venue. */
   mapApproximate?: boolean;
+  /** Held at the host's own Place: nobody sees its address on this page. */
+  atPrivatePlace?: boolean;
   /** Builder preview (`?preview=1`): show hints for empty fields. The public
    *  page hides empty blocks instead. */
   isPreview?: boolean;
@@ -32,6 +34,7 @@ export function EventVenueOverview({
   cancellationPolicy,
   cancellationPolicyId,
   mapApproximate = false,
+  atPrivatePlace = false,
   isPreview = false,
 }: EventVenueOverviewProps) {
   const hasMap = mapLat != null && mapLng != null;
@@ -69,11 +72,15 @@ export function EventVenueOverview({
           <h3 className="text-2xl font-display font-bold text-white mb-2">
             Where you&apos;ll be
           </h3>
-          {location && (
-            <p className="text-text-muted text-sm mb-6">{location}</p>
+          {location && <p className="text-text-muted text-sm">{location}</p>}
+          {atPrivatePlace && (
+            <p className="mt-2 text-sm text-text-muted">
+              This is the host&apos;s own place. Confirmed guests get the exact
+              address.
+            </p>
           )}
           {hasMap ? (
-            <div className="relative rounded-2xl overflow-hidden border border-white/10">
+            <div className="relative mt-6 rounded-2xl overflow-hidden border border-white/10">
               <LocationMap
                 lat={mapLat}
                 lng={mapLng}
@@ -90,7 +97,7 @@ export function EventVenueOverview({
             </div>
           ) : (
             isPreview && (
-              <div className="h-52 rounded-2xl bg-white/3 border border-white/5 flex flex-col items-center justify-center gap-2 text-white/20">
+              <div className="mt-6 h-52 rounded-2xl bg-white/3 border border-white/5 flex flex-col items-center justify-center gap-2 text-white/20">
                 <span className="material-symbols-outlined text-3xl">
                   location_off
                 </span>

@@ -44,7 +44,6 @@ describe("EventPlaceCard", () => {
     expect(screen.getByText("Our garden")).toBeInTheDocument();
     expect(screen.getByText("Makati, Metro Manila")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByText(/exact address/i)).toBeNull();
   });
 
   it("says when it will show, while the booking is pending", () => {
@@ -59,5 +58,16 @@ describe("EventPlaceCard", () => {
       );
       expect(container).toBeEmptyDOMElement();
     }
+  });
+
+  it.each([
+    ["completed", undefined, /this event is over/i],
+    ["confirmed", "2020-01-01T00:00:00.000Z", /this event is over/i],
+    ["cancelled", undefined, /was cancelled/i],
+    ["confirmed", undefined, /exact address is private/i],
+  ])("says why a %s booking has no address", (status, endAt, why) => {
+    render(<EventPlaceCard place={open} status={status} endAt={endAt} />);
+    expect(screen.getByText(why)).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

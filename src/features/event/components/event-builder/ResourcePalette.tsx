@@ -74,6 +74,7 @@ export function ResourcePalette({
             </span>
             <input
               type="text"
+              aria-label="Search assets"
               placeholder="Search assets..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}

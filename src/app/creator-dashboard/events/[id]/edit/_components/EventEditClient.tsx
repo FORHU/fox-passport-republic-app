@@ -12,6 +12,7 @@ import {
   EventGallery,
   CorePackageDropZone,
   EventBlueprint,
+  HeldAtPlaceNote,
 } from "@/features/event/components/event-builder";
 import { TeamPanel } from "@/features/appointment/components/TeamPanel";
 import PackageHistoryPanel from "@/features/event/components/PackageHistoryPanel";
@@ -185,6 +186,7 @@ function EventEditContent({ id }: Props) {
                   onRemoveItem={removeBaseItem}
                   onUpdateItem={updateBaseItem}
                 />
+                <HeldAtPlaceNote />
                 <TeamPanel
                   target={
                     activeEventId ? { type: "event", id: activeEventId } : null

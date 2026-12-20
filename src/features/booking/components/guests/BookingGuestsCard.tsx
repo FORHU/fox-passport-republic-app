@@ -25,7 +25,8 @@ type BookingWithGuests = Parameters<typeof guestListState>[0] & {
  * The booked event's guest list (mobile#559). The citizen who booked adds and
  * removes guests while the list is open, and closes or reopens it
  * (mobile#563). Anyone else sees what the API gives them: the event's host
- * the names once it is closed, others how many. The API holds the same rules
+ * the names once it is closed, an invited guest their own entry, others how
+ * many. The API holds the same rules
  * (api#542, api#551), so this only hides what it would refuse.
  */
 export function BookingGuestsCard({
@@ -47,9 +48,13 @@ export function BookingGuestsCard({
     setResending(guest.id);
     try {
       await resend.mutateAsync(guest.id);
-      toast.success(`A new invitation link is on its way to ${guest.firstName}.`);
+      toast.success(
+        `A new invitation link is on its way to ${guest.firstName}.`,
+      );
     } catch (e) {
-      toast.error(getApiErrorMessage(e, "Couldn't send a new link. Try again."));
+      toast.error(
+        getApiErrorMessage(e, "Couldn't send a new link. Try again."),
+      );
     } finally {
       setResending(null);
     }
@@ -102,7 +107,8 @@ export function BookingGuestsCard({
           capacity={list.capacity}
           count={list.count}
           canEdit={list.canEdit}
-          locked={list.locked}
+          canRemove={list.canRemove}
+          locked={list.locked || list.ended}
           onAdd={async (guest) => {
             try {
               await add.mutateAsync(guest);
@@ -117,9 +123,11 @@ export function BookingGuestsCard({
           }
           notice={<UnsavedGuestsNotice bookingId={booking.id} />}
           invitations={
-            list.locked
+            list.locked || list.guests.some((g) => g.invitedAt)
               ? {
-                  onResend: (g) => void resendInvitation(g),
+                  onResend: list.open
+                    ? (g) => void resendInvitation(g)
+                    : undefined,
                   isResending: (g) => !!g.id && resending === g.id,
                 }
               : undefined
@@ -131,7 +139,10 @@ export function BookingGuestsCard({
           }
           footer={
             list.canLock && (list.locked || list.guests.length > 0) ? (
-              <GuestListLockButton bookingId={booking.id} locked={list.locked} />
+              <GuestListLockButton
+                bookingId={booking.id}
+                locked={list.locked}
+              />
             ) : null
           }
         />
@@ -141,6 +152,7 @@ export function BookingGuestsCard({
           count={list.count}
           capacity={list.capacity}
           locked={list.locked}
+          ownOnly={list.guests.some((g) => !!g.userId && g.userId === userId)}
         />
       )}
       {dialog}

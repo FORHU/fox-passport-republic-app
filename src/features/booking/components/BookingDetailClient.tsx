@@ -65,6 +65,18 @@ export interface BookingMessageContext {
   contextLabel: string;
 }
 
+function ClockTime({ at }: { at: string | null | undefined }) {
+  if (!at) return null;
+  return (
+    <p className="text-sm text-text-muted">
+      {new Date(at).toLocaleTimeString(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
+      })}
+    </p>
+  );
+}
+
 export default function BookingDetailClient({
   bookingId,
   messageAction,
@@ -106,6 +118,8 @@ export default function BookingDetailClient({
     isPending,
     isError,
     error: queryError,
+    isFetching,
+    refetch,
   } = useQuery({
     queryKey: ["user-bookings", "detail", bookingId],
     queryFn: () => fetchBookingById(bookingId),
@@ -139,7 +153,8 @@ export default function BookingDetailClient({
   // A 404 is not a failure to load, it is an answer - keep the two apart, as
   // the effect version did.
   const notFound =
-    (isError && err?.response?.status === 404) || (!isPending && !booking);
+    (isError && err?.response?.status === 404) ||
+    (!isPending && !isError && !booking);
   const error =
     isError && !notFound
       ? (err?.response?.data?.message ??
@@ -153,22 +168,29 @@ export default function BookingDetailClient({
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <span className="h-10 w-10 rounded-full border-2 border-white/20 border-t-accent animate-spin" />
+        <span
+          role="status"
+          aria-label="Loading booking"
+          className="h-10 w-10 rounded-full border-2 border-white/20 border-t-accent animate-spin"
+        />
       </div>
     );
   }
 
   if (notFound) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <span className="material-symbols-outlined text-white/20 text-6xl">
+      <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <span
+          aria-hidden
+          className="material-symbols-outlined text-white/20 text-6xl"
+        >
           search_off
         </span>
-        <h2 className="text-2xl font-display font-bold text-white">
-          Booking Not Found
-        </h2>
-        <p className="text-text-muted">
-          This booking does not exist or has been removed.
+        <h1 className="text-2xl font-display font-bold text-white">
+          Booking not found
+        </h1>
+        <p className="max-w-sm text-text-muted">
+          It may have been removed, or it belongs to another account.
         </p>
         <Link
           href="/booking"
@@ -176,27 +198,34 @@ export default function BookingDetailClient({
         >
           Back to My Bookings
         </Link>
-      </div>
+      </main>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <span className="material-symbols-outlined text-red-400/60 text-6xl">
+      <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <span
+          aria-hidden
+          className="material-symbols-outlined text-red-400/60 text-6xl"
+        >
           error_outline
         </span>
-        <h2 className="text-2xl font-display font-bold text-white">
+        <h1 className="text-2xl font-display font-bold text-white">
           Something went wrong
-        </h2>
-        <p className="text-text-muted">{error}</p>
+        </h1>
+        <p role="alert" className="text-text-muted">
+          {error}
+        </p>
         <button
-          onClick={() => router.refresh()}
-          className="px-6 py-3 rounded-xl bg-accent text-black font-bold hover:opacity-90 transition-all"
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="px-6 py-3 rounded-xl bg-accent text-black font-bold hover:opacity-90 transition-all disabled:opacity-60"
         >
-          Try Again
+          {isFetching ? "Trying again…" : "Try again"}
         </button>
-      </div>
+      </main>
     );
   }
 
@@ -245,7 +274,18 @@ export default function BookingDetailClient({
   // Only the citizen who made the booking can cancel it — the host/organizer
   // viewing the same booking gets "Unauthorized" from the API if they try.
   const isOwner = !!user?.id && user.id === booking.userId;
+  // Invited to it, not running it: what it cost is the booker's business, and
+  // the event's inbox isn't theirs to write from.
+  const isInvitedGuest =
+    !isOwner &&
+    !!user?.id &&
+    booking.event?.host?.id !== user.id &&
+    (booking.attendees ?? []).some(
+      (a: { userId?: string | null }) => a.userId === user.id,
+    );
   const otherParty = isOwner ? booking.event?.host : booking.user;
+  // At a private Place nobody has a venue's page to look the hours up on.
+  const isAtPlace = !!booking.event?.place;
   const hasStarted = booking.startAt
     ? new Date(booking.startAt).getTime() <= nowMs
     : false;
@@ -337,12 +377,18 @@ export default function BookingDetailClient({
       <main className="grow pt-24 sm:pt-32 pb-28 sm:pb-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between mb-6 gap-4">
-            <BackButton variant="label" onClick={() => router.back()} />
-            <div className="flex items-center gap-2 text-sm text-text-muted min-w-0">
+            <BackButton variant="label" fallback="/booking" />
+            <nav
+              aria-label="Breadcrumb"
+              className="hidden min-w-0 items-center gap-2 text-sm text-text-muted sm:flex"
+            >
               <Link href="/" className="hover:text-white transition-colors">
                 Home
               </Link>
-              <span className="material-symbols-outlined text-[14px]">
+              <span
+                aria-hidden
+                className="material-symbols-outlined text-[14px]"
+              >
                 chevron_right
               </span>
               <Link
@@ -351,13 +397,16 @@ export default function BookingDetailClient({
               >
                 My Bookings
               </Link>
-              <span className="material-symbols-outlined text-[14px]">
+              <span
+                aria-hidden
+                className="material-symbols-outlined text-[14px]"
+              >
                 chevron_right
               </span>
               <span className="text-accent font-semibold truncate max-w-50">
                 {shortBookingReference(bookingId)}
               </span>
-            </div>
+            </nav>
           </div>
 
           <div className="glass-panel rounded-3xl p-4 sm:p-8 space-y-6 sm:space-y-8">
@@ -373,19 +422,20 @@ export default function BookingDetailClient({
                     {showRequestNote ? "Pending Payment" : statusInfo.label}
                   </span>
                 </div>
-                <p className="text-text-muted text-sm font-mono">
+                <p className="text-text-muted text-sm font-mono break-all">
                   Booking #{bookingId}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {messageAction?.({
-                  bookingId,
-                  eventId: booking.event?.id ?? null,
-                  guestId: booking.userId,
-                  viewerIsGuest: isOwner,
-                  otherParty: otherParty?.id ? otherParty : null,
-                  contextLabel: eventName,
-                })}
+              <div className="flex flex-wrap items-center gap-2 md:shrink-0">
+                {!isInvitedGuest &&
+                  messageAction?.({
+                    bookingId,
+                    eventId: booking.event?.id ?? null,
+                    guestId: booking.userId,
+                    viewerIsGuest: isOwner,
+                    otherParty: otherParty?.id ? otherParty : null,
+                    contextLabel: eventName,
+                  })}
                 {canRequestEdit && (
                   <button
                     onClick={() => setShowEditModal(true)}
@@ -425,6 +475,7 @@ export default function BookingDetailClient({
                       })
                     : "—"}
                 </p>
+                {isAtPlace && <ClockTime at={booking.startAt} />}
               </div>
               <div>
                 <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
@@ -439,6 +490,7 @@ export default function BookingDetailClient({
                       })
                     : "—"}
                 </p>
+                {isAtPlace && <ClockTime at={booking.endAt} />}
               </div>
               <div>
                 <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
@@ -448,149 +500,24 @@ export default function BookingDetailClient({
                   {booking.guestCount || "—"}
                 </p>
               </div>
-              <div>
-                <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
-                  Total Amount
-                </p>
-                <p className="text-accent font-display font-bold text-xl">
-                  {formatCurrency(displayTotal)}
-                </p>
-              </div>
+              {!isInvitedGuest && (
+                <div>
+                  <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
+                    Total Amount
+                  </p>
+                  <p className="text-accent font-display font-bold text-xl">
+                    {formatCurrency(displayTotal)}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
           <EventPlaceCard
             place={booking.event?.place}
             status={booking.status}
+            endAt={booking.endAt}
           />
-
-          {(booking.guestCount ?? 0) > 0 && (
-            <BookingGuestsCard booking={booking} userId={user?.id} />
-          )}
-
-          {groupChat}
-
-          {isOwner && publicEventsOn() && (
-            <BookingVisibilityCard
-              bookingId={booking.id}
-              status={booking.status}
-            />
-          )}
-
-          <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-display font-bold text-white">
-                Invoice
-              </h2>
-              <button
-                onClick={() => window.print()}
-                className="print:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 text-white/70 text-xs font-bold hover:bg-white/10 hover:text-white transition-all"
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  print
-                </span>
-                Print / Save as PDF
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-6 text-sm">
-              <div>
-                <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
-                  Billed To
-                </p>
-                <p className="text-white font-semibold">
-                  {booking.user?.name || "—"}
-                </p>
-                <p className="text-text-muted">{booking.user?.email || ""}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
-                  Date Issued
-                </p>
-                <p className="text-white font-semibold">
-                  {booking.createdAt
-                    ? new Date(booking.createdAt).toLocaleDateString(
-                        undefined,
-                        {
-                          month: "long",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )
-                    : "—"}
-                </p>
-                <p className="text-text-muted font-mono text-xs mt-1">
-                  {shortBookingReference(bookingId)}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 border-t border-white/10 pt-4">
-              {(invoiceLineItems.length > 0
-                ? invoiceLineItems
-                : [{ label: eventName, amount: subtotalAmount || displayTotal }]
-              ).map((item, i) => (
-                <div key={i} className="flex justify-between text-sm">
-                  <span className="text-text-muted">{item.label}</span>
-                  <span className="text-white">
-                    {formatCurrency(item.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
-              {hasBreakdown && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-muted">Subtotal</span>
-                  <span className="text-white">
-                    {formatCurrency(subtotalAmount)}
-                  </span>
-                </div>
-              )}
-              {hostMarkupAmount > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-muted">Host Markup</span>
-                  <span className="text-white">
-                    {formatCurrency(hostMarkupAmount)}
-                  </span>
-                </div>
-              )}
-              {platformFeeAmount > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-text-muted">Platform Fee</span>
-                  <span className="text-white">
-                    {formatCurrency(platformFeeAmount)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-dashed border-white/20 mt-4 pt-4 flex justify-between items-end">
-              <div>
-                <p className="text-white font-bold font-display">Total</p>
-                <span
-                  className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusInfo.color}`}
-                >
-                  {statusInfo.label}
-                </span>
-              </div>
-              <span className="text-2xl font-display font-bold text-accent">
-                {formatCurrency(displayTotal)}
-              </span>
-            </div>
-          </div>
-
-          {/* Paid in part: what is left, and a way to pay it (api#559). */}
-          {isOwner && booking.status === "pending" && (
-            <SupplierWithdrawalPriceReviewCard bookingId={booking.id} />
-          )}
-          {isOwner && booking.status === "pending" && (
-            <BookingBalanceCard
-              booking={booking}
-              isDirectVenueBooking={isDirectVenueBooking}
-            />
-          )}
 
           {booking.ticketCode &&
             !isCancelled &&
@@ -642,6 +569,142 @@ export default function BookingDetailClient({
                 </div>
               </div>
             )}
+
+          {(booking.guestCount ?? 0) > 0 && (
+            <BookingGuestsCard booking={booking} userId={user?.id} />
+          )}
+
+          {groupChat}
+
+          {isOwner && publicEventsOn() && (
+            <BookingVisibilityCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
+          )}
+
+          {/* The booker's name, email and prices are not an invited guest's. */}
+          {!isInvitedGuest && (
+            <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-display font-bold text-white">
+                  Invoice
+                </h2>
+                <button
+                  onClick={() => window.print()}
+                  className="print:hidden flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 text-white/70 text-xs font-bold hover:bg-white/10 hover:text-white transition-all"
+                >
+                  <span className="material-symbols-outlined text-[16px]">
+                    print
+                  </span>
+                  Print / Save as PDF
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mb-6 text-sm">
+                <div>
+                  <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
+                    Billed To
+                  </p>
+                  <p className="text-white font-semibold">
+                    {booking.user?.name || "—"}
+                  </p>
+                  <p className="text-text-muted">{booking.user?.email || ""}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
+                    Date Issued
+                  </p>
+                  <p className="text-white font-semibold">
+                    {booking.createdAt
+                      ? new Date(booking.createdAt).toLocaleDateString(
+                          undefined,
+                          {
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                          },
+                        )
+                      : "—"}
+                  </p>
+                  <p className="text-text-muted font-mono text-xs mt-1">
+                    {shortBookingReference(bookingId)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-white/10 pt-4">
+                {(invoiceLineItems.length > 0
+                  ? invoiceLineItems
+                  : [
+                      {
+                        label: eventName,
+                        amount: subtotalAmount || displayTotal,
+                      },
+                    ]
+                ).map((item, i) => (
+                  <div key={i} className="flex justify-between text-sm">
+                    <span className="text-text-muted">{item.label}</span>
+                    <span className="text-white">
+                      {formatCurrency(item.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
+                {hasBreakdown && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-text-muted">Subtotal</span>
+                    <span className="text-white">
+                      {formatCurrency(subtotalAmount)}
+                    </span>
+                  </div>
+                )}
+                {hostMarkupAmount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-text-muted">Host Markup</span>
+                    <span className="text-white">
+                      {formatCurrency(hostMarkupAmount)}
+                    </span>
+                  </div>
+                )}
+                {platformFeeAmount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-text-muted">Platform Fee</span>
+                    <span className="text-white">
+                      {formatCurrency(platformFeeAmount)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-dashed border-white/20 mt-4 pt-4 flex justify-between items-end">
+                <div>
+                  <p className="text-white font-bold font-display">Total</p>
+                  <span
+                    className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusInfo.color}`}
+                  >
+                    {statusInfo.label}
+                  </span>
+                </div>
+                <span className="text-2xl font-display font-bold text-accent">
+                  {formatCurrency(displayTotal)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Paid in part: what is left, and a way to pay it (api#559). */}
+          {isOwner && booking.status === "pending" && (
+            <SupplierWithdrawalPriceReviewCard bookingId={booking.id} />
+          )}
+          {isOwner && booking.status === "pending" && (
+            <BookingBalanceCard
+              booking={booking}
+              isDirectVenueBooking={isDirectVenueBooking}
+            />
+          )}
 
           {/* The API sends it to the person who booked and to guests only. */}
           <DoorTeamSection team={booking.doorTeam} className="mt-6" />

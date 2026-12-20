@@ -15,6 +15,17 @@ export interface EventPlace {
   notes?: string | null;
 }
 
+/** Why the address isn't here, in words for whoever is reading. */
+function whyHidden(status: string, endAt: string | null | undefined) {
+  if (status === "pending")
+    return "The exact address shows here once the booking is confirmed.";
+  if (status === "cancelled")
+    return "This booking was cancelled, so its private address isn't shown.";
+  if (status === "completed" || (endAt && new Date(endAt) <= new Date()))
+    return "This event is over, so its private address is no longer shown.";
+  return "The exact address is private. Only the people taking part see it.";
+}
+
 /**
  * Where the event is. Nothing for a Venue (`null`) or an API that doesn't send
  * `event.place` yet. Whether the address shows is the API's decision alone:
@@ -24,9 +35,11 @@ export interface EventPlace {
 export function EventPlaceCard({
   place,
   status,
+  endAt,
 }: {
   place: EventPlace | null | undefined;
   status: string;
+  endAt?: string | null;
 }) {
   if (!place) return null;
   const { addressLine, lat, lng, notes } = place;
@@ -58,20 +71,21 @@ export function EventPlaceCard({
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-accent underline-offset-4 hover:underline"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-5 text-sm font-bold text-white hover:bg-white/5 sm:w-auto"
           >
+            <span aria-hidden className="material-symbols-outlined text-[18px]">
+              directions
+            </span>
             Open in Maps
           </a>
-          <p className="text-xs text-text-muted">
+          <p className="mt-3 text-xs text-text-muted">
             This address is private. Please don&apos;t share it.
           </p>
         </>
       ) : (
-        status === "pending" && (
-          <p className="mt-2 text-sm text-text-muted">
-            The exact address shows here once the booking is confirmed.
-          </p>
-        )
+        <p className="mt-2 text-sm text-text-muted">
+          {whyHidden(status, endAt)}
+        </p>
       )}
     </section>
   );

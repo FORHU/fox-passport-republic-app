@@ -19,7 +19,7 @@ export function NewPinPrompt() {
     <div
       role="group"
       aria-labelledby="new-pin-title"
-      className="rounded-xl border border-accent/40 bg-surface p-4"
+      className="rounded-xl border border-white/15 bg-white/5 p-4"
     >
       <p id="new-pin-title" className="text-sm font-semibold text-white">
         Choose a new map pin

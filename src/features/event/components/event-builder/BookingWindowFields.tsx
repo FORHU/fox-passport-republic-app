@@ -10,7 +10,7 @@ import {
 const LABEL =
   "text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block";
 const FIELD =
-  "w-full bg-white/5 px-4 py-3 rounded-xl border border-white/5 focus:border-accent/30 text-sm text-white focus:ring-0 [color-scheme:dark]";
+  "w-full bg-white/5 px-4 py-3 rounded-xl border border-white/5 focus:border-accent/30 text-sm text-white focus:ring-0";
 
 /**
  * When the package opens for booking (api#675, app#538): Citizens with a
