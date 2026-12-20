@@ -270,7 +270,6 @@ export default function MobileEventDetail({
           style={{
             color: "color-mix(in srgb, var(--color-white) 50%, transparent)",
             fontSize: 12,
-            marginBottom: 16,
           }}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
