@@ -3,6 +3,7 @@
 import React, { useState, useId } from "react";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { createBookingEditRequest } from "@/features/booking/api/bookings";
+import { dayKey, lastDayOf, moveByDays } from "@/shared/lib/bookingDates";
 import type { BookingEditRequest } from "@/features/booking/types/booking.types";
 
 type BookingType = "service" | "asset" | "booking";
@@ -18,10 +19,6 @@ interface Props {
   currentEndDate: string | null;
   onClose: () => void;
   onSubmitted: (request: BookingEditRequest) => void;
-}
-
-function toDateInputValue(iso: string) {
-  return iso.slice(0, 10);
 }
 
 export default function RequestBookingEditModal({
@@ -45,27 +42,53 @@ export default function RequestBookingEditModal({
   const [quantityOrGuests, setQuantityOrGuests] = useState(
     currentQuantityOrGuestCount,
   );
-  const [startDate, setStartDate] = useState(
-    toDateInputValue(currentStartDate),
-  );
-  const [endDate, setEndDate] = useState(
-    currentEndDate ? toDateInputValue(currentEndDate) : "",
-  );
+  const bookedStart = dayKey(new Date(currentStartDate));
+  const bookedEnd = currentEndDate
+    ? dayKey(lastDayOf(currentStartDate, currentEndDate))
+    : "";
+  const [startDate, setStartDate] = useState(bookedStart);
+  const [endDate, setEndDate] = useState(bookedEnd);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const hasChanges =
     quantityOrGuests !== currentQuantityOrGuestCount ||
-    startDate !== toDateInputValue(currentStartDate) ||
-    (currentEndDate ? endDate !== toDateInputValue(currentEndDate) : false);
+    startDate !== bookedStart ||
+    (!!currentEndDate && endDate !== bookedEnd);
+
+  // The booking keeps its time of day on its new dates. Without an end date to
+  // pick, it keeps its length too: its end moves with its start.
+  const proposedDates = () => {
+    const movedStart =
+      startDate !== bookedStart
+        ? moveByDays(currentStartDate, bookedStart, startDate)
+        : undefined;
+    let movedEnd: Date | undefined;
+    if (!showEndDate) {
+      if (movedStart && currentEndDate)
+        movedEnd = moveByDays(currentEndDate, bookedStart, startDate);
+    } else if (endDate && endDate !== bookedEnd) {
+      movedEnd = currentEndDate
+        ? moveByDays(currentEndDate, bookedEnd, endDate)
+        : new Date(`${endDate}T23:59:59`);
+    }
+    return {
+      proposedStartDate: movedStart?.toISOString(),
+      proposedEndDate: movedEnd?.toISOString(),
+    };
+  };
 
   const handleSubmit = async () => {
     if (!hasChanges) {
       setError("Change something before submitting.");
       return;
     }
-    if (startDate && endDate && endDate < startDate) {
+    if (!startDate || (bookedEnd && !endDate)) {
+      setError("Choose a date.");
+      return;
+    }
+    if (showEndDate && endDate && endDate < startDate) {
       setError("The end date must be on or after the start date.");
       return;
     }
@@ -83,14 +106,7 @@ export default function RequestBookingEditModal({
           !isAssetQuantity && quantityOrGuests !== currentQuantityOrGuestCount
             ? quantityOrGuests
             : undefined,
-        proposedStartDate:
-          startDate !== toDateInputValue(currentStartDate)
-            ? new Date(startDate).toISOString()
-            : undefined,
-        proposedEndDate:
-          endDate && (!currentEndDate || endDate !== toDateInputValue(currentEndDate))
-            ? new Date(endDate).toISOString()
-            : undefined,
+        ...proposedDates(),
         reason: reason || undefined,
       });
       onSubmitted(request);

@@ -7,6 +7,7 @@ import {
   type CalendarBooking,
 } from "@/shared/hooks/useCalendarBookings";
 import type { CalendarRole } from "@/shared/api/calendar";
+import { lastDayOf } from "@/shared/lib/bookingDates";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 
 type View = "month" | "week" | "day" | "agenda";
@@ -47,10 +48,12 @@ function onDay(b: CalendarBooking, day: Date) {
   return b.startDate < dayEnd && end > dayStart;
 }
 
+const lastDay = (b: CalendarBooking) => lastDayOf(b.startDate, b.endDate);
+
 /** Shown in the all-day lane rather than the hour grid. */
 function isAllDay(b: CalendarBooking) {
   const length = b.endDate.getTime() - b.startDate.getTime();
-  return length >= 20 * 60 * 60 * 1000 || !sameDay(b.startDate, b.endDate);
+  return length >= 20 * 60 * 60 * 1000 || !sameDay(b.startDate, lastDay(b));
 }
 
 const roleOf = (b: CalendarBooking): CalendarRole => b.role ?? "guest";
@@ -68,10 +71,10 @@ function rangeLabel(b: CalendarBooking) {
     month: "short",
     day: "numeric",
   });
-  if (sameDay(b.startDate, b.endDate)) {
+  if (sameDay(b.startDate, lastDay(b))) {
     return `${date.format(b.startDate)} · ${timeLabel(b.startDate)} – ${timeLabel(b.endDate)}`;
   }
-  return `${date.format(b.startDate)} – ${date.format(b.endDate)}`;
+  return `${date.format(b.startDate)} – ${date.format(lastDay(b))}`;
 }
 
 /** The days a view shows, and the range to ask the API for. */
