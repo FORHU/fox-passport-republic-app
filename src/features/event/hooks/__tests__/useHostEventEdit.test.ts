@@ -110,6 +110,10 @@ describe("useHostEventEdit — handlePublish", () => {
     expect(vi.mocked(submitEventTemplate)).not.toHaveBeenCalled();
     expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
       "This event has no venue, so it can't be approved.",
+      {
+        description:
+          "Your other changes are saved. The location hasn't changed.",
+      },
     );
   });
 
