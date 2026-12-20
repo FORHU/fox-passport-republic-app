@@ -59,6 +59,7 @@ export const PERFORMER_SERVICE_CATEGORIES: ServiceCategoryItem[] = [
 ];
 
 export const SERVICE_STATUSES = ["active", "paused", "unavailable"] as const;
+// Only the API's BillingRate values (app#620): it refuses anything else.
 export const SERVICE_UNITS = [
   "Per Hour",
   "Per Day",
@@ -66,7 +67,6 @@ export const SERVICE_UNITS = [
   "Per Month",
   "Per Year",
   "One Time",
-  "Other",
 ] as const;
 
 export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
@@ -92,5 +92,4 @@ export const BILLING_RATE_MAP: Record<ServiceUnit, string> = {
   "Per Month": "monthly",
   "Per Year": "yearly",
   "One Time": "one_time",
-  Other: "other",
 };
