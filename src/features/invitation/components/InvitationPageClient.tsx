@@ -86,7 +86,13 @@ export function InvitationPageClient({
         ) : (
           <InvitationView
             token={token}
-            invitation={data}
+            // A read that failed can't say the address is still theirs to see
+            // (api#840): it comes back with the next one that works.
+            invitation={
+              error
+                ? { ...data, address: null, addressStatus: "unavailable" }
+                : data
+            }
             presetAnswer={presetAnswer}
           />
         )}
@@ -110,7 +116,7 @@ function useLinkToAccount(token: string) {
             toast.success("This invitation is in your account now.");
           } else {
             toast.error(
-              "This account can't hold the invitation. Sign in with the invited email, and check that it's verified.",
+              "This invitation can't be linked to this account. Check that the account's email is verified, or sign in with another one.",
             );
           }
         },

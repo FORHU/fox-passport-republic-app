@@ -147,7 +147,7 @@ describe("the address on an accepted invitation", () => {
     );
     await waitFor(() =>
       expect(h.toast.error).toHaveBeenCalledWith(
-        expect.stringContaining("invited email"),
+        expect.stringContaining("email is verified"),
       ),
     );
     expect(h.toast.success).not.toHaveBeenCalled();
@@ -290,7 +290,27 @@ describe("when who may see it changes", () => {
     await waitFor(() => expect(screen.queryByText(ADDRESS)).toBeNull());
   });
 
-  it("drops it when the link stops working, but keeps the page on a lost connection", async () => {
+  it("drops a started event's address when the API does, while it stays open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      signedIn("u1");
+      h.fetch.mockRejectedValueOnce(
+        closed({ address: ADDRESS, addressStatus: "visible" }),
+      );
+      h.fetch.mockRejectedValue(
+        closed({ address: null, addressStatus: "unavailable" }),
+      );
+      renderPage();
+      expect(await screen.findByText(ADDRESS)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+      expect(screen.queryByText(ADDRESS)).toBeNull();
+      expect(h.fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops it on a lost connection but keeps the page, and when the link stops working", async () => {
     signedIn("u1");
     h.fetch.mockResolvedValueOnce(
       going({ address: ADDRESS, addressStatus: "visible" }),
@@ -305,6 +325,7 @@ describe("when who may see it changes", () => {
       });
     await look();
     await waitFor(() => expect(h.fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(ADDRESS)).toBeNull());
     expect(screen.getByText("You're going")).toBeInTheDocument();
     await look();
     expect(await screen.findByText(/link doesn't work/i)).toBeInTheDocument();
