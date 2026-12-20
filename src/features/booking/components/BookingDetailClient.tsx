@@ -20,6 +20,7 @@ import { EventPlaceCard } from "./EventPlaceCard";
 import BookingBalanceCard from "./BookingBalanceCard";
 import SupplierWithdrawalPriceReviewCard from "./SupplierWithdrawalPriceReviewCard";
 import { BookingGuestsCard } from "./guests/BookingGuestsCard";
+import { GuestPassCard } from "./guests/GuestPassCard";
 import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
@@ -81,12 +82,15 @@ export default function BookingDetailClient({
   bookingId,
   messageAction,
   groupChat,
+  personalQr,
 }: {
   bookingId: string;
   /** Composed at the app layer: this feature doesn't import `messages`. */
   messageAction?: (ctx: BookingMessageContext) => React.ReactNode;
   /** The event's group chat (api#645), composed the same way. */
   groupChat?: React.ReactNode;
+  /** The viewer's own QR, for a guest who is going (app#607). */
+  personalQr?: (userId: string) => React.ReactNode;
 }) {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -283,6 +287,15 @@ export default function BookingDetailClient({
     (booking.attendees ?? []).some(
       (a: { userId?: string | null }) => a.userId === user.id,
     );
+  // The API leaves the amounts out for whoever may not see them, like check-in
+  // helpers and a Venue's team (api#842): show no price rather than ₱0.00.
+  const seesPrices = !isInvitedGuest && booking.totalAmount != null;
+  // A Mayor still gets what was agreed for their own Venue.
+  const ownVenueLines = seesPrices
+    ? []
+    : (booking.venueTransactions ?? []).filter(
+        (tx: any) => tx.agreedPrice != null,
+      );
   const otherParty = isOwner ? booking.event?.host : booking.user;
   // At a private Place nobody has a venue's page to look the hours up on.
   const isAtPlace = !!booking.event?.place;
@@ -500,7 +513,7 @@ export default function BookingDetailClient({
                   {booking.guestCount || "—"}
                 </p>
               </div>
-              {!isInvitedGuest && (
+              {seesPrices && (
                 <div>
                   <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
                     Total Amount
@@ -512,6 +525,14 @@ export default function BookingDetailClient({
               )}
             </div>
           </div>
+
+          {isInvitedGuest && (
+            <GuestPassCard
+              booking={booking}
+              userId={user.id!}
+              qr={personalQr?.(user.id!)}
+            />
+          )}
 
           <EventPlaceCard
             place={booking.event?.place}
@@ -583,8 +604,33 @@ export default function BookingDetailClient({
             />
           )}
 
-          {/* The booker's name, email and prices are not an invited guest's. */}
-          {!isInvitedGuest && (
+          {!isInvitedGuest && ownVenueLines.length > 0 && (
+            <section
+              aria-labelledby="own-venue-heading"
+              className="glass-panel rounded-3xl p-4 sm:p-8 mt-6"
+            >
+              <h2
+                id="own-venue-heading"
+                className="text-xl font-display font-bold text-white mb-4"
+              >
+                Your venue
+              </h2>
+              {ownVenueLines.map((tx: any) => (
+                <p
+                  key={tx.id}
+                  className="flex flex-wrap justify-between gap-x-4 text-sm"
+                >
+                  <span className="text-text-muted">{tx.venue?.name}</span>
+                  <span className="font-semibold text-white">
+                    {formatCurrency(Number(tx.agreedPrice))}
+                  </span>
+                </p>
+              ))}
+            </section>
+          )}
+
+          {/* The booker's name, email and prices are only for who may see them. */}
+          {seesPrices && (
             <div className="invoice-printable glass-panel rounded-3xl p-4 sm:p-8 mt-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-display font-bold text-white">

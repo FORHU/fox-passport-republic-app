@@ -1,5 +1,6 @@
 "use client";
 
+import { MyPersonalQr } from "@/features/personal-qr/components/MyPersonalQr";
 import React from "react";
 import BookingDetailClient, {
   type BookingMessageContext,
@@ -61,6 +62,7 @@ export default function BookingDetailPageClient({
     <BookingDetailClient
       bookingId={bookingId}
       messageAction={messageAction}
+      personalQr={(userId) => <MyPersonalQr userId={userId} />}
       groupChat={<EventGroupChatButton bookingId={bookingId} />}
     />
   );

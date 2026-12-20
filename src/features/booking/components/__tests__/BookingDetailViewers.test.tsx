@@ -52,6 +52,7 @@ const open = (as: string) => {
       <BookingDetailClient
         bookingId="b1"
         messageAction={() => <button>Message</button>}
+        personalQr={() => <p>My QR</p>}
       />
     </QueryClientProvider>,
   );
@@ -78,6 +79,31 @@ describe("BookingDetailClient by viewer", () => {
     expect(screen.getByRole("button", { name: "Message" })).toBeVisible();
   });
 
+  it("shows no price to a helper or a venue's team, and the Mayor their own", async () => {
+    const { totalAmount: _t, payments: _p, ...basics } = booking;
+    const line = { id: "l1", venueId: "v1", venue: { name: "Sky Hall" } };
+    h.fetch.mockResolvedValue({
+      ...basics,
+      user: { id: "booker", name: "Bea Booker" },
+      venueTransactions: [line],
+    });
+    const view = open("helper");
+    await screen.findByRole("heading", { name: "Garden lunch", level: 1 });
+    expect(screen.queryByText("Invoice")).toBeNull();
+    expect(screen.queryByText("Total Amount")).toBeNull();
+    expect(screen.queryByText(/₱/)).toBeNull();
+    view.unmount();
+
+    h.fetch.mockResolvedValue({
+      ...basics,
+      venueTransactions: [{ ...line, agreedPrice: "1200" }],
+    });
+    open("mayor");
+    expect(await screen.findByText("Your venue")).toBeVisible();
+    expect(screen.getByText(/1,200/)).toBeVisible();
+    expect(screen.queryByText("Invoice")).toBeNull();
+  });
+
   it("tries again for real after a failure", async () => {
     h.fetch.mockRejectedValueOnce(new Error("Network Error"));
     open("booker");
@@ -97,5 +123,29 @@ describe("BookingDetailClient by viewer", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/belongs to another account/i)).toBeVisible();
+  });
+
+  it("lets a guest answer, and shows their QR only after a yes", async () => {
+    const as = (inviteStatus: string) => ({
+      ...booking,
+      attendees: [{ ...booking.attendees[0], inviteStatus }],
+    });
+    h.fetch.mockResolvedValue(as("pending"));
+    const view = open("guest");
+    expect(
+      await screen.findByRole("button", { name: "I'm going" }),
+    ).toBeVisible();
+    expect(screen.queryByText("My QR")).toBeNull();
+    view.unmount();
+    h.fetch.mockResolvedValue(as("accepted"));
+    open("guest");
+    expect(await screen.findByText("My QR")).toBeVisible();
+    expect(screen.getByText(/QR on your profile/)).toBeVisible();
+  });
+
+  it.each(["booker", "host"])("has no guest pass for the %s", async (who) => {
+    open(who);
+    await screen.findByText("Invoice");
+    expect(screen.queryByText("My QR")).toBeNull();
   });
 });
