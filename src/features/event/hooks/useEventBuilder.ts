@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  needsPin,
+  saveChosenPin,
+  venueSpot,
+} from "@/features/event/lib/newPin";
 import { useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
@@ -450,9 +455,7 @@ export function useEventBuilder() {
     const score = Math.round(
       (items.filter((i) => i.met).length / items.length) * 100,
     );
-    const readyToPublish = items
-      .filter((i) => i.required)
-      .every((i) => i.met);
+    const readyToPublish = items.filter((i) => i.required).every((i) => i.met);
 
     return { score, items, readyToPublish };
   }, [
@@ -539,8 +542,11 @@ export function useEventBuilder() {
         if (item.city) store.setTargetCity(item.city);
         if (item.state) store.setTargetState(item.state);
         if (item.country) store.setTargetCountry(item.country);
-        if (item.lat != null) store.setLat(item.lat);
-        if (item.lng != null) store.setLng(item.lng);
+        // After a private Place the host chooses the pin (`NewPinPrompt`).
+        if (!store.pinCleared) {
+          if (item.lat != null) store.setLat(item.lat);
+          if (item.lng != null) store.setLng(item.lng);
+        }
       }
       return true;
     },
@@ -748,6 +754,8 @@ export function useEventBuilder() {
               }
             }
 
+            await saveChosenPin(templateId, store);
+
             // ── Assets ───────────────────────────────────────────────────────────
             const existingAssetIds: string[] = (current?.templateAssets ?? [])
               .map((ta: any) => ta.assetId)
@@ -926,6 +934,10 @@ export function useEventBuilder() {
       toast.error("Please choose a venue or one of your places for your event");
       return;
     }
+    if (needsPin(store) && venueSpot(store.baseItems)) {
+      toast.error("Choose a new map pin for your event first");
+      return;
+    }
 
     store.setIsSubmitting(true);
     try {
@@ -1018,6 +1030,7 @@ export function useEventBuilder() {
             isOptional: false,
           });
         }
+        await saveChosenPin(created.id, store);
         // 5. Attach the other package lines via association endpoints
         try {
           for (const item of store.baseItems) {

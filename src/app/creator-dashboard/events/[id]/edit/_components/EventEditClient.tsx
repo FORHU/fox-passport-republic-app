@@ -12,6 +12,7 @@ import {
   EventGallery,
   CorePackageDropZone,
   EventBlueprint,
+  HeldAtPlaceNote,
 } from "@/features/event/components/event-builder";
 import { TeamPanel } from "@/features/appointment/components/TeamPanel";
 import PackageHistoryPanel from "@/features/event/components/PackageHistoryPanel";
@@ -64,6 +65,7 @@ function EventEditContent({ id }: Props) {
     setTargetCity,
     setTargetState,
     setTargetCountry,
+    choosePin,
     setMaxAttendees,
     setCancellationPolicyId,
     setShowGuide,
@@ -165,6 +167,7 @@ function EventEditContent({ id }: Props) {
                   onTargetCityChange={setTargetCity}
                   onTargetStateChange={setTargetState}
                   onTargetCountryChange={setTargetCountry}
+                  onLatLngChange={choosePin}
                   onMaxAttendeesChange={setMaxAttendees}
                   onCancellationPolicyChange={setCancellationPolicyId}
                   onCloseGuide={() => setShowGuide(false)}
@@ -183,6 +186,7 @@ function EventEditContent({ id }: Props) {
                   onRemoveItem={removeBaseItem}
                   onUpdateItem={updateBaseItem}
                 />
+                <HeldAtPlaceNote />
                 <TeamPanel
                   target={
                     activeEventId ? { type: "event", id: activeEventId } : null

@@ -15,6 +15,7 @@ import { EventShareModal } from "./EventShareModal";
 import { EventPaymentPanel } from "@/features/event/components/EventPaymentPanel";
 import { EventLineItemsPanel } from "@/features/event/components/EventLineItemsPanel";
 import ProposePartnershipModal from "@/features/partnership/components/ProposePartnershipModal";
+import { heldVenue } from "@/features/event/utils/packageContents";
 import { packageProposalTarget } from "@/features/partnership/utils/packageProposalTarget";
 import { useQuery } from "@tanstack/react-query";
 import { fetchEventLineItems } from "@/features/event/api/marketplaceItems";
@@ -110,6 +111,8 @@ export function EventDetailView({
     .filter(Boolean);
 
   const maxAttendees: number | null = template?.maxAttendees ?? null;
+  // A package sits at a venue or at its owner's Place, never both.
+  const atPrivatePlace = !!template?.place && !heldVenue(template);
   const category: string = template?.category ?? "";
 
   // Designing a custom experience needs an account. Signed out, sign in first;
@@ -138,6 +141,8 @@ export function EventDetailView({
       <div className="lg:hidden">
         <MobileEventDetail
           event={template}
+          location={location}
+          atPrivatePlace={atPrivatePlace}
           isPreview={isPreview}
           onShareClick={() => setIsShareOpen(true)}
         />
@@ -169,10 +174,7 @@ export function EventDetailView({
             Draft Preview — this is how your listing will look when published
             <button
               onClick={() =>
-                smartBack(
-                  router,
-                  `/creator-dashboard/events/${eventId}/edit`,
-                )
+                smartBack(router, `/creator-dashboard/events/${eventId}/edit`)
               }
               className="ml-4 underline opacity-70 hover:opacity-100 cursor-pointer"
             >
@@ -194,9 +196,7 @@ export function EventDetailView({
               onClick={() =>
                 smartBack(
                   router,
-                  isPreview
-                    ? `/creator-dashboard/events/${eventId}/edit`
-                    : "/",
+                  isPreview ? `/creator-dashboard/events/${eventId}/edit` : "/",
                 )
               }
             />
@@ -245,7 +245,9 @@ export function EventDetailView({
               >
                 <span
                   className={`material-symbols-outlined text-[18px] ${saved ? "text-accent" : ""}`}
-                  style={saved ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                  style={
+                    saved ? { fontVariationSettings: "'FILL' 1" } : undefined
+                  }
                 >
                   {saved ? "favorite" : "favorite_border"}
                 </span>{" "}
@@ -398,6 +400,7 @@ export function EventDetailView({
                   mapLat={hasExactMap ? mapLat : approxCenter?.lat}
                   mapLng={hasExactMap ? mapLng : approxCenter?.lng}
                   mapApproximate={!hasExactMap && !!approxCenter}
+                  atPrivatePlace={atPrivatePlace}
                   maxAttendees={maxAttendees}
                   category={category}
                   cancellationPolicy={cancellationPolicy}

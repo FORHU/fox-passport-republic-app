@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  needsPin,
+  saveChosenPin,
+  venueSpot,
+} from "@/features/event/lib/newPin";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -186,6 +191,7 @@ export function useHostEventEdit(eventId: string) {
   const [prefillError, setPrefillError] = useState<string | null>(null);
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const existingVenueIdRef = useRef<string | null>(null);
+  const existingPlaceIdRef = useRef<string | null>(null);
   const existingEndDatetimeRef = useRef<string | null>(null);
 
   const backHref = "/creator-dashboard/events";
@@ -219,6 +225,15 @@ export function useHostEventEdit(eventId: string) {
       !builder.categoryOther.trim()
     ) {
       toast.error("Please specify the event category");
+      return;
+    }
+
+    if (
+      targetStatus === "pending" &&
+      needsPin(builder) &&
+      venueSpot(builder.baseItems)
+    ) {
+      toast.error("Choose a new map pin for your event first");
       return;
     }
 
@@ -273,6 +288,11 @@ export function useHostEventEdit(eventId: string) {
         // Attach venue separately if one is in the package
         const venueItem = builder.baseItems.find(isVenueItem);
         const venueId = venueItem?.id ?? existingVenueIdRef.current ?? null;
+        // Off its Place first, or the API refuses the venue (api#520).
+        if (venueItem && existingPlaceIdRef.current && !builder.placeId) {
+          await api.delete(`/event-templates/${eventId}/place`);
+          existingPlaceIdRef.current = null;
+        }
         // Every event has a venue (api#477). Attaching it again is a no-op on
         // the API, so a failure here is real: stop before submitting, and the
         // catch below shows the API's reason.
@@ -283,7 +303,10 @@ export function useHostEventEdit(eventId: string) {
             isOptional: false,
           });
         }
+        await saveChosenPin(eventId, builder);
         await submitEventTemplate(eventId);
+      } else {
+        await saveChosenPin(eventId, builder);
       }
 
       // The save is on the package's History now; show it without a reload.
@@ -405,6 +428,23 @@ export function useHostEventEdit(eventId: string) {
         builder.setTargetCountry(found?.targetCountry ?? "");
         builder.setTargetState(found?.targetState ?? "");
         builder.setTargetCity(found?.targetCity ?? "");
+        // At a private Place, or left one and still without a pin (api#840).
+        const placeId: string | null =
+          found?.placeId ?? found?.place?.id ?? null;
+        existingPlaceIdRef.current = placeId;
+        if (placeId) {
+          builder.setPlaceId(placeId);
+        } else {
+          api
+            .get(`/event-templates/${eventId}`)
+            .then((res) => {
+              const template = res.data?.template ?? res.data;
+              if (!cancelled && template?.needsNewPin) builder.askForPin();
+            })
+            .catch(() => {
+              // Asked again the next time the package is opened.
+            });
+        }
         builder.setMaxAttendees(
           Number(found?.maxAttendees ?? found?.capacity ?? 100) || 100,
         );
@@ -446,6 +486,8 @@ export function useHostEventEdit(eventId: string) {
               ) || 0,
             icon: VENUE_ICONS[0],
             desc: venue?.description ?? "",
+            lat: venue?.lat ?? null,
+            lng: venue?.lng ?? null,
           });
         }
 

@@ -16,6 +16,8 @@ export interface GuestListProps {
   count?: number;
   /** Shows add and remove: only for the citizen who booked, list open. */
   canEdit: boolean;
+  /** Shows remove; `canEdit` unless told otherwise. */
+  canRemove?: boolean;
   /** The list was closed. */
   locked?: boolean;
   /** Resolves null when added, else what to say ("" for a general message). */
@@ -31,10 +33,11 @@ export interface GuestListProps {
   footer?: React.ReactNode;
   /**
    * Each guest's answer to their invitation, and a new link for one who was
-   * invited (app#456): for the citizen who booked, once the list is closed.
+   * invited (app#456): for the citizen who booked, once anyone was invited.
+   * Without `onResend` only the answers show.
    */
   invitations?: {
-    onResend: (guest: BookingGuest) => void;
+    onResend?: (guest: BookingGuest) => void;
     isResending: (guest: BookingGuest) => boolean;
   };
 }
@@ -75,6 +78,7 @@ export function GuestList({
   capacity,
   count,
   canEdit,
+  canRemove = canEdit,
   locked = false,
   onAdd,
   onRemove,
@@ -98,7 +102,7 @@ export function GuestList({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/5"
+            className="flex items-center gap-1 min-h-11 rounded-xl border border-white/15 px-4 text-sm font-bold text-white hover:bg-white/5"
           >
             <span aria-hidden className="material-symbols-outlined text-[16px]">
               person_add
@@ -154,13 +158,13 @@ export function GuestList({
                     resending={invitations.isResending(guest)}
                   />
                 )}
-                {canEdit && (
+                {canRemove && (
                   <button
                     type="button"
                     aria-label={`Remove ${name}`}
                     disabled={removing}
                     onClick={() => onRemove(i)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-white/50 hover:bg-white/5 hover:text-red-400 disabled:opacity-40"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-white/5 hover:text-red-400 disabled:opacity-40"
                   >
                     <span
                       aria-hidden
@@ -198,24 +202,24 @@ function InvitationCell({
 }: {
   guest: BookingGuest;
   name: string;
-  onResend: (guest: BookingGuest) => void;
+  onResend?: (guest: BookingGuest) => void;
   resending: boolean;
 }) {
   const state = invitationState(guest);
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
       <span
         className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${TONE_CLASS[state.tone]}`}
       >
         {state.label}
       </span>
-      {guest.invitedAt && guest.inviteStatus !== "accepted" && (
+      {onResend && guest.invitedAt && guest.inviteStatus !== "accepted" && (
         <button
           type="button"
           aria-label={`Send ${name} a new invitation link`}
           disabled={resending}
           onClick={() => onResend(guest)}
-          className="h-8 rounded-lg px-2 text-xs font-bold text-white/60 hover:bg-white/5 hover:text-white disabled:opacity-40"
+          className="min-h-11 rounded-lg px-2 text-xs font-bold text-white/60 hover:bg-white/5 hover:text-white disabled:opacity-40"
         >
           {resending ? "Sending…" : "Resend"}
         </button>

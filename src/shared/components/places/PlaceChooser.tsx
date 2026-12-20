@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { PlaceForm } from "./PlaceForm";
+import { PlacesLoadError } from "./PlacesLoadError";
 import { useMyPlaces } from "@/shared/hooks/usePlaces";
 
 interface PlaceChooserProps {
@@ -21,7 +22,7 @@ export function PlaceChooser({
   onChange,
   label = "Where it happens",
 }: PlaceChooserProps) {
-  const { data, isLoading, isError } = useMyPlaces();
+  const { data, isLoading, isError, isFetching, refetch } = useMyPlaces();
   const places = (data ?? []).filter((p) => !p.archived);
   const [adding, setAdding] = useState(false);
 
@@ -40,7 +41,7 @@ export function PlaceChooser({
     <button
       type="button"
       onClick={() => setAdding(true)}
-      className="rounded-xl border border-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/5"
+      className="min-h-11 rounded-xl border border-white/15 px-4 text-sm font-bold text-white hover:bg-white/5"
     >
       + Add a place
     </button>
@@ -55,9 +56,7 @@ export function PlaceChooser({
   }
   if (isError) {
     return (
-      <p className="text-sm text-red-400" role="alert">
-        Your places couldn&apos;t be loaded. Please try again.
-      </p>
+      <PlacesLoadError retrying={isFetching} onRetry={() => void refetch()} />
     );
   }
   if (adding) return form;
