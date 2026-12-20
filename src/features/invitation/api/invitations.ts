@@ -50,6 +50,7 @@ export function closedAddress(error: unknown): InvitationAddress | null {
   return {
     address: typeof body.address === "string" ? body.address : null,
     addressStatus: body.addressStatus,
+    accountLink: body.accountLink,
   };
 }
 

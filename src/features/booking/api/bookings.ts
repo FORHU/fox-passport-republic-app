@@ -6,6 +6,8 @@ import type {
   BookingVisibilityBody,
   BookingVisibilityResponse,
   GuestInput,
+  InvitationClaim,
+  InvitationClaimDecision,
 } from "@/features/booking/types/booking.types";
 
 /** Who a scan was for, as the door shows them. */
@@ -182,6 +184,31 @@ export async function saveBookingVisibility(
  */
 export async function resendInvitation(attendeeId: string): Promise<void> {
   await api.post(`/bookings/attendees/${attendeeId}/invitation/resend`);
+}
+
+/**
+ * Who asks to use one of this booking's invitations from another account
+ * (api#840). The citizen who booked only. An API without it yet has none.
+ */
+export async function fetchInvitationClaims(
+  bookingId: string,
+): Promise<InvitationClaim[]> {
+  try {
+    const resp = await api.get(`/bookings/${bookingId}/invitation-claims`);
+    return Array.isArray(resp.data?.data) ? resp.data.data : [];
+  } catch (e) {
+    if ((e as { response?: { status?: number } }).response?.status === 404) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+export async function decideInvitationClaim(
+  claimId: string,
+  decision: InvitationClaimDecision,
+): Promise<void> {
+  await api.patch(`/bookings/invitation-claims/${claimId}`, { decision });
 }
 
 /**

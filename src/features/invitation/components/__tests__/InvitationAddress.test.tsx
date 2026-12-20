@@ -264,6 +264,90 @@ describe("once the event has started", () => {
   });
 });
 
+describe("signed in with another email than the invited one", () => {
+  const other = { hasAccount: false, addressStatus: "link_account" } as const;
+
+  it("asks the host, shows nothing, and the address once they approve", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    try {
+      signedIn("u1");
+      const pending = going({ ...other, accountLink: "pending" });
+      h.fetch.mockResolvedValueOnce(
+        going({ ...other, accountLink: "needs_approval" }),
+      );
+      h.fetch.mockResolvedValueOnce(pending);
+      h.respond.mockResolvedValue(pending);
+      renderPage();
+      const ask = await screen.findByRole("button", { name: "Ask the host" });
+      expect(screen.queryByText("Link invitation")).toBeNull();
+      await user.click(ask);
+      expect(h.respond).toHaveBeenCalledExactlyOnceWith("tok", "accepted");
+      expect(h.toast.success).toHaveBeenCalledWith(
+        "We asked the host to approve your account.",
+      );
+      // Said once, not in the header and the ticket too.
+      expect(await screen.findByText("Waiting for the host")).toBeVisible();
+      expect(screen.getAllByText(/we asked the host/i)).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: "Ask the host" })).toBeNull();
+      expect(screen.queryByText(ADDRESS)).toBeNull();
+
+      // Approved while the page is open.
+      h.fetch.mockResolvedValue(
+        going({
+          address: ADDRESS,
+          addressStatus: "visible",
+          accountLink: "linked",
+        }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(61_000));
+      expect(await screen.findByText(ADDRESS)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("declined: says so, with nothing to press", async () => {
+    signedIn("u1");
+    h.fetch.mockResolvedValue(going({ ...other, accountLink: "declined" }));
+    renderPage();
+    expect(
+      await screen.findByText("The host didn't approve this account"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /ask the host|link/i }),
+    ).toBeNull();
+  });
+
+  it("declined, once the event has started: still says so", async () => {
+    signedIn("u1");
+    h.fetch.mockRejectedValue(
+      closed({ ...other, address: null, accountLink: "declined" }),
+    );
+    renderPage();
+    expect(
+      await screen.findByText(/the host didn't approve this account/i),
+    ).toBeInTheDocument();
+  });
+
+  it("can ask once the event has started", async () => {
+    signedIn("u1");
+    h.fetch.mockRejectedValueOnce(
+      closed({ ...other, address: null, accountLink: "needs_approval" }),
+    );
+    h.fetch.mockRejectedValue(
+      closed({ ...other, address: null, accountLink: "pending" }),
+    );
+    h.respond.mockResolvedValue(going({ ...other, accountLink: "pending" }));
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ask the host" }),
+    );
+    expect(await screen.findByText(/we asked the host/i)).toBeInTheDocument();
+    expect(screen.getByText(/already started/i)).toBeInTheDocument();
+  });
+});
+
 describe("when who may see it changes", () => {
   it("reads the invitation again when an account signs in", async () => {
     h.fetch.mockResolvedValueOnce(going({ addressStatus: "sign_in" }));

@@ -17,7 +17,8 @@ export const invitationKey = (token: string) => ["invitation", token];
  * What it says depends on who is signed in, and a private Place's address
  * stops being sent at some point (api#840). So it is read again when an account
  * signs in, when the page is looked at again, and while an address is on
- * screen, also the one a started event's 409 carries. Offline it asks anyway:
+ * screen or the host was asked to approve the account, also when a started
+ * event's 409 says so. Offline it asks anyway:
  * failing is how the page knows the address can't be confirmed any more.
  * `QueryProvider` drops it when the account changes or signs out.
  */
@@ -38,10 +39,12 @@ export function useInvitation(token: string) {
     networkMode: "always",
     staleTime: 0,
     refetchOnWindowFocus: true,
-    refetchInterval: (query) =>
-      query.state.data?.address || closedAddress(query.state.error)?.address
+    refetchInterval: (query) => {
+      const now = query.state.data ?? closedAddress(query.state.error);
+      return now?.address || now?.accountLink === "pending"
         ? pollWhileVisible()
-        : false,
+        : false;
+    },
   });
 }
 

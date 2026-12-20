@@ -5,7 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { PassportReveal, type RevealStage } from "./PassportReveal";
 import { InvitationTicket } from "./InvitationTicket";
-import { InvitationAddress } from "./InvitationAddress";
+import { InvitationAddress, linkStep } from "./InvitationAddress";
 import {
   useInvitation,
   useLinkInvitation,
@@ -102,8 +102,9 @@ export function InvitationPageClient({
 }
 
 /**
- * Links an accepted invitation to the signed-in account, and says why when the
- * API doesn't: the account may be unverified, or not the one invited.
+ * Links an accepted invitation to the signed-in account, or asks the host when
+ * another email was invited. Says why when the API does neither: the account
+ * may be unverified, or on the guest list already.
  */
 function useLinkToAccount(token: string) {
   const link = useLinkInvitation(token);
@@ -114,6 +115,8 @@ function useLinkToAccount(token: string) {
         onSuccess: (invitation) => {
           if (invitation?.hasAccount) {
             toast.success("This invitation is in your account now.");
+          } else if (invitation?.accountLink === "pending") {
+            toast.success("We asked the host to approve your account.");
           } else {
             toast.error(
               "This invitation can't be linked to this account. Check that the account's email is verified, or sign in with another one.",
@@ -150,7 +153,7 @@ function InvitationView({
   // itself, and the answer goes out when it's open and the page is really
   // being looked at (`whenWatched`), so a link scanner can't answer for them.
   // If sending it fails, the preset is dropped so the guest gets the buttons
-  // back instead of a "Sendingâ€¦" that never ends.
+  // back instead of a "Sending…" that never ends.
   const [presetFailed, setPresetFailed] = React.useState(false);
   const preset = status === "pending" && !presetFailed ? presetAnswer : null;
   // A yes just given: the ticket shakes as the stamp lands, confetti flies.
@@ -259,7 +262,7 @@ function InvitationView({
             >
               {respond.isPending || preset ? (
                 <p className="text-[15px] text-white/75" role="status">
-                  Sending your answerâ€¦
+                  Sending your answer…
                 </p>
               ) : (
                 <div>
@@ -363,7 +366,9 @@ function GoingView({
         {invitation.hasAccount
           ? `${host} knows. See you there, ${invitation.guestFirstName}.`
           : linkable
-            ? `One step left, ${invitation.guestFirstName}: link this invitation to your account.`
+            ? invitation.accountLink && invitation.accountLink !== "available"
+              ? `${host} knows ${invitation.guestFirstName} is coming.`
+              : `One step left, ${invitation.guestFirstName}: link this invitation to your account.`
             : `Sign up, ${invitation.guestFirstName}, and we'll tell ${host} you're coming.`}
       </p>
       {fromEmail && (
@@ -436,7 +441,11 @@ function GoingView({
         {invitation.hasAccount ? (
           <PassReady token={token} />
         ) : linkable ? (
-          <LinkAccount onLink={onLink} linking={linking} />
+          <LinkAccount
+            accountLink={invitation.accountLink}
+            onLink={onLink}
+            linking={linking}
+          />
         ) : (
           <NewGuestSteps
             celebrate={celebrate}
@@ -460,7 +469,7 @@ function GoingView({
 function PassReady({ token }: { token: string }) {
   return (
     <section aria-label="Your pass">
-      <div className="flex items-center gap-4 rounded-2xl border border-[#2a2a31] bg-surface p-5">
+      <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-surface p-5">
         <span
           className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white"
           aria-hidden="true"
@@ -494,34 +503,41 @@ function PassReady({ token }: { token: string }) {
   );
 }
 
-/** Signed in, and said yes before any account held the invitation (api#840). */
+/** Signed in, and said yes, but no account holds the invitation (api#840). */
 function LinkAccount({
+  accountLink,
   onLink,
   linking,
 }: {
+  accountLink: Invitation["accountLink"];
   onLink: () => void;
   linking: boolean;
 }) {
+  const step = linkStep(accountLink);
+  const own = step === linkStep("available");
   return (
     <section
       aria-label="Link this invitation"
-      className="rounded-2xl border border-accent/30 bg-surface p-5"
+      className="rounded-2xl border border-white/15 bg-surface p-5"
     >
       <h2 className="font-display text-lg font-bold leading-tight">
-        Link this invitation to your account
+        {step.title}
       </h2>
       <p className="mt-1 text-[13px] leading-relaxed text-white/70">
-        You&apos;ve already said yes, so there&apos;s nothing to answer again.
-        Linking makes it yours, with its QR pass.
+        {own
+          ? "You've already said yes, so there's nothing to answer again. Linking makes it yours, with its QR pass."
+          : step.note}
       </p>
-      <button
-        type="button"
-        onClick={onLink}
-        disabled={linking}
-        className="mt-4 h-[52px] w-full rounded-xl bg-accent text-base font-extrabold text-accent-foreground disabled:opacity-60 md:w-auto md:px-10"
-      >
-        {linking ? "Linking…" : "Link invitation"}
-      </button>
+      {step.action && (
+        <button
+          type="button"
+          onClick={onLink}
+          disabled={linking}
+          className="mt-4 h-[52px] w-full rounded-xl bg-accent text-base font-extrabold text-accent-foreground disabled:opacity-60 md:w-auto md:px-10"
+        >
+          {linking ? "Sending…" : own ? "Link invitation" : step.action}
+        </button>
+      )}
     </section>
   );
 }
@@ -571,11 +587,11 @@ function NewGuestSteps({
       </p>
 
       {/* Phone: one column, store buttons in step 1. */}
-      <ol className="mt-3 rounded-2xl border border-[#2a2a31] bg-surface px-5 md:hidden">
+      <ol className="mt-3 rounded-2xl border border-white/15 bg-surface px-5 md:hidden">
         {STEPS.map((s, i) => (
           <li
             key={s.title}
-            className={`flex gap-3.5 py-4 ${i < 2 ? "border-b border-[#23232a]" : ""}`}
+            className={`flex gap-3.5 py-4 ${i < 2 ? "border-b border-white/15" : ""}`}
           >
             <StepNumber n={i + 1} current={i === 0} />
             <div className="flex-1">
@@ -611,7 +627,7 @@ function NewGuestSteps({
           {STEPS.map((step, i) => (
             <li
               key={step.title}
-              className="flex items-center gap-2 rounded-2xl border border-[#2a2a31] bg-surface px-3 py-2"
+              className="flex items-center gap-2 rounded-2xl border border-white/15 bg-surface px-3 py-2"
             >
               <StepNumber n={i + 1} current={i === 0} />
               <span className="text-xs font-bold leading-tight">
@@ -628,7 +644,7 @@ function NewGuestSteps({
           {STEPS.map((s, i) => (
             <li
               key={s.title}
-              className="rounded-2xl border border-[#2a2a31] bg-surface p-4"
+              className="rounded-2xl border border-white/15 bg-surface p-4"
             >
               <StepNumber n={i + 1} current={i === 0} />
               <h3 className="mt-3 text-[15px] font-bold">{s.title}</h3>
@@ -649,7 +665,7 @@ function NewGuestSteps({
       )}
 
       <div
-        className={`mt-5 hidden items-center gap-5 rounded-2xl border border-[#2a2a31] bg-surface p-4 ${signingUp ? "" : "md:flex"}`}
+        className={`mt-5 hidden items-center gap-5 rounded-2xl border border-white/15 bg-surface p-4 ${signingUp ? "" : "md:flex"}`}
       >
         <span
           className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/20 text-white/50"
@@ -741,13 +757,13 @@ function StepNumber({ n, current }: { n: number; current: boolean }) {
 /** A slim banner: there is an app, without competing with the seal. */
 function AppBanner() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[#2a2a31] bg-surface px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-surface px-3 py-2.5">
       {}
-      <img
-        src="/foxonlylogo.png"
-        alt=""
-        className="h-9 w-9 shrink-0 rounded-[9px] bg-surface-raised p-1.5"
-      />
+      {/* The tile is its own element: light mode inverts the logo image, and
+          would turn a background on it black. */}
+      <span className="h-9 w-9 shrink-0 rounded-[9px] bg-surface-raised p-1.5">
+        <img src="/foxonlylogo.png" alt="" className="h-full w-full" />
+      </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-extrabold">FoxPassport</p>
         <p className="truncate text-xs text-white/55">
@@ -837,7 +853,7 @@ function ClosedAddress({ token, error }: { token: string; error: unknown }) {
   return (
     <section
       aria-label="Where it is"
-      className="mt-4 rounded-2xl border border-[#2a2a31] bg-surface p-6 text-center"
+      className="mt-4 rounded-2xl border border-white/15 bg-surface p-6 text-center"
     >
       <h2 className="font-mono text-[11px] uppercase tracking-wider text-white/55">
         Where
@@ -845,6 +861,7 @@ function ClosedAddress({ token, error }: { token: string; error: unknown }) {
       <div className="mt-1 text-[15px]">
         <InvitationAddress
           state={state}
+          accountLink={sent.accountLink}
           onSignIn={signInHere(token)}
           onLink={onLink}
           linking={linking}
@@ -912,7 +929,7 @@ function Notice({
   retry?: boolean;
 }) {
   return (
-    <section className="mt-16 rounded-2xl border border-[#2a2a31] bg-surface p-6 text-center">
+    <section className="mt-16 rounded-2xl border border-white/15 bg-surface p-6 text-center">
       <h1 className="font-display text-xl font-bold">{title}</h1>
       <p className="mt-2 text-sm leading-relaxed text-white/70">{body}</p>
       {retry && (

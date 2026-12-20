@@ -18,7 +18,20 @@ export type InvitationStatus = "pending" | "accepted" | "declined";
 export type InvitationAddressStatus =
   "visible" | "accept" | "sign_in" | "link_account" | "unavailable";
 
+/**
+ * How the signed-in account stands to the invitation (api#840):
+ * - `linked`: it holds it;
+ * - `available`: its email was invited, so linking works right away;
+ * - `needs_approval`: another email, so the host has to approve it;
+ * - `pending`, `declined`: the host was asked, or said no.
+ * Null when it can't be linked, or nobody is signed in.
+ */
+export type AccountLink =
+  "linked" | "available" | "needs_approval" | "pending" | "declined";
+
 export interface InvitationAddress {
+  /** Missing from an API older than api#840. */
+  accountLink?: AccountLink | null;
   address: string | null;
   /** Missing from an API older than api#840. */
   addressStatus?: InvitationAddressStatus;

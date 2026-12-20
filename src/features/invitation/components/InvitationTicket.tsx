@@ -179,6 +179,7 @@ export function InvitationTicket({
                 {address.status === "visible" ? event.placeName : where}
                 <InvitationAddress
                   state={address}
+                  accountLink={invitation.accountLink}
                   placeName={event.placeName}
                   onSignIn={onSignIn}
                 />

@@ -1,4 +1,5 @@
 import { mapsLink, type AddressState } from "@/features/invitation/lib/address";
+import type { AccountLink } from "@/features/invitation/types/invitation.types";
 
 /** What the guest can do to see the address. Left out: nothing to press here. */
 export interface AddressActions {
@@ -6,6 +7,39 @@ export interface AddressActions {
   onLink?: () => void;
   linking?: boolean;
 }
+
+/** What stands between this account and the invitation, and its button. */
+export const LINK_STEP: Record<
+  Exclude<AccountLink, "linked">,
+  { title: string; note: string; action: string | null }
+> = {
+  available: {
+    title: "Link this invitation to your account",
+    note: "Link this invitation to your account to see it.",
+    action: "Link to my account",
+  },
+  needs_approval: {
+    title: "Ask the host to approve your account",
+    note: "This invitation was sent to a different email, so the host has to approve your account first.",
+    action: "Ask the host",
+  },
+  pending: {
+    title: "Waiting for the host",
+    note: "We asked the host to approve your account. The rest shows here once they do.",
+    action: null,
+  },
+  declined: {
+    title: "The host didn't approve this account",
+    note: "Sign in with the email that was invited, or ask the host for a new invitation.",
+    action: null,
+  },
+};
+
+/** An API older than api#840 sends no `accountLink`: linking is all there is. */
+export const linkStep = (link: AccountLink | null | undefined) =>
+  LINK_STEP[
+    link && link !== "linked" && link in LINK_STEP ? link : "available"
+  ];
 
 const NOTE = "mt-0.5 block text-xs font-normal text-white/55";
 const ACTION =
@@ -17,11 +51,16 @@ const ACTION =
  */
 export function InvitationAddress({
   state,
+  accountLink,
   placeName,
   onSignIn,
   onLink,
   linking = false,
-}: { state: AddressState; placeName?: string | null } & AddressActions) {
+}: {
+  state: AddressState;
+  accountLink?: AccountLink | null;
+  placeName?: string | null;
+} & AddressActions) {
   switch (state.status) {
     case "visible":
       return (
@@ -55,25 +94,31 @@ export function InvitationAddress({
           )}
         </>
       );
-    case "link_account":
+    case "link_account": {
+      const step = linkStep(accountLink);
+      // No button here: the panel beside the ticket explains who has to
+      // approve, so the ticket doesn't say it a second time.
+      const brief = !onLink && step !== LINK_STEP.available;
       return (
         <>
           <span className={NOTE}>
-            The exact address is private. Link this invitation to your account
-            to see it.
+            The exact address is private.
+            {!brief && step === LINK_STEP.declined && ` ${step.title}.`}
+            {!brief && ` ${step.note}`}
           </span>
-          {onLink && (
+          {onLink && step.action && (
             <button
               type="button"
               onClick={onLink}
               disabled={linking}
               className={ACTION}
             >
-              {linking ? "Linking…" : "Link to my account"}
+              {linking ? "Sending…" : step.action}
             </button>
           )}
         </>
       );
+    }
     case "unavailable":
       return null;
   }

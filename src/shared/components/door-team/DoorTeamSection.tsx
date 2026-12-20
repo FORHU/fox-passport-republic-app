@@ -29,7 +29,7 @@ export function DoorTeamSection({
   return (
     <section
       aria-label="Who runs the door"
-      className={`rounded-2xl border border-[#2a2a31] bg-surface p-5 text-left ${className}`}
+      className={`rounded-2xl border border-white/15 bg-surface p-5 text-left ${className}`}
     >
       <h2 className="font-display text-base font-extrabold text-white">
         Who runs the door

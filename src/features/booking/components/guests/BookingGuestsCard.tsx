@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { useConfirm } from "@/shared/components/ui/ConfirmDialog";
 import { GuestList } from "./GuestList";
 import { UnsavedGuestsNotice } from "./UnsavedGuestsNotice";
+import { InvitationClaims } from "./InvitationClaims";
 import { GuestListLockButton } from "./GuestListLockButton";
 import { HostGuestList } from "./HostGuestList";
 import { guestListState } from "@/features/booking/lib/guests";
@@ -94,6 +95,7 @@ export function BookingGuestsCard({
           {list.isMine ? "Your guests" : "Guests"}
         </h2>
       </div>
+      {list.isMine && <InvitationClaims bookingId={booking.id} />}
       {list.isMine ? (
         <GuestList
           guests={list.guests}
