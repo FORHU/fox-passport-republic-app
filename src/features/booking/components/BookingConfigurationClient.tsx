@@ -15,10 +15,13 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useQuery } from "@tanstack/react-query";
 import {
   bookFromTemplate,
+  previewPackagePrice,
   getPublicTemplate,
   saveBookingVisibility,
 } from "@/features/booking/api/bookings";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { PriceSummary } from "@/features/booking/components/PriceSummary";
+import { usePriceQuote } from "@/features/booking/hooks/usePriceQuote";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { withdrawnPackageItems } from "@/features/booking/lib/supplierWithdrawal";
 import {
@@ -101,18 +104,9 @@ export default function BookingConfigurationClient({
   const templateLocation =
     [template?.targetCity, template?.targetState].filter(Boolean).join(", ") ||
     "Location TBD";
-  // The API's estimate already includes its platform fee. Split it out, so
-  // the package line is items + host markup and the fee can follow any
-  // optional items the citizen removes (it's a percentage of the package).
-  const estimatedTotal = template?.estimatedTotal ?? 0;
-  const knownFee =
-    template?.platformFeeAmount != null
-      ? Number(template.platformFeeAmount)
-      : null;
-  const basePrice =
-    knownFee !== null ? estimatedTotal - knownFee : estimatedTotal;
-  const feeRate =
-    knownFee !== null && basePrice > 0 ? knownFee / basePrice : null;
+  // The API's price for one day, shown until the dates are picked; from then
+  // on the quote below is the only price on the page.
+  const oneDayTotal = Number(template?.estimatedTotal ?? 0);
   const currentAttendees = template?.currentAttendees ?? 0;
   const withdrawnItems = withdrawnPackageItems(template);
   const withdrawnOptionalItems = withdrawnItems.filter(
@@ -142,24 +136,14 @@ export default function BookingConfigurationClient({
       ...ta,
       _type: "asset",
       label: ta.asset?.name ?? "Gear",
-      price: ta.agreedPrice,
     })),
     ...optionalServices.map((ts) => ({
       ...ts,
       _type: "service",
       label: ts.service?.name ?? "Service",
-      price: ts.agreedPrice,
     })),
   ];
 
-  const optOutSavings = allOptionalItems
-    .filter((item) => excludedItemIds.has(item.id))
-    .reduce((sum, item) => sum + (item.price ?? 0), 0);
-
-  const packageAmount = Math.max(0, basePrice - optOutSavings);
-  // Null when the API didn't break the fee out — then it's added at checkout.
-  const serviceFee = feeRate !== null ? packageAmount * feeRate : null;
-  const totalAmount = packageAmount + (serviceFee ?? 0);
   const includedServices: any[] =
     template?.templateServices
       ?.filter((ts: any) => !ts.isOptional && !ts.supplierWithdrawnAt)
@@ -190,6 +174,34 @@ export default function BookingConfigurationClient({
   // Event Foxer's days off: red and unpickable in the calendar.
   const unavailableDates = useMemo(() => new Set(bookedDates), [bookedDates]);
   const [dateError, setDateError] = useState("");
+
+  // From 18:00 on the first day until midnight after the last. The price is
+  // asked for, and booked with, exactly these times.
+  const price = usePriceQuote(
+    "package",
+    templateId && template && startDate
+      ? {
+          templateId,
+          startAt: new Date(`${startDate}T18:00:00`).toISOString(),
+          endAt: new Date(
+            new Date(`${endDate || startDate}T18:00:00`).getTime() +
+              6 * 3600000,
+          ).toISOString(),
+          excludedAssetIds: optionalAssets
+            .filter((ta) => excludedItemIds.has(ta.id))
+            .map((ta) => ta.id as string),
+          excludedServiceIds: optionalServices
+            .filter((ts) => excludedItemIds.has(ts.id))
+            .map((ts) => ts.id as string),
+        }
+      : null,
+    previewPackagePrice,
+  );
+  const { quote } = price;
+  const optionalPrice = new Map(
+    quote?.optionalItems.map((item) => [item.id, item.totalAmount]),
+  );
+  const saved = quote ? quote.fullTotalAmount - quote.totalAmount : 0;
 
   useEffect(() => {
     if (guestCount) setGuests(guestCount);
@@ -430,7 +442,8 @@ export default function BookingConfigurationClient({
                             Total Guests
                           </p>
                           <p className="text-xs sm:text-sm text-text-muted">
-                            Price scales with guest count
+                            The package price is the same for any number of
+                            guests
                           </p>
                         </div>
                       </div>
@@ -659,18 +672,20 @@ export default function BookingConfigurationClient({
                               <span
                                 className={`text-sm font-bold ${excluded ? "text-white/30 line-through" : "text-yellow-400"}`}
                               >
-                                <Money amount={item.price ?? 0} />
+                                {optionalPrice.has(item.id) && (
+                                  <Money amount={optionalPrice.get(item.id)!} />
+                                )}
                               </span>
                             </label>
                           );
                         })}
                       </div>
-                      {optOutSavings > 0 && (
+                      {saved > 0 && (
                         <div className="mt-4 flex items-center gap-2 text-xs text-green-400 bg-green-400/5 border border-green-400/20 rounded-xl px-4 py-2.5">
                           <span className="material-symbols-outlined text-[16px]">
                             savings
                           </span>
-                          You&apos;re saving <Money amount={optOutSavings} /> by
+                          You&apos;re saving <Money amount={saved} /> by
                           removing optional items.
                         </div>
                       )}
@@ -780,45 +795,21 @@ export default function BookingConfigurationClient({
                     )}
                   </div>
                   <div className="bg-surface-highlight/30 p-6 space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Package estimate</span>
-                      <span className="text-white">
-                        {isLoadingTemplate ? "…" : <Money amount={basePrice} />}
-                      </span>
-                    </div>
-                    {optOutSavings > 0 && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-green-400">Optional removed</span>
-                        <span className="text-green-400">
-                          −<Money amount={optOutSavings} />
+                    {!startDate && oneDayTotal > 0 && (
+                      <div className="flex justify-between gap-4 text-sm">
+                        <span className="text-text-muted">
+                          Price for one day
+                        </span>
+                        <span className="text-white">
+                          <Money amount={oneDayTotal} />
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Service fee</span>
-                      <span className="text-white">
-                        {serviceFee === null ? (
-                          <span className="text-white/40">
-                            Added at checkout
-                          </span>
-                        ) : (
-                          <Money amount={serviceFee} />
-                        )}
-                      </span>
-                    </div>
-                    <div className="h-px bg-white/10 my-2"></div>
-                    <div className="flex justify-between items-end">
-                      <span className="text-sm font-bold text-white">
-                        Total
-                      </span>
-                      <span className="text-2xl font-display font-bold text-accent">
-                        {isLoadingTemplate ? (
-                          "…"
-                        ) : (
-                          <Money amount={totalAmount} />
-                        )}
-                      </span>
-                    </div>
+                    <PriceSummary
+                      price={price}
+                      priceLabel="Package price"
+                      waitingFor="Pick your dates to see the total."
+                    />
                   </div>
                   <div className="p-4">
                     {isFull ? (
@@ -850,7 +841,8 @@ export default function BookingConfigurationClient({
                             isCreatingBooking ||
                             isLoadingTemplate ||
                             withdrawnRequiredItems.length > 0 ||
-                            !(totalAmount > 0) ||
+                            !(oneDayTotal > 0) ||
+                            (!!startDate && !quote) ||
                             guestListTooLong ||
                             !visibilityFits
                           }
@@ -872,7 +864,7 @@ export default function BookingConfigurationClient({
                                     ),
                                   ) + 1
                                 : 1,
-                              totalAmount,
+                              totalAmount: quote?.totalAmount ?? oneDayTotal,
                               guestCount: guests,
                             });
 
@@ -890,18 +882,15 @@ export default function BookingConfigurationClient({
                             }
 
                             if (templateId) {
+                              // Only a price the person has seen is booked.
+                              if (!quote) return;
                               setIsCreatingBooking(true);
-                              const startAt = new Date(`${startDate}T18:00:00`);
-                              const endDateToUse = endDate || startDate;
-                              const endAt = new Date(
-                                `${endDateToUse}T18:00:00`,
-                              );
-                              endAt.setHours(endAt.getHours() + 6);
                               const payload = {
                                 templateId,
                                 guestCount: guests,
-                                startAt: startAt.toISOString(),
-                                endAt: endAt.toISOString(),
+                                startAt: quote.startAt,
+                                endAt: quote.endAt,
+                                quotedTotal: quote.totalAmount,
                                 excludedAssetIds: optionalAssets
                                   .filter((ta) => excludedItemIds.has(ta.id))
                                   .map((ta) => ta.id),
@@ -929,12 +918,15 @@ export default function BookingConfigurationClient({
                                   void useUnsavedGuestsStore
                                     .getState()
                                     .save(bookingId, guestList);
-                                } catch (err: any) {
-                                  toast.error(
-                                    err?.response?.data?.message ||
-                                      "Could not create booking. Please try again.",
-                                  );
+                                } catch (err) {
                                   setIsCreatingBooking(false);
+                                  if (price.handlePriceChanged(err)) return;
+                                  toast.error(
+                                    getApiErrorMessage(
+                                      err,
+                                      "Could not create booking. Please try again.",
+                                    ),
+                                  );
                                   return;
                                 }
                               }
@@ -984,7 +976,7 @@ export default function BookingConfigurationClient({
                             )}
                           </span>
                         </button>
-                        {!isLoadingTemplate && !(totalAmount > 0) ? (
+                        {!isLoadingTemplate && !(oneDayTotal > 0) ? (
                           <p className="text-center text-xs text-text-muted mt-3">
                             Pricing for this event isn&apos;t set yet, so it
                             can&apos;t be booked online.

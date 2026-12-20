@@ -24,7 +24,7 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { signInThen } from "@/shared/auth/returnTo";
 import { ReportModal } from "@/shared/components/ReportModal";
 import { Money } from "@/shared/components/ui/Money";
-import { venueRateUnit } from "../helpers/rateUnit";
+import { rateUnit } from "@/shared/lib/rateUnit";
 import { useVenueReviewSummary } from "../hooks/useVenueReviewSummary";
 import { smartBack } from "@/shared/lib/navigation";
 
@@ -65,7 +65,7 @@ export default function VenueDetailClient({
   // to a single `price` number and `images` down to `string[]`. Reading the
   // typed fields directly silently produced ₱0 and broken <img> tags.
   const venuePrice = Number((venue as any).price || 0);
-  const rateUnit = venueRateUnit(venue.billingRate);
+  const venueUnit = rateUnit(venue.billingRate);
 
   const { user } = useAuthStore();
   // Signed out, sign in and come back here: an investor then gets the modal,
@@ -356,7 +356,7 @@ export default function VenueDetailClient({
                             </p>
                             <p className="text-accent text-xs">
                               <Money amount={asset.price} /> /{" "}
-                              {asset.billingRate}
+                              {rateUnit(asset.billingRate)}
                             </p>
                           </div>
                         </div>
@@ -375,7 +375,7 @@ export default function VenueDetailClient({
                             </p>
                             <p className="text-accent text-xs">
                               <Money amount={service.price} /> /{" "}
-                              {service.billingRate}
+                              {rateUnit(service.billingRate)}
                             </p>
                           </div>
                         </div>
@@ -488,7 +488,7 @@ export default function VenueDetailClient({
             <span className="text-xl font-display font-bold text-white">
               <Money amount={venuePrice} />
             </span>
-            <span className="text-xs text-text-muted">/ {rateUnit}</span>
+            <span className="text-xs text-text-muted">/ {venueUnit}</span>
           </div>
           {reviewSummary &&
             (reviewSummary.count > 0 ? (

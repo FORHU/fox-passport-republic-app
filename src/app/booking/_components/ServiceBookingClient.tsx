@@ -19,6 +19,11 @@ import { toast } from "sonner";
 import { toastRequireLogin } from "@/shared/lib/toast";
 import AvailabilityCalendar from "@/features/booking/components/AvailabilityCalendar";
 import { ScheduleConflictWarning } from "@/shared/components/ui/ScheduleConflictWarning";
+import { InlineAlert } from "@/shared/components/ui/InlineAlert";
+import { PriceSummary } from "@/features/booking/components/PriceSummary";
+import { usePriceQuote } from "@/features/booking/hooks/usePriceQuote";
+import { apiErrorCode, getApiErrorMessage } from "@/shared/lib/apiError";
+import { rateUnit } from "@/shared/lib/rateUnit";
 import { useScheduleConflicts } from "@/shared/hooks/useScheduleConflicts";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
@@ -84,19 +89,6 @@ export default function ServiceBookingClient({
       ].sort(),
     [providerBookedDates, travelBlockedDates, providerBlockedDates],
   );
-  const [voucherCodeInput, setVoucherCodeInput] = useState("");
-  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(
-    null,
-  );
-  const [voucherDiscount, setVoucherDiscount] = useState(0);
-  const [voucherError, setVoucherError] = useState<string | null>(null);
-  const [voucherChecking, setVoucherChecking] = useState(false);
-  const [autoApplied, setAutoApplied] = useState(false);
-  // The platform fee the API will actually charge (its rate, minus any
-  // provider perk), from the live price preview. Null until a preview has
-  // answered — no dates picked yet, or not signed in.
-  const [platformFee, setPlatformFee] = useState<number | null>(null);
-
   useEffect(() => {
     if (serviceQuery.isError) toast.error("Could not load service details.");
   }, [serviceQuery.isError]);
@@ -110,121 +102,28 @@ export default function ServiceBookingClient({
     sortedBookingDates[sortedBookingDates.length - 1] ?? "",
   );
 
-  const unitPrice = Number(service?.price ?? 0);
-  const isPerSession =
-    service?.billingRate === "per_session" ||
-    service?.billingRate === "per_event";
-  const sessionCount = Math.max(1, bookingDates.length);
-  const subtotal =
-    (isPerSession ? unitPrice : unitPrice * durationHours) * sessionCount;
-  const total = Math.max(0, subtotal - voucherDiscount) + (platformFee ?? 0);
-
-  const rateLabel = isPerSession
-    ? `${format(unitPrice)} / session`
-    : `${format(unitPrice)} / hr`;
-
-  const durationLabel = isPerSession ? "Sessions" : "Hours";
+  // One booking is one stretch of time, from the first day's call time until
+  // the hours needed on the last day.
+  const firstDate = sortedBookingDates[0];
+  const lastDate = sortedBookingDates[sortedBookingDates.length - 1];
+  const price = usePriceQuote(
+    "service",
+    service && firstDate && lastDate && callTime
+      ? {
+          serviceId: service.id,
+          scheduledDate: new Date(`${firstDate}T${callTime}:00`).toISOString(),
+          endDate: new Date(
+            new Date(`${lastDate}T${callTime}:00`).getTime() +
+              durationHours * 3600000,
+          ).toISOString(),
+        }
+      : null,
+    previewServiceBookingPrice,
+  );
+  const { quote } = price;
 
   const imageUrl =
     service?.images?.[0]?.url ?? service?.images?.[0]?.imageUrl ?? null;
-
-  // Shared by handleApplyVoucher and handleProceed so the two never compute
-  // the schedule differently.
-  function computeSchedule(): {
-    scheduledDate: string;
-    endDate: string;
-  } | null {
-    if (bookingDates.length === 0) return null;
-    const firstDate = bookingDates[0];
-    const lastDate = bookingDates[bookingDates.length - 1];
-    const scheduledDate = new Date(`${firstDate}T${callTime}:00`).toISOString();
-    const endDate = isPerSession
-      ? new Date(`${lastDate}T${callTime}:00`).toISOString()
-      : new Date(
-          new Date(`${lastDate}T${callTime}:00`).getTime() +
-            durationHours * 3600000,
-        ).toISOString();
-    return { scheduledDate, endDate };
-  }
-
-  const handleApplyVoucher = async () => {
-    const code = voucherCodeInput.trim();
-    const schedule = computeSchedule();
-    if (!code || !service || !schedule) return;
-    setVoucherChecking(true);
-    setVoucherError(null);
-    try {
-      const preview = await previewServiceBookingPrice({
-        serviceId: service.id,
-        scheduledDate: schedule.scheduledDate,
-        endDate: schedule.endDate,
-        voucherCode: code,
-      });
-      setAppliedVoucherCode(preview.voucherCode);
-      setVoucherDiscount(preview.discountAmount);
-      setAutoApplied(false);
-    } catch (err: any) {
-      setVoucherError(
-        err?.response?.data?.message || "Could not apply this code.",
-      );
-      setAppliedVoucherCode(null);
-      setVoucherDiscount(0);
-    } finally {
-      setVoucherChecking(false);
-    }
-  };
-
-  // Re-prices whenever the schedule changes: picks up the real platform fee,
-  // re-checks a manually applied voucher against the new amount, and — only
-  // while the citizen hasn't typed their own code — looks for an auto-apply
-  // promotion, so a typed voucher is never clobbered.
-  useEffect(() => {
-    const schedule = computeSchedule();
-    if (!service || !schedule) {
-      setPlatformFee(null);
-      return;
-    }
-    let cancelled = false;
-    const manualCode =
-      !autoApplied && appliedVoucherCode ? appliedVoucherCode : undefined;
-    previewServiceBookingPrice({
-      serviceId: service.id,
-      scheduledDate: schedule.scheduledDate,
-      endDate: schedule.endDate,
-      voucherCode: manualCode,
-    })
-      .then((preview) => {
-        if (cancelled) return;
-        setPlatformFee(preview.platformFeeAmount);
-        if (manualCode) {
-          setVoucherDiscount(preview.discountAmount);
-          return;
-        }
-        if (voucherCodeInput.trim()) return;
-        if (preview.discountAmount > 0 && preview.voucherCode) {
-          setAppliedVoucherCode(preview.voucherCode);
-          setVoucherDiscount(preview.discountAmount);
-          setAutoApplied(true);
-        } else if (autoApplied) {
-          setAppliedVoucherCode(null);
-          setVoucherDiscount(0);
-          setAutoApplied(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPlatformFee(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    service,
-    bookingDates,
-    callTime,
-    durationHours,
-    voucherCodeInput,
-    appliedVoucherCode,
-  ]);
 
   const handleProceed = async () => {
     const newErrors: typeof errors = {};
@@ -257,49 +156,21 @@ export default function ServiceBookingClient({
       return;
     }
 
+    // Only a price the person has seen is booked.
+    if (!quote) return;
+
     setIsSubmitting(true);
     try {
-      const schedule = computeSchedule();
-      if (!schedule) return;
-      const { scheduledDate, endDate } = schedule;
-
-      let bookingId: string | null = null;
-      try {
-        const result = await bookService({
-          serviceId: service.id,
-          scheduledDate,
-          endDate,
-          guestCount,
-          location: eventLocation.trim(),
-          notes: projectNotes.trim() || undefined,
-          totalAmount: total,
-          voucherCode: appliedVoucherCode ?? undefined,
-        });
-        bookingId = result?.id ?? null;
-      } catch (err: any) {
-        // The API refused: a day just taken or blocked (409
-        // AVAILABILITY_CONFLICT), a service its owner just paused (409
-        // LISTING_UNAVAILABLE), or a bad request. Stay here and say why;
-        // going on to checkout would take payment for nothing.
-        if (err?.response) {
-          const message: string =
-            err.response.data?.message ||
-            "This booking couldn't be made. Please try again.";
-          if (err.response.data?.code === "AVAILABILITY_CONFLICT") {
-            setErrors((e) => ({ ...e, dates: message }));
-            void refetchAvailability();
-          }
-          toast.error(message);
-          return;
-        }
-        // No answer at all (offline): continue to checkout without a
-        // booking id, as before.
-      }
-
-      const allDatesNote =
-        bookingDates.length > 1
-          ? `Dates: ${bookingDates.join(", ")}${projectNotes.trim() ? "\n" + projectNotes.trim() : ""}`
-          : projectNotes.trim() || undefined;
+      const booking = await bookService({
+        serviceId: service.id,
+        scheduledDate: quote.startAt,
+        endDate: quote.endAt,
+        guestCount,
+        location: eventLocation.trim(),
+        notes: projectNotes.trim() || undefined,
+        quotedTotal: quote.totalAmount,
+        voucherCode: price.voucher.code ?? undefined,
+      });
 
       setBookingDetails({
         itemType: "service",
@@ -309,22 +180,28 @@ export default function ServiceBookingClient({
         providerName: service.ownerId
           ? `Provider #${service.ownerId}`
           : "Provider",
-        billingRate: service.billingRate ?? "per_hour",
-        pricePerUnit: unitPrice,
-        totalAmount: total,
-        scheduledDate,
+        billingRate: quote.billingRate,
+        pricePerUnit: quote.unitPrice,
+        totalAmount: Number(booking.totalAmount),
+        scheduledDate: quote.startAt,
         location: eventLocation.trim(),
       });
-      void allDatesNote;
-
-      if (bookingId) setBookingId(bookingId);
-
+      setBookingId(booking.id);
       router.push("/booking/item-checkout");
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ||
-          "Something went wrong. Please try again.",
+    } catch (err) {
+      // Nothing was booked: a day just taken, a service its owner paused, a
+      // new price, or no answer. Stay here and say why, since checkout would
+      // have nothing to charge.
+      if (price.handlePriceChanged(err)) return;
+      const message = getApiErrorMessage(
+        err,
+        "This booking couldn't be made. Please try again.",
       );
+      if (apiErrorCode(err) === "AVAILABILITY_CONFLICT") {
+        setErrors((e) => ({ ...e, dates: message }));
+        void refetchAvailability();
+      }
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -344,8 +221,8 @@ export default function ServiceBookingClient({
             This service isn&apos;t currently offered
           </h2>
           <p className="text-text-muted mb-6">
-            It&apos;s paused or waiting for approval, so it can&apos;t be
-            booked right now.
+            It&apos;s paused or waiting for approval, so it can&apos;t be booked
+            right now.
           </p>
           <Link
             href="/categories"
@@ -543,6 +420,13 @@ export default function ServiceBookingClient({
                       </span>
                     </p>
                   )}
+                  {bookingDates.length > 1 && (
+                    <InlineAlert tone="info" className="mt-3">
+                      These dates are booked as one stretch, from the first day
+                      to the last, and the time between them counts. For
+                      separate days, make a booking for each.
+                    </InlineAlert>
+                  )}
                   <ScheduleConflictWarning conflicts={scheduleConflicts} />
                 </div>
 
@@ -578,41 +462,43 @@ export default function ServiceBookingClient({
                   </h3>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-6">
-                  {!isPerSession && (
-                    <div className="space-y-3">
-                      <label className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
-                        {durationLabel} Needed
-                      </label>
-                      <div className="flex items-center justify-between bg-black/20 p-3 rounded-2xl border border-white/5">
-                        <button
-                          onClick={() =>
-                            setDurationHours(Math.max(1, durationHours - 1))
-                          }
-                          className="h-11 w-11 rounded-xl bg-surface-highlight text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            remove
-                          </span>
-                        </button>
-                        <div className="text-center">
-                          <span className="text-2xl font-bold font-display text-white">
-                            {durationHours}
-                          </span>
-                          <span className="text-text-muted text-xs block">
-                            {durationLabel.toLowerCase()}
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => setDurationHours(durationHours + 1)}
-                          className="h-11 w-11 rounded-xl bg-white text-black hover:bg-accent flex items-center justify-center transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">
-                            add
-                          </span>
-                        </button>
+                  <div className="space-y-3">
+                    <p className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                      Hours Needed
+                    </p>
+                    <div className="flex items-center justify-between bg-black/20 p-3 rounded-2xl border border-white/5">
+                      <button
+                        type="button"
+                        aria-label="Fewer hours"
+                        onClick={() =>
+                          setDurationHours(Math.max(1, durationHours - 1))
+                        }
+                        className="h-11 w-11 rounded-xl bg-surface-highlight text-white hover:bg-white/10 flex items-center justify-center transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          remove
+                        </span>
+                      </button>
+                      <div className="text-center">
+                        <span className="text-2xl font-bold font-display text-white">
+                          {durationHours}
+                        </span>
+                        <span className="text-text-muted text-xs block">
+                          hours
+                        </span>
                       </div>
+                      <button
+                        type="button"
+                        aria-label="More hours"
+                        onClick={() => setDurationHours(durationHours + 1)}
+                        className="h-11 w-11 rounded-xl bg-white text-black hover:bg-accent flex items-center justify-center transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">
+                          add
+                        </span>
+                      </button>
                     </div>
-                  )}
+                  </div>
                   <div className="space-y-3">
                     <p
                       id={`${fieldId}-guests`}
@@ -723,11 +609,13 @@ export default function ServiceBookingClient({
                   name={service.name}
                   category={service.category ?? "Service"}
                   imageUrl={imageUrl}
-                  rateLabel={rateLabel}
+                  rateLabel={`${format(quote?.unitPrice ?? Number(service.price ?? 0))} / ${rateUnit(service.billingRate)}`}
                   footer={
                     <>
                       <button
-                        disabled={isSubmitting}
+                        disabled={
+                          isSubmitting || (bookingDates.length > 0 && !quote)
+                        }
                         onClick={handleProceed}
                         className="w-full rounded-xl bg-accent py-4 text-black font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
@@ -755,85 +643,16 @@ export default function ServiceBookingClient({
                     </>
                   }
                 >
-                  {!isPerSession && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Duration</span>
-                      <span className="text-white font-medium">
-                        {durationHours} {durationLabel.toLowerCase()}
-                      </span>
-                    </div>
-                  )}
-                  {sessionCount > 1 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Sessions</span>
-                      <span className="text-orange-400 font-bold">
-                        × {sessionCount}
-                      </span>
-                    </div>
-                  )}
                   <div className="flex justify-between text-sm">
                     <span className="text-text-muted">Guests</span>
                     <span className="text-white font-medium">{guestCount}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Service fee</span>
-                    <span className="text-white font-medium">
-                      {platformFee === null ? (
-                        <span className="text-white/40">Added at checkout</span>
-                      ) : (
-                        format(platformFee)
-                      )}
-                    </span>
-                  </div>
-                  {voucherDiscount > 0 && (
-                    <div className="flex justify-between text-sm text-green-400">
-                      <span>
-                        {autoApplied
-                          ? "Discount applied automatically"
-                          : `Voucher (${appliedVoucherCode})`}
-                      </span>
-                      <span>-{format(voucherDiscount)}</span>
-                    </div>
-                  )}
-
-                  {!autoApplied && (
-                    <div className="flex gap-2">
-                      <input
-                        aria-label="Voucher code"
-                        type="text"
-                        placeholder="Voucher code"
-                        value={voucherCodeInput}
-                        onChange={(e) => {
-                          setVoucherCodeInput(e.target.value);
-                          setVoucherError(null);
-                        }}
-                        className="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleApplyVoucher}
-                        disabled={
-                          voucherChecking ||
-                          !voucherCodeInput.trim() ||
-                          bookingDates.length === 0
-                        }
-                        className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold text-white transition-colors disabled:opacity-50"
-                      >
-                        {voucherChecking ? "…" : "Apply"}
-                      </button>
-                    </div>
-                  )}
-                  {voucherError && (
-                    <p className="text-xs text-red-400">{voucherError}</p>
-                  )}
-
-                  <div className="h-px bg-white/10 my-2" />
-                  <div className="flex justify-between items-end">
-                    <span className="text-sm font-bold text-white">Total</span>
-                    <span className="text-2xl font-display font-bold text-accent">
-                      {format(total)}
-                    </span>
-                  </div>
+                  <PriceSummary
+                    price={price}
+                    priceLabel="Service price"
+                    waitingFor="Pick a date to see the price."
+                    vouchers
+                  />
                 </ServiceListingSummaryCard>
 
                 <div className="rounded-3xl border border-orange-400/20 bg-white/3 overflow-hidden">

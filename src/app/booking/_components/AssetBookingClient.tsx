@@ -1,7 +1,7 @@
 "use client";
 
 import PageLoader from "@/shared/components/ui/PageLoader";
-import React, { useState, useEffect, useMemo, useId } from "react";
+import React, { useState, useEffect, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAsset } from "@/features/asset/hooks/useAsset";
@@ -17,18 +17,16 @@ import { toast } from "sonner";
 import { toastRequireLogin } from "@/shared/lib/toast";
 import AvailabilityCalendar from "@/features/booking/components/AvailabilityCalendar";
 import { ScheduleConflictWarning } from "@/shared/components/ui/ScheduleConflictWarning";
+import { PriceSummary } from "@/features/booking/components/PriceSummary";
+import { usePriceQuote } from "@/features/booking/hooks/usePriceQuote";
+import { apiErrorCode, getApiErrorMessage } from "@/shared/lib/apiError";
+import { chargedPeriods, rateUnit } from "@/shared/lib/rateUnit";
 import { useScheduleConflicts } from "@/shared/hooks/useScheduleConflicts";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 const NO_RANGES: { startDate: string; endDate: string; bookedQty: number }[] =
   [];
-
-function diffDays(start: string, end: string): number {
-  if (!start || !end) return 1;
-  const diff = new Date(end).getTime() - new Date(start).getTime();
-  return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-}
 
 export default function AssetBookingClient({ assetId }: { assetId: string }) {
   const router = useRouter();
@@ -58,22 +56,6 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
   );
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [voucherCodeInput, setVoucherCodeInput] = useState("");
-  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(
-    null,
-  );
-  const [voucherDiscount, setVoucherDiscount] = useState(0);
-  const [voucherError, setVoucherError] = useState<string | null>(null);
-  const [voucherChecking, setVoucherChecking] = useState(false);
-  // True when the discount came from an auto-apply promotion the citizen
-  // never typed a code for — distinguishes "Voucher applied" from "Discount
-  // applied" in the summary UI below.
-  const [autoApplied, setAutoApplied] = useState(false);
-  // The platform fee the API will actually charge (its rate, minus any
-  // owner perk), from the live price preview. Null until a preview has
-  // answered — dates not picked yet, or not signed in.
-  const [platformFee, setPlatformFee] = useState<number | null>(null);
-
   useEffect(() => {
     if (assetQuery.isError) toast.error("Could not load equipment details.");
   }, [assetQuery.isError]);
@@ -102,102 +84,23 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
   // Capping the stepper here stops that state from happening at all. `0`
   // means "not loaded yet", not "no stock", so it's treated as unbounded.
   const maxQty = totalQty > 0 ? totalQty : undefined;
-  const unitPrice = Number(asset?.price ?? 0);
-  const days = useMemo(
-    () => diffDays(startDate, endDate),
-    [startDate, endDate],
+  const price = usePriceQuote(
+    "asset",
+    asset && startDate && endDate
+      ? {
+          assetId: asset.id,
+          startDate: new Date(`${startDate}T00:00:00`).toISOString(),
+          endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+          quantity,
+        }
+      : null,
+    previewAssetBookingPrice,
   );
-  const subtotal = unitPrice * quantity * days;
-  const total = Math.max(0, subtotal - voucherDiscount) + (platformFee ?? 0);
+  const { quote } = price;
+  const datesPicked = !!startDate && !!endDate;
 
-  const rateLabel = `${format(unitPrice)} / day`;
   const imageUrl =
     asset?.images?.[0]?.url ?? asset?.images?.[0]?.imageUrl ?? null;
-
-  // A voucher code is validated against the real subtotal server-side (min
-  // spend, usage limits, active window) — this never trusts a client-side
-  // discount calculation, only the amount the API actually confirms.
-  const handleApplyVoucher = async () => {
-    const code = voucherCodeInput.trim();
-    if (!code || !asset || !startDate || !endDate) return;
-    setVoucherChecking(true);
-    setVoucherError(null);
-    try {
-      // The endpoint throws (400) rather than returning a null voucher when
-      // the code doesn't validate — an invalid/expired/ineligible code lands
-      // in the catch block below, not this success path.
-      const preview = await previewAssetBookingPrice({
-        assetId: asset.id,
-        startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-        endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-        quantity,
-        voucherCode: code,
-      });
-      setAppliedVoucherCode(preview.voucherCode);
-      setVoucherDiscount(preview.discountAmount);
-      setAutoApplied(false);
-    } catch (err: any) {
-      setVoucherError(
-        err?.response?.data?.message || "Could not apply this code.",
-      );
-      setAppliedVoucherCode(null);
-      setVoucherDiscount(0);
-    } finally {
-      setVoucherChecking(false);
-    }
-  };
-
-  // Re-prices whenever the priceable inputs change: picks up the real
-  // platform fee, re-checks a manually applied voucher against the new
-  // amount, and — only while the citizen hasn't typed their own code —
-  // looks for an auto-apply promotion, so a typed voucher is never clobbered.
-  useEffect(() => {
-    if (!asset || !startDate || !endDate) {
-      setPlatformFee(null);
-      return;
-    }
-    let cancelled = false;
-    const manualCode =
-      !autoApplied && appliedVoucherCode ? appliedVoucherCode : undefined;
-    previewAssetBookingPrice({
-      assetId: asset.id,
-      startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-      endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-      quantity,
-      voucherCode: manualCode,
-    })
-      .then((preview) => {
-        if (cancelled) return;
-        setPlatformFee(preview.platformFeeAmount);
-        if (manualCode) {
-          setVoucherDiscount(preview.discountAmount);
-          return;
-        }
-        if (voucherCodeInput.trim()) return;
-        if (preview.discountAmount > 0 && preview.voucherCode) {
-          setAppliedVoucherCode(preview.voucherCode);
-          setVoucherDiscount(preview.discountAmount);
-          setAutoApplied(true);
-        } else if (autoApplied) {
-          setAppliedVoucherCode(null);
-          setVoucherDiscount(0);
-          setAutoApplied(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPlatformFee(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    asset,
-    startDate,
-    endDate,
-    quantity,
-    voucherCodeInput,
-    appliedVoucherCode,
-  ]);
 
   const handleProceed = async () => {
     const newErrors: typeof errors = {};
@@ -232,26 +135,23 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
       return;
     }
 
+    // Only a price the person has seen is booked.
+    if (!quote) return;
+
     setIsSubmitting(true);
     try {
-      let bookingId: string | null = null;
-      try {
-        const result = await bookAsset({
-          assetId: asset.id,
-          startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-          endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-          quantity,
-          fulfillmentType: fulfillment,
-          deliveryAddress:
-            fulfillment === "delivery" ? deliveryAddress.trim() : undefined,
-          notes: notes.trim() || undefined,
-          totalAmount: total,
-          voucherCode: appliedVoucherCode ?? undefined,
-        });
-        bookingId = result?.id ?? null;
-      } catch {
-        // API may not have this endpoint yet — continue to checkout without booking ID
-      }
+      const booking = await bookAsset({
+        assetId: asset.id,
+        startDate: quote.startAt,
+        endDate: quote.endAt,
+        quantity,
+        fulfillmentType: fulfillment,
+        deliveryAddress:
+          fulfillment === "delivery" ? deliveryAddress.trim() : undefined,
+        notes: notes.trim() || undefined,
+        quotedTotal: quote.totalAmount,
+        voucherCode: price.voucher.code ?? undefined,
+      });
 
       setBookingDetails({
         itemType: "asset",
@@ -259,22 +159,28 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
         itemName: asset.name,
         itemImage: imageUrl,
         providerName: asset.ownerId ? `Owner #${asset.ownerId}` : "Provider",
-        billingRate: asset.billingRate ?? "per_day",
-        pricePerUnit: unitPrice,
-        totalAmount: total,
+        billingRate: quote.billingRate,
+        pricePerUnit: quote.unitPrice,
+        totalAmount: Number(booking.totalAmount),
         scheduledDate: startDate,
         location:
           fulfillment === "delivery" ? deliveryAddress.trim() : "Pickup",
       });
-
-      if (bookingId) setBookingId(bookingId);
-
+      setBookingId(booking.id);
       router.push("/booking/item-checkout");
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ||
-          "Something went wrong. Please try again.",
+    } catch (err) {
+      // Nothing was booked: stay here and say why, since checkout would have
+      // nothing to charge.
+      if (price.handlePriceChanged(err)) return;
+      const message = getApiErrorMessage(
+        err,
+        "This booking couldn't be made. Please try again.",
       );
+      if (apiErrorCode(err) === "AVAILABILITY_CONFLICT") {
+        setErrors((e) => ({ ...e, dates: message }));
+        void availabilityQuery.refetch();
+      }
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -412,15 +318,15 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                           : "—"}
                       </p>
                     </div>
-                    {startDate && endDate && (
+                    {quote && (
                       <>
                         <div className="w-px h-8 bg-white/10" />
                         <div className="text-center">
                           <p className="text-[10px] text-white/40 uppercase tracking-wider mb-0.5">
-                            Duration
+                            Charged for
                           </p>
                           <p className="text-sm font-bold text-purple-400">
-                            {days}d
+                            {chargedPeriods(quote.periods, quote.billingRate)}
                           </p>
                         </div>
                       </>
@@ -650,7 +556,8 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">Rate</span>
                       <span className="text-white font-medium">
-                        {rateLabel}
+                        {format(quote?.unitPrice ?? Number(asset.price ?? 0))} /{" "}
+                        {rateUnit(asset.billingRate)}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
@@ -659,79 +566,17 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                         × {quantity}
                       </span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Days</span>
-                      <span className="text-white font-medium">× {days}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Service fee</span>
-                      <span className="text-white font-medium">
-                        {platformFee === null ? (
-                          <span className="text-white/40">
-                            Added at checkout
-                          </span>
-                        ) : (
-                          format(platformFee)
-                        )}
-                      </span>
-                    </div>
-                    {voucherDiscount > 0 && (
-                      <div className="flex justify-between text-sm text-green-400">
-                        <span>
-                          {autoApplied
-                            ? "Discount applied automatically"
-                            : `Voucher (${appliedVoucherCode})`}
-                        </span>
-                        <span>-{format(voucherDiscount)}</span>
-                      </div>
-                    )}
-
-                    {!autoApplied && (
-                      <div className="flex gap-2">
-                        <input
-                          aria-label="Voucher code"
-                          type="text"
-                          placeholder="Voucher code"
-                          value={voucherCodeInput}
-                          onChange={(e) => {
-                            setVoucherCodeInput(e.target.value);
-                            setVoucherError(null);
-                          }}
-                          className="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleApplyVoucher}
-                          disabled={
-                            voucherChecking ||
-                            !voucherCodeInput.trim() ||
-                            !startDate ||
-                            !endDate
-                          }
-                          className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold text-white transition-colors disabled:opacity-50"
-                        >
-                          {voucherChecking ? "…" : "Apply"}
-                        </button>
-                      </div>
-                    )}
-                    {voucherError && (
-                      <p className="text-xs text-red-400">{voucherError}</p>
-                    )}
-
-                    <div className="h-px bg-white/10 my-2" />
-                    <div className="flex justify-between items-end">
-                      <span className="text-sm font-bold text-white">
-                        Total
-                      </span>
-                      <span className="text-2xl font-display font-bold text-accent">
-                        {format(total)}
-                      </span>
-                    </div>
+                    <PriceSummary
+                      price={price}
+                      priceLabel="Rental price"
+                      waitingFor="Pick your dates to see the price."
+                      vouchers
+                    />
                   </div>
 
                   <div className="px-6 pb-6">
                     <button
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || (datesPicked && !quote)}
                       onClick={handleProceed}
                       className="w-full rounded-xl bg-accent py-4 text-black font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >

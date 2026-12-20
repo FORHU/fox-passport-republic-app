@@ -3,6 +3,7 @@ import type {
   InventoryItem,
   ServiceItem,
 } from "@/features/dashboard/data/dashboardData";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 function normalizeStatus(status: unknown): string {
   const raw = String(status ?? "").toLowerCase();
@@ -92,7 +93,9 @@ export function mapBackendServiceToServiceItem(
   };
 
   const price = toAmount(service.price);
-  const priceUnit = service.billingRate || undefined;
+  const priceUnit = service.billingRate
+    ? `/ ${rateUnit(service.billingRate)}`
+    : undefined;
   const img =
     service.images?.[0]?.url || service.images?.[0]?.imageUrl || undefined;
 

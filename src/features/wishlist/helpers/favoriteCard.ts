@@ -1,4 +1,5 @@
 import type { Favorite } from "@/shared/api/favorites";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 // What a wishlist card shows for each kind of favourite. Shared by the mobile
 // and desktop views of /wishlists.
@@ -56,9 +57,7 @@ export function favoriteSubline(
   if (Number.isNaN(amount)) return "Inquire for price";
   const suffix =
     favorite.type === "venue"
-      ? favorite.venue?.billingRate === "hourly"
-        ? "/hour"
-        : "/night"
+      ? `/${rateUnit(favorite.venue?.billingRate)}`
       : "/event";
   return `${format(amount)}${suffix}`;
 }

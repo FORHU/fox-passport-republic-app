@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Venue } from "@/features/venue/hooks/useVenuesByCategory";
 import { useFavorites } from "@/shared/hooks/useFavorites";
 import { assetUrl } from "@/shared/lib/assets";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 interface VenueCardProps {
   venue: Omit<
@@ -133,7 +134,7 @@ export function VenueCard({ venue }: VenueCardProps) {
             <p className="text-lg font-bold text-pink-600">
               {currency} {pricePerDay.toLocaleString()}
               <span className="text-xs font-normal text-gray-500">
-                /{venue.billingRate === "hourly" ? "hour" : "day"}
+                /{rateUnit(venue.billingRate)}
               </span>
             </p>
           </div>

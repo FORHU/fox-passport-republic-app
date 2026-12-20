@@ -12,6 +12,7 @@ import {
 } from "@/shared/api/foxers";
 import { Money } from "@/shared/components/ui/Money";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 function ProfileSpecializationChip({ spec }: { spec: FoxerSpecialization }) {
   const label = spec.category.replace(/_/g, " ");
@@ -500,7 +501,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                             </div>
                             <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={venue.price} /> /{" "}
-                              {venue.billingRate}
+                              {rateUnit(venue.billingRate)}
                             </span>
                           </div>
                           {venue.capacity && (
@@ -565,7 +566,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                               </p>
                             </div>
                             <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
-                              <Money amount={svc.price} /> / {svc.billingRate}
+                              <Money amount={svc.price} /> / {rateUnit(svc.billingRate)}
                             </span>
                           </div>
                           {(svc.tags?.length ?? 0) > 0 && (
@@ -635,7 +636,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                             </div>
                             <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={asset.price} /> /{" "}
-                              {asset.billingRate}
+                              {rateUnit(asset.billingRate)}
                             </span>
                           </div>
                           {asset.description && (

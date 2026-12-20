@@ -328,8 +328,7 @@ export default function CheckoutClient() {
                   <div className="border-t border-white/10 pt-4 space-y-3 mb-6">
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">
-                        Tickets{" "}
-                        <span className="text-white/50">×{guestCount}</span>
+                        Package
                       </span>
                       <span className="text-white font-medium">
                         {formatCurrency(totalAmount, due?.currency)}

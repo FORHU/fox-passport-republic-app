@@ -14,6 +14,7 @@ import {
 } from "@/features/event/api/marketplaceItems";
 import { LineItemStatusBadge } from "./LineItemStatusBadge";
 import { Money } from "@/shared/components/ui/Money";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 export interface EventLineItemsPanelProps {
   eventId: string;
@@ -251,7 +252,7 @@ export function EventLineItemsPanel({
                         {bi.name}
                       </p>
                       <p className="text-xs text-white/40">
-                        <Money amount={bi.price} /> / {bi.billingRate}
+                        <Money amount={bi.price} /> / {rateUnit(bi.billingRate)}
                         {bi.ownerName ? ` · ${bi.ownerName}` : ""}
                       </p>
                     </div>

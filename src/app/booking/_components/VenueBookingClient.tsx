@@ -37,7 +37,9 @@ import { useScheduleConflicts } from "@/shared/hooks/useScheduleConflicts";
 import { toast } from "sonner";
 import { toastRequireLogin } from "@/shared/lib/toast";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
-import { venueRateUnit } from "@/features/venue/helpers/rateUnit";
+import { PriceSummary } from "@/features/booking/components/PriceSummary";
+import { usePriceQuote } from "@/features/booking/hooks/usePriceQuote";
+import { rateUnit } from "@/shared/lib/rateUnit";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 export default function VenueBookingClient({ venueId }: { venueId: string }) {
@@ -63,18 +65,6 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
   const [specialRequests, setSpecialRequests] = useState("");
   const [errors, setErrors] = useState<{ dates?: string }>({});
 
-  const [voucherCodeInput, setVoucherCodeInput] = useState("");
-  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(
-    null,
-  );
-  const [voucherDiscount, setVoucherDiscount] = useState(0);
-  const [voucherError, setVoucherError] = useState<string | null>(null);
-  const [voucherChecking, setVoucherChecking] = useState(false);
-  const [autoApplied, setAutoApplied] = useState(false);
-  // The platform fee the API will actually charge, from the live price
-  // preview. Null until a preview has answered — no dates yet, or signed out.
-  const [platformFee, setPlatformFee] = useState<number | null>(null);
-
   useEffect(() => {
     if (venueQuery.isError) toast.error("Could not load venue details.");
   }, [venueQuery.isError]);
@@ -87,7 +77,6 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
 
   const scheduleConflicts = useScheduleConflicts(startDate, endDate);
 
-  const baseRate = Number(venue?.price ?? 0);
   const capacity = Number(venue?.capacity ?? 0) || undefined;
   const extraGuestRate =
     venue?.extraGuestRate != null ? Number(venue.extraGuestRate) : null;
@@ -95,21 +84,19 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
     () => diffDays(startDate, endDate),
     [startDate, endDate],
   );
-  // Mirrors BookingSvc.priceVenueBooking exactly — a venue's `price` is a
-  // flat package rate for up to `capacity` guests, never multiplied by
-  // guest count. Only guests beyond capacity add anything, at the venue's
-  // own `extraGuestRate`, which itself scales with duration the same way
-  // the base price does (not by guests a second time in some other unit).
-  const rateMultiplier =
-    venue?.billingRate === "hourly"
-      ? days * 24
-      : venue?.billingRate === "daily"
-        ? days
-        : venue?.billingRate === "weekly"
-          ? Math.ceil(days / 7)
-          : venue?.billingRate === "monthly"
-            ? Math.ceil(days / 30)
-            : 1;
+  const price = usePriceQuote(
+    "venue",
+    startDate && endDate
+      ? {
+          venueId,
+          startDate: new Date(`${startDate}T00:00:00`).toISOString(),
+          endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+          guestCount,
+        }
+      : null,
+    previewVenueBookingPrice,
+  );
+  const { quote } = price;
   const extraGuests = capacity ? Math.max(0, guestCount - capacity) : 0;
   const needsApproval = extraGuests > 0;
   // Who can come (mobile#561), while public events are on. This page has no
@@ -122,103 +109,8 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
   const whoRef = useRef<HTMLDivElement>(null);
   // The booking made for these choices, kept if its request couldn't be sent.
   const bookedFor = useRef<{ key: string; bookingId: string } | null>(null);
-  const baseAmount = baseRate * rateMultiplier;
-  const overageAmount = extraGuestRate
-    ? extraGuestRate * rateMultiplier * extraGuests
-    : 0;
-  const subtotal = baseAmount + overageAmount;
-  const serviceFee = platformFee ?? 0;
-  const total = Math.max(0, subtotal + serviceFee - voucherDiscount);
-  const rateUnit = venueRateUnit(venue?.billingRate);
-
   const imageUrl =
     venue?.images?.[0]?.url ?? venue?.images?.[0]?.imageUrl ?? null;
-
-  // Reset a previously-applied voucher when the dates change — a discount
-  // validated against one date range isn't guaranteed valid for another.
-  useEffect(() => {
-    setAppliedVoucherCode(null);
-    setVoucherDiscount(0);
-    setVoucherError(null);
-  }, [startDate, endDate]);
-
-  const handleApplyVoucher = async () => {
-    if (!voucherCodeInput.trim()) return;
-    if (!startDate || !endDate) {
-      setVoucherError("Pick your dates first.");
-      return;
-    }
-    setVoucherChecking(true);
-    setVoucherError(null);
-    try {
-      const preview = await previewVenueBookingPrice({
-        venueId,
-        startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-        endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-        guestCount,
-        voucherCode: voucherCodeInput.trim(),
-      });
-      setAppliedVoucherCode(voucherCodeInput.trim().toUpperCase());
-      setVoucherDiscount(preview.discountAmount);
-      setAutoApplied(false);
-      toast.success("Voucher applied.");
-    } catch (err: any) {
-      setAppliedVoucherCode(null);
-      setVoucherDiscount(0);
-      setVoucherError(
-        err?.response?.data?.message || "Invalid or expired voucher code.",
-      );
-    } finally {
-      setVoucherChecking(false);
-    }
-  };
-
-  // Re-prices whenever the dates or guests change: picks up the real
-  // platform fee, re-checks a manually applied voucher, and — only while the
-  // citizen hasn't typed their own code — looks for an auto-apply promotion.
-  useEffect(() => {
-    if (!startDate || !endDate) {
-      setPlatformFee(null);
-      return;
-    }
-    let cancelled = false;
-    const manualCode =
-      !autoApplied && appliedVoucherCode ? appliedVoucherCode : undefined;
-    previewVenueBookingPrice({
-      venueId,
-      startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-      endDate: new Date(`${endDate}T23:59:59`).toISOString(),
-      guestCount,
-      voucherCode: manualCode,
-    })
-      .then((preview) => {
-        if (cancelled) return;
-        setPlatformFee(preview.platformFeeAmount);
-        if (manualCode) {
-          setVoucherDiscount(preview.discountAmount);
-          return;
-        }
-        if (voucherCodeInput.trim()) return;
-        if (preview.discountAmount > 0 && preview.voucherCode) {
-          setAppliedVoucherCode(preview.voucherCode);
-          setVoucherDiscount(preview.discountAmount);
-          setAutoApplied(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPlatformFee(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    venueId,
-    startDate,
-    endDate,
-    guestCount,
-    voucherCodeInput,
-    appliedVoucherCode,
-  ]);
 
   const handleProceed = async () => {
     if (!startDate || !endDate) {
@@ -246,15 +138,18 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
       return;
     }
 
+    // Only a price the person has seen is booked.
+    if (!quote) return;
+
     setIsSubmitting(true);
     const payload = {
       venueId,
-      startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-      endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+      startDate: quote.startAt,
+      endDate: quote.endAt,
       guestCount,
-      totalAmount: total,
+      quotedTotal: quote.totalAmount,
       specialRequests: specialRequests.trim() || undefined,
-      voucherCode: appliedVoucherCode ?? undefined,
+      voucherCode: price.voucher.code ?? undefined,
     };
     // A request that couldn't be sent keeps its booking: pressing again with
     // the same choices only sends the request again.
@@ -286,19 +181,18 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
 
       if (needsApproval) {
         router.push(
-          `/booking/venue/pending?bookingId=${result.bookingId}&extraGuests=${extraGuests}&total=${total}`,
+          `/booking/venue/pending?bookingId=${result.bookingId}&extraGuests=${extraGuests}&total=${quote.totalAmount}`,
         );
         return;
       }
 
       router.push(
-        `/booking/venue/checkout?bookingId=${result.bookingId}&total=${total}&subtotal=${subtotal}&serviceFee=${serviceFee}`,
+        `/booking/venue/checkout?bookingId=${result.bookingId}&total=${quote.totalAmount}&subtotal=${quote.subtotalAmount}&serviceFee=${quote.platformFeeAmount}`,
       );
-    } catch (err: any) {
+    } catch (err) {
+      if (price.handlePriceChanged(err)) return;
       toast.error(
-        err?.response?.data?.message ||
-          err?.message ||
-          "Could not create booking. Please try again.",
+        getApiErrorMessage(err, "Could not create booking. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
@@ -495,7 +389,8 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">Rate</span>
                       <span className="text-white font-medium">
-                        {format(baseRate)} / {rateUnit}
+                        {format(quote?.unitPrice ?? Number(venue.price ?? 0))} /{" "}
+                        {rateUnit(venue.billingRate)}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
@@ -518,111 +413,31 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
                         section={whoRef}
                       />
                     )}
-                    <div className="h-px bg-white/10 my-2" />
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Base package</span>
-                      <span className="text-white">{format(baseAmount)}</span>
-                    </div>
-                    {needsApproval && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-amber-400">
-                          +{extraGuests} extra guest
-                          {extraGuests !== 1 ? "s" : ""}
-                        </span>
-                        <span className="text-amber-400">
-                          {format(overageAmount)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">Service fee</span>
-                      <span className="text-white">
-                        {platformFee === null ? (
-                          <span className="text-white/40">
-                            Added at checkout
+                    <PriceSummary
+                      price={price}
+                      priceLabel="Venue price"
+                      waitingFor="Pick your dates to see the price."
+                      vouchers
+                    >
+                      {quote && quote.extraGuests > 0 && (
+                        <div className="flex justify-between gap-4 text-sm text-amber-400">
+                          <span>
+                            Includes {quote.extraGuests} extra guest
+                            {quote.extraGuests !== 1 ? "s" : ""}
                           </span>
-                        ) : (
-                          format(platformFee)
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="pt-1">
-                      {appliedVoucherCode ? (
-                        <div className="flex items-center justify-between text-sm bg-accent/10 border border-accent/20 rounded-xl px-3 py-2">
-                          <span className="text-accent font-semibold flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[14px]">
-                              sell
-                            </span>
-                            {autoApplied
-                              ? "Discount applied automatically"
-                              : `${appliedVoucherCode} applied`}
-                          </span>
-                          {!autoApplied && (
-                            <button
-                              onClick={() => {
-                                setAppliedVoucherCode(null);
-                                setVoucherDiscount(0);
-                                setVoucherCodeInput("");
-                              }}
-                              className="text-white/40 hover:text-white text-xs"
-                            >
-                              Remove
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex gap-2">
-                          <input
-                          aria-label="Voucher code"
-                            type="text"
-                            value={voucherCodeInput}
-                            onChange={(e) => {
-                              setVoucherCodeInput(e.target.value);
-                              setVoucherError(null);
-                            }}
-                            placeholder="Voucher code"
-                            className="flex-1 min-w-0 bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-text-muted/50 focus:border-accent outline-none transition-all uppercase"
-                          />
-                          <button
-                            onClick={handleApplyVoucher}
-                            disabled={voucherChecking || !voucherCodeInput.trim()}
-                            className="shrink-0 px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-semibold hover:bg-white/20 transition-all disabled:opacity-50"
-                          >
-                            {voucherChecking ? "..." : "Apply"}
-                          </button>
+                          <span>{format(quote.extraGuestsAmount)}</span>
                         </div>
                       )}
-                      {voucherError && (
-                        <p className="text-red-400 text-xs mt-1.5">
-                          {voucherError}
-                        </p>
-                      )}
-                    </div>
-
-                    {voucherDiscount > 0 && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-accent">Voucher discount</span>
-                        <span className="text-accent">
-                          -{format(voucherDiscount)}
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="h-px bg-white/10 my-2" />
-                    <div className="flex justify-between items-end">
-                      <span className="text-sm font-bold text-white">
-                        Total
-                      </span>
-                      <span className="text-2xl font-display font-bold text-accent">
-                        {format(total)}
-                      </span>
-                    </div>
+                    </PriceSummary>
                   </div>
 
                   <div className="px-6 pb-6">
                     <button
-                      disabled={isSubmitting || !visibilityFits}
+                      disabled={
+                        isSubmitting ||
+                        !visibilityFits ||
+                        (!!startDate && !!endDate && !quote)
+                      }
                       onClick={handleProceed}
                       className="w-full rounded-xl bg-accent py-4 text-black font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     >

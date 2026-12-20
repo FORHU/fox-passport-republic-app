@@ -81,7 +81,12 @@ export async function bookFromTemplate(payload: {
   excludedAssetIds?: string[];
   excludedServiceIds?: string[];
   excludedVenueIds?: string[];
-}): Promise<{ booking: { id: string }; eventId: string }> {
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
+}): Promise<{
+  booking: { id: string; totalAmount?: number | string };
+  eventId: string;
+}> {
   // Event.totalAmount is server-computed from the template's items + host
   // markup (see api docs/adr/0001) — the endpoint rejects a client-supplied
   // totalAmount outright, so it must never be part of this payload.
@@ -347,13 +352,57 @@ export async function cancelBooking(bookingId: string): Promise<{
 
 // --- Service & Asset Booking Flow ---
 
-export interface BookingPricePreview {
+/**
+ * The API's price for one booking before it is made (api#850):
+ * `subtotalAmount - discountAmount + platformFeeAmount = totalAmount`. The
+ * booking is priced the same way, so show these and work nothing out.
+ */
+export interface PriceQuote {
   itemsTotal: number;
+  subtotalAmount: number;
   discountAmount: number;
   voucherId: string | null;
   voucherCode: string | null;
   platformFeeAmount: number;
   totalAmount: number;
+  currency: string;
+  /** The listing's unit ("hourly", "one_time"); a package is "daily". */
+  billingRate: string;
+  unitPrice: number;
+  /** How many units the dates are charged for. */
+  periods: number;
+  quantity: number;
+  startAt: string;
+  endAt: string;
+}
+
+export interface PackagePriceQuote extends PriceQuote {
+  /** The total with every optional item in. */
+  fullTotalAmount: number;
+  /** What each optional item adds to the total for these dates. */
+  optionalItems: {
+    id: string;
+    kind: string;
+    totalAmount: number;
+    included: boolean;
+  }[];
+}
+
+export async function previewPackagePrice(params: {
+  templateId: string;
+  startAt: string;
+  endAt: string;
+  excludedAssetIds: string[];
+  excludedServiceIds: string[];
+}): Promise<PackagePriceQuote> {
+  const resp = await api.get("/bookings/package-price-preview", {
+    params: {
+      ...params,
+      excludedAssetIds: params.excludedAssetIds.join(","),
+      excludedServiceIds: params.excludedServiceIds.join(","),
+    },
+  });
+  return resp.data?.data;
 }
 
 export async function previewAssetBookingPrice(params: {
@@ -362,7 +411,7 @@ export async function previewAssetBookingPrice(params: {
   endDate: string;
   quantity: number;
   voucherCode?: string;
-}): Promise<BookingPricePreview> {
+}): Promise<PriceQuote> {
   const resp = await api.get("/asset/bookings/price-preview", { params });
   return resp.data?.data;
 }
@@ -372,7 +421,7 @@ export async function previewServiceBookingPrice(params: {
   scheduledDate: string;
   endDate?: string;
   voucherCode?: string;
-}): Promise<BookingPricePreview> {
+}): Promise<PriceQuote> {
   const resp = await api.get("/service/bookings/price-preview", { params });
   return resp.data?.data;
 }
@@ -384,7 +433,8 @@ export async function bookService(payload: {
   guestCount?: number;
   location: string;
   notes?: string;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   voucherCode?: string;
 }): Promise<{ id: string; totalAmount: number }> {
   const resp = await api.post("/service/bookings", payload);
@@ -399,7 +449,8 @@ export async function bookAsset(payload: {
   fulfillmentType: "delivery" | "pickup";
   deliveryAddress?: string;
   notes?: string;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   voucherCode?: string;
 }): Promise<{ id: string; totalAmount: number }> {
   const resp = await api.post("/asset/bookings", payload);
@@ -551,7 +602,8 @@ export async function bookVenueDraft(payload: {
   startDate: string;
   endDate: string;
   guestCount: number;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   specialRequests?: string;
   voucherCode?: string;
 }): Promise<{ bookingId: string }> {
@@ -559,17 +611,13 @@ export async function bookVenueDraft(payload: {
   return { bookingId: resp.data?.data?.id };
 }
 
-export interface VenueBookingPricePreview {
-  itemsTotal: number;
-  discountAmount: number;
-  voucherId: string | null;
-  voucherCode: string | null;
-  platformFeeAmount: number;
-  totalAmount: number;
+export interface VenueBookingPricePreview extends PriceQuote {
   /** True once `guestCount` exceeds the venue's capacity — this booking
    *  would need the Venue Foxer's approval, not just payment. */
   needsApproval: boolean;
   extraGuests: number;
+  /** The part of the price for guests over the venue's capacity. */
+  extraGuestsAmount: number;
 }
 
 export async function previewVenueBookingPrice(params: {

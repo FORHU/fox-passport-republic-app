@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Money } from "@/shared/components/ui/Money";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { hasPermission } from "@/shared/lib/permissions";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 interface ServicesTableProps {
   services: any[];
@@ -282,7 +283,7 @@ export const AdminServicesTable: React.FC<ServicesTableProps> = ({
                       <td className="p-6 text-green-400 font-bold">
                         <Money amount={service.price || 0} />
                         <span className="text-white/30 font-normal text-[10px] ml-1">
-                          /{service.billingRate || "event"}
+                          /{rateUnit(service.billingRate)}
                         </span>
                       </td>
                       <td className="p-6">
