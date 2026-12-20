@@ -221,4 +221,17 @@ describe("PostCard action counts", () => {
     expect(scope.queryByRole("menuitem", { name: /repost/i })).toBeNull();
     expect(bar(container).queryByText("7")).toBeNull();
   });
+
+  it("names every action button, with or without a count (app#555)", () => {
+    const { container } = render(<PostCard post={makePost()} />);
+    for (const button of within(container).getAllByRole("button"))
+      expect(button).toHaveAccessibleName();
+    expect(
+      bar(container).getByRole("button", { name: /^comment/i }),
+    ).toBeTruthy();
+    // `hidden` would also drop the name on phones.
+    const share = bar(container).getByText("Share");
+    expect(share.classList).toContain("max-sm:sr-only");
+    expect(share.classList).not.toContain("hidden");
+  });
 });

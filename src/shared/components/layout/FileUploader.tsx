@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
 import { FilePreviewModal } from "@/shared/components/ui/FilePreviewModal";
@@ -63,6 +63,7 @@ export default function FileUploader({
     "idle" | "uploading" | "success" | "error"
   >("idle");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
   // The preview reads the picked file from memory: no request, and it works
   // for private identity documents, which have no public URL.
   const [file, setFile] = useState<File | null>(null);
@@ -159,7 +160,10 @@ export default function FileUploader({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs font-bold text-white/50 uppercase tracking-widest block">
+      <label
+        htmlFor={inputId}
+        className="text-xs font-bold text-white/50 uppercase tracking-widest block"
+      >
         {label}
       </label>
 
@@ -172,6 +176,7 @@ export default function FileUploader({
         `}
       >
         <input
+          id={inputId}
           type="file"
           ref={fileInputRef}
           onChange={handleFileChange}

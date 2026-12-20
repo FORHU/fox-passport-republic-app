@@ -41,6 +41,7 @@ export default function BadgeModal({
             {/* Close Button */}
             <button
               onClick={onClose}
+              aria-label="Close"
               className="absolute top-6 right-6 p-2 rounded-full bg-white/5 text-white/50 hover:text-white hover:bg-white/10 transition-all z-10"
             >
               <X size={20} />

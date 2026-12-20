@@ -157,6 +157,7 @@ function FeeRuleModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all shrink-0"
           >
             <X size={16} />
@@ -532,7 +533,7 @@ export default function AdminPlatformFeeConfigs() {
             className="px-5 py-2.5 rounded-xl bg-accent text-black font-bold text-sm hover:opacity-90 transition-all flex items-center gap-2 shrink-0 active:scale-[0.97]"
           >
             <Plus size={16} />
-            <span className="hidden sm:inline">New Rule</span>
+            <span className="max-sm:sr-only">New Rule</span>
           </button>
         </div>
       </div>

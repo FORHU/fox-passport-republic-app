@@ -86,6 +86,7 @@ export function FollowListModal({
             </Link>
             <button
               onClick={onClose}
+              aria-label="Close"
               className="text-zinc-500 hover:text-white transition-colors"
             >
               <X className="w-5 h-5" />

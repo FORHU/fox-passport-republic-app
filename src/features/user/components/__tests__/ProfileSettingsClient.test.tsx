@@ -249,7 +249,18 @@ describe("ProfileSettingsClient name parts (api#817)", () => {
       target: { value: "Ana" },
     });
     save();
-    expect(await screen.findByText("Last name is required")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Last name is required"),
+    ).toBeInTheDocument();
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("names the private profile switch and the email field (app#555)", async () => {
+    profile.current = { name: "Ana Cruz", username: "ana", phone: "" };
+    renderSettings();
+    expect(
+      await screen.findByRole("switch", { name: "Private Profile" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/email address/i)).toBeDisabled();
   });
 });

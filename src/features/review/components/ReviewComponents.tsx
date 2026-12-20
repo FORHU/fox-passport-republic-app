@@ -34,6 +34,8 @@ export function StarRating({
           <button
             key={star}
             type="button"
+            aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
+            aria-pressed={star === rating}
             onClick={() => onRate(star)}
             onMouseEnter={() => onHover(star)}
             onMouseLeave={onLeave}

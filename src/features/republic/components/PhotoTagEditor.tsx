@@ -121,6 +121,7 @@ export function PhotoTagEditor({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="h-8 w-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
           >
             <X className="h-4 w-4" />
@@ -152,6 +153,7 @@ export function PhotoTagEditor({
                 <button
                   type="button"
                   onClick={() => removeTag(tag.userId)}
+                  aria-label={`Remove tag: ${tag.name}`}
                   className="h-3.5 w-3.5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <X className="h-2.5 w-2.5" />

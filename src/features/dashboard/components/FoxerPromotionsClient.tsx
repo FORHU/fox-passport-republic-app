@@ -183,6 +183,7 @@ function PromotionModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all shrink-0"
           >
             <X size={16} />
