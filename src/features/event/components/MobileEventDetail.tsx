@@ -15,10 +15,10 @@ interface MobileEventDetailProps {
   event?: any;
   /** Where it is held, as the page words it: a venue or the host's Place. */
   location?: string | null;
-  /** Held at the host's own Place: nobody sees its address on this page. */
-  atPrivatePlace?: boolean;
   isPreview?: boolean;
   onShareClick?: () => void;
+  /** The package's contents, description, location and policy (app#608). */
+  children?: React.ReactNode;
 }
 
 const CATEGORY_PILL: Record<string, { bg: string; color: string }> = {
@@ -47,9 +47,9 @@ const CATEGORY_PILL: Record<string, { bg: string; color: string }> = {
 export default function MobileEventDetail({
   event,
   location,
-  atPrivatePlace = false,
   isPreview,
   onShareClick,
+  children,
 }: MobileEventDetailProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -89,7 +89,7 @@ export default function MobileEventDetail({
 
   return (
     <div
-      className="relative overflow-hidden pb-28"
+      className="relative overflow-hidden pb-36"
       style={{ background: "var(--canvas)", minHeight: "100vh" }}
     >
       {/* Hero — pink gradient + hero image / stripe placeholder */}
@@ -111,10 +111,7 @@ export default function MobileEventDetail({
           src={event.images[0].url}
           alt={name}
           style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
+            display: "block",
             height: 420,
             width: "100%",
             objectFit: "cover",
@@ -222,9 +219,9 @@ export default function MobileEventDetail({
 
       {/* Glassmorphic info card */}
       <div
-        className="absolute inset-x-5"
+        className="relative z-[1] mx-5"
         style={{
-          top: 402,
+          marginTop: -18,
           background: "color-mix(in srgb, var(--surface) 92%, transparent)",
           border:
             "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)",
@@ -281,15 +278,17 @@ export default function MobileEventDetail({
           </span>
           <span>{detailLine || "Details coming soon"}</span>
         </div>
-        {atPrivatePlace && (
-          <p className="mb-4 text-xs text-text-muted">
-            This is the host&apos;s own place. Confirmed guests get the exact
-            address.
-          </p>
-        )}
+      </div>
 
-        {/* Price + CTA */}
-        <div className="flex items-center justify-between">
+      {children && (
+        <div className="mx-auto max-w-2xl space-y-10 px-5 pt-10">
+          {children}
+        </div>
+      )}
+
+      {/* Price and Reserve, kept in reach while the details scroll */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           <div>
             <p
               style={{
@@ -362,9 +361,6 @@ export default function MobileEventDetail({
           </button>
         </div>
       </div>
-
-      {/* Spacer so scrollable content shows beneath card */}
-      <div style={{ marginTop: 402, paddingTop: 280 }} />
     </div>
   );
 }

@@ -30,19 +30,17 @@ const NOTE = /host's own place\. Confirmed guests get the exact address/i;
 describe("a package at the host's own Place", () => {
   beforeEach(() => useEventBuilderStore.setState({ placeId: null }));
 
-  it("names the place on phones and says who gets the address", () => {
+  it("names the place on phones", () => {
     render(
       <MobileEventDetail
         event={{ id: "t1", name: "Lunch", targetCity: "Makati" }}
         location="Our garden · Makati"
-        atPrivatePlace
       />,
     );
     expect(screen.getByText(/Our garden · Makati/)).toBeVisible();
-    expect(screen.getByText(NOTE)).toBeVisible();
   });
 
-  it("says the same on the desktop page, and not for a venue", () => {
+  it("says who gets the address, and not for a venue", () => {
     const { rerender } = render(
       <EventVenueOverview location="Our garden · Makati" atPrivatePlace />,
     );
