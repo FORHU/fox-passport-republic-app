@@ -833,9 +833,13 @@ export default function BookingDetailClient({
           <div className="max-w-4xl mx-auto px-4 mt-6">
             <BookingEditRequestStatusCard
               request={editRequest}
-              onChanged={(updated) =>
-                queryClient.setQueryData(editRequestQueryKey, updated)
-              }
+              onChanged={(updated) => {
+                queryClient.setQueryData(editRequestQueryKey, updated);
+                // The booking has its new dates, guests and total.
+                if (updated.appliedAt) {
+                  queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+                }
+              }}
             />
           </div>
         )}

@@ -541,7 +541,18 @@ export default function FulfillmentPassClient({
           {editRequest && (
             <BookingEditRequestStatusCard
               request={editRequest}
-              onChanged={setEditRequest}
+              onChanged={(updated) => {
+                setEditRequest(updated);
+                // The booking has its new dates, quantity and total.
+                if (updated.appliedAt) {
+                  (bookingType === "service"
+                    ? fetchServiceBooking(bookingId)
+                    : fetchAssetBooking(bookingId)
+                  )
+                    .then(setBooking)
+                    .catch(() => {});
+                }
+              }}
             />
           )}
         </div>

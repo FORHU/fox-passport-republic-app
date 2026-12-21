@@ -1,5 +1,6 @@
 import api from "@/shared/lib/axios";
 import type {
+  BookingChangeQuote,
   BookingEditRequest,
   BookingGuest,
   BookingKind,
@@ -483,17 +484,40 @@ export async function providerCancelBooking(
 // ── Booking Edit Requests — propose/approve/decline a guest-count or date
 // change on an existing paid Asset/Service booking. ──────────────────────
 
-export async function createBookingEditRequest(payload: {
+export interface BookingChange {
   bookingKind: BookingKind;
   bookingId: string;
   proposedQuantity?: number;
   proposedGuestCount?: number;
   proposedStartDate?: string;
   proposedEndDate?: string;
-  reason?: string;
-}): Promise<BookingEditRequest> {
-  const resp = await api.post("/booking-edit-requests", payload);
+}
+
+/** The API sends stored amounts as text ("500.00"). */
+const toEditRequest = (raw: BookingEditRequest): BookingEditRequest => ({
+  ...raw,
+  currentTotalAmount: Number(raw.currentTotalAmount),
+  proposedTotalAmount: Number(raw.proposedTotalAmount),
+  priceDelta: Number(raw.priceDelta),
+});
+
+/** What a change would cost, without asking for it (api#851). */
+export async function previewBookingChange(
+  change: BookingChange,
+): Promise<BookingChangeQuote> {
+  const resp = await api.post("/booking-edit-requests/preview", change);
   return resp.data?.data;
+}
+
+/**
+ * `quotedDelta` is the price difference that was on screen. If it has moved
+ * since, nothing is asked for: 409 `PRICE_CHANGED`.
+ */
+export async function createBookingEditRequest(
+  payload: BookingChange & { quotedDelta: number; reason?: string },
+): Promise<BookingEditRequest> {
+  const resp = await api.post("/booking-edit-requests", payload);
+  return toEditRequest(resp.data?.data);
 }
 
 export async function getBookingEditRequest(
@@ -503,14 +527,14 @@ export async function getBookingEditRequest(
   const resp = await api.get("/booking-edit-requests", {
     params: { bookingKind, bookingId },
   });
-  return resp.data?.data ?? null;
+  return resp.data?.data ? toEditRequest(resp.data.data) : null;
 }
 
 export async function approveBookingEditRequest(
   id: string,
 ): Promise<BookingEditRequest> {
   const resp = await api.patch(`/booking-edit-requests/${id}/approve`);
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function declineBookingEditRequest(
@@ -520,14 +544,14 @@ export async function declineBookingEditRequest(
   const resp = await api.patch(`/booking-edit-requests/${id}/decline`, {
     declineReason,
   });
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function withdrawBookingEditRequest(
   id: string,
 ): Promise<BookingEditRequest> {
   const resp = await api.patch(`/booking-edit-requests/${id}/withdraw`);
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function confirmBookingEditDeltaPayment(
@@ -536,7 +560,7 @@ export async function confirmBookingEditDeltaPayment(
   const resp = await api.post(
     `/booking-edit-requests/${id}/confirm-delta-payment`,
   );
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export {
