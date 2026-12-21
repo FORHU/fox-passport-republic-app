@@ -256,6 +256,43 @@ describe("BookingEditRequestStatusCard", () => {
     expect(h.decline).toHaveBeenCalledExactlyOnceWith("r1", "Too many");
   });
 
+  // Local midnight: a booking ends when its last day does.
+  const midnight = (day: number) => new Date(2099, 0, day).toISOString();
+  it.each([
+    [null, midnight(12), "New last day: Jan 11, 2099"],
+    [midnight(10), midnight(12), "New dates: Jan 10, 2099 – Jan 11, 2099"],
+    [midnight(10), midnight(11), "New date: Jan 10, 2099"],
+    [midnight(10), null, "New date: Jan 10, 2099"],
+  ])("says which days are asked for (%s to %s)", (start, end, shown) => {
+    render(
+      <BookingEditRequestStatusCard
+        request={requestOf({ proposedStartDate: start, proposedEndDate: end })}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
+  it("offers nothing to withdraw once the change is in effect or declined", () => {
+    const { rerender } = render(
+      <BookingEditRequestStatusCard
+        request={requestOf({
+          status: "approved",
+          appliedAt: "2026-12-21T00:00:00.000Z",
+        })}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Withdraw request")).toBeNull();
+    rerender(
+      <BookingEditRequestStatusCard
+        request={requestOf({ status: "declined" })}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Withdraw request")).toBeNull();
+  });
+
   it("lets the provider answer, and never asks them to pay", async () => {
     const asked = requestOf({
       canApprove: true,

@@ -15,6 +15,7 @@ import type { BookingEditRequest } from "@/features/booking/types/booking.types"
 import StripePaymentForm from "./StripePaymentForm";
 import BookingChangePrice from "./BookingChangePrice";
 import { formatCurrency } from "@/shared/lib/currency";
+import { lastDayOf } from "@/shared/lib/bookingDates";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
@@ -27,12 +28,19 @@ interface Props {
 
 /** What was asked for, so the provider knows what they are answering. */
 function askedFor(request: BookingEditRequest): string[] {
-  const day = (value: string) =>
+  const day = (value: string | Date) =>
     new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
   const { proposedStartDate: start, proposedEndDate: end } = request;
-  const dates = [...new Set([start, end].flatMap((d) => (d ? [day(d)] : [])))];
+  const first = start && day(start);
+  // An end at midnight belongs to the day before it.
+  const last = end && day(lastDayOf(start ?? new Date(0), end));
+  const dates = !first
+    ? last && `New last day: ${last}`
+    : !last || last === first
+      ? `New date: ${first}`
+      : `New dates: ${first} – ${last}`;
   return [
-    ...(dates.length > 0 ? [`New dates: ${dates.join(" – ")}`] : []),
+    ...(dates ? [dates] : []),
     ...(request.proposedQuantity != null
       ? [`New quantity: ${request.proposedQuantity}`]
       : []),
@@ -268,7 +276,11 @@ export default function BookingEditRequestStatusCard({
         </div>
       )}
 
-      {request.canWithdraw && !refunded && (
+      {/* Nothing is left to withdraw once it is answered no, or in effect. */}
+      {request.canWithdraw &&
+        !refunded &&
+        !request.appliedAt &&
+        request.status !== "declined" && (
         <button
           onClick={() =>
             run(withdrawBookingEditRequest, "Couldn't withdraw this request.")

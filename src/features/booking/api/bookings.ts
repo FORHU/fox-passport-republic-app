@@ -329,6 +329,8 @@ export async function checkCancelEligibility(bookingId: string): Promise<{
   eligible: boolean;
   refundPercent: number;
   totalPaid: number;
+  /** What the percentage is of; older APIs don't send it. */
+  stillBooked?: number;
   estimatedRefund: number;
   message: string;
   hoursUntilStart: number;

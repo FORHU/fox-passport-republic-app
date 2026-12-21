@@ -23,6 +23,7 @@ type ModalState =
       eligibleData: {
         refundPercent: number;
         totalPaid: number;
+        stillBooked?: number;
         estimatedRefund: number;
         message: string;
         hoursUntilStart: number;
@@ -182,6 +183,19 @@ export default function CancelBookingModal({
                   {formatCurrency(state.eligibleData.totalPaid)}
                 </span>
               </div>
+              {/* Something was taken off since: the refund is of what is left. */}
+              {state.eligibleData.stillBooked !== undefined &&
+                state.eligibleData.stillBooked <
+                  Number(state.eligibleData.totalPaid) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-text-muted text-sm">
+                      Still booked, after your changes
+                    </span>
+                    <span className="text-white font-bold">
+                      {formatCurrency(state.eligibleData.stillBooked)}
+                    </span>
+                  </div>
+                )}
               <div className="flex items-center justify-between">
                 <span className="text-text-muted text-sm">
                   Refund Percentage
