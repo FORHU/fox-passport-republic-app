@@ -114,7 +114,10 @@ export default function BookingEditRequestStatusCard({
         (request.status === "pending" || waitsForPayment) &&
         !refunded && (
           <div className="mt-3">
-            <BookingChangePrice quote={request.priceQuote} />
+            <BookingChangePrice
+              quote={request.priceQuote}
+              approved={waitsForPayment}
+            />
           </div>
         )}
 

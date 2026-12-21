@@ -21,8 +21,11 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
  */
 export default function BookingChangePrice({
   quote,
+  approved = false,
 }: {
   quote: BookingChangeQuote;
+  /** Agreed already: the difference is due now. */
+  approved?: boolean;
 }) {
   const money = (n: number) => formatCurrency(n, quote.currency);
   const { added, removed, priceDelta } = quote;
@@ -59,7 +62,9 @@ export default function BookingChangePrice({
       <Row
         label={
           priceDelta > 0
-            ? "To pay once approved"
+            ? approved
+              ? "To pay"
+              : "To pay once approved"
             : priceDelta < 0
               ? "Refunded once approved"
               : "Price difference"

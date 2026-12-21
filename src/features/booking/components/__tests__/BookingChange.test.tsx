@@ -202,6 +202,7 @@ describe("BookingEditRequestStatusCard", () => {
       />,
     );
     expect(screen.getByText("Pay now")).toBeInTheDocument();
+    expect(screen.getByText("To pay")).toBeInTheDocument();
     expect(screen.queryByText(/applied to the booking/)).toBeNull();
     await userEvent.click(screen.getByText("Withdraw request"));
     await waitFor(() =>
