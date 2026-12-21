@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { formatCurrency } from "@/shared/lib/currency";
 import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { createBookingEditRequest } from "@/features/booking/api/bookings";
-import { changedDates, toDateInput } from "@/features/booking/helpers/changeDates";
+import { dayKey, lastDayOf, moveByDays } from "@/shared/lib/bookingDates";
 import { useBookingChangePrice } from "@/features/booking/hooks/useBookingChangePrice";
 import type { BookingEditRequest } from "@/features/booking/types/booking.types";
 import BookingChangePrice from "./BookingChangePrice";
@@ -44,30 +44,43 @@ export default function RequestBookingEditModal({
   const [quantityOrGuests, setQuantityOrGuests] = useState(
     currentQuantityOrGuestCount,
   );
-  const [startDate, setStartDate] = useState(
-    toDateInput(currentStartDate),
-  );
-  const [endDate, setEndDate] = useState(
-    currentEndDate ? toDateInput(currentEndDate) : "",
-  );
+  const bookedStart = dayKey(new Date(currentStartDate));
+  const bookedEnd = currentEndDate
+    ? dayKey(lastDayOf(currentStartDate, currentEndDate))
+    : "";
+  const [startDate, setStartDate] = useState(bookedStart);
+  const [endDate, setEndDate] = useState(bookedEnd);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const dates = startDate
-    ? changedDates(
-        { start: currentStartDate, end: currentEndDate },
-        startDate,
-        showEndDate ? endDate || null : null,
-      )
-    : {};
-  const needsDates = !startDate || (showEndDate && !endDate);
+  // The booking keeps its time of day on its new dates. Without an end date to
+  // pick, it keeps its length too: its end moves with its start.
+  const proposedDates = () => {
+    const movedStart =
+      startDate !== bookedStart
+        ? moveByDays(currentStartDate, bookedStart, startDate)
+        : undefined;
+    let movedEnd: Date | undefined;
+    if (!showEndDate) {
+      if (movedStart && currentEndDate)
+        movedEnd = moveByDays(currentEndDate, bookedStart, startDate);
+    } else if (endDate !== bookedEnd) {
+      movedEnd = currentEndDate
+        ? moveByDays(currentEndDate, bookedEnd, endDate)
+        : new Date(`${endDate}T23:59:59`);
+    }
+    return {
+      proposedStartDate: movedStart?.toISOString(),
+      proposedEndDate: movedEnd?.toISOString(),
+    };
+  };
+  const needsDates = !startDate || (!!bookedEnd && !endDate);
   const endsBeforeStart = showEndDate && !!endDate && endDate < startDate;
   const counted = quantityOrGuests !== currentQuantityOrGuestCount;
+  const datesMoved = startDate !== bookedStart || endDate !== bookedEnd;
   const change =
-    !needsDates &&
-    !endsBeforeStart &&
-    (counted || dates.proposedStartDate || dates.proposedEndDate)
+    !needsDates && !endsBeforeStart && (counted || datesMoved)
       ? {
           bookingKind: bookingType,
           bookingId,
@@ -75,7 +88,7 @@ export default function RequestBookingEditModal({
             (isAssetQuantity
               ? { proposedQuantity: quantityOrGuests }
               : { proposedGuestCount: quantityOrGuests })),
-          ...dates,
+          ...proposedDates(),
         }
       : null;
   const price = useBookingChangePrice(change);
@@ -226,7 +239,7 @@ export default function RequestBookingEditModal({
                 {price.isLoading
                   ? "Working out the price…"
                   : needsDates
-                    ? "Pick the dates to see what it costs."
+                    ? "Choose a date."
                     : endsBeforeStart
                     ? "The end date must be on or after the start date."
                     : "Change something to see what it costs."}
