@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const listMyPlaces = vi.hoisted(() => vi.fn());
 const deletePlace = vi.hoisted(() => vi.fn());
 const createPlace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }) }));
 vi.mock("@/shared/api/places", () => ({
   listMyPlaces,
   deletePlace,
@@ -38,11 +39,39 @@ const garden = {
 const wrap = () =>
   render(
     <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
     >
       <MyPlacesClient />
     </QueryClientProvider>,
   );
+
+describe("My places: description (app#603)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listMyPlaces.mockResolvedValue([]);
+  });
+
+  it("says these are places you own, not saved venues, and who sees the address", () => {
+    wrap();
+    const text = screen.getByText(/Places you own/);
+    expect(text).toHaveTextContent(
+      "Places you own, like your home, a garden or a rooftop, where an event can happen.",
+    );
+    expect(text).toHaveTextContent(
+      "Venues you save with the heart aren't listed here.",
+    );
+    // Accurate about who else sees the address (owner decision 2026-12-19).
+    expect(screen.queryByText(/Only you see/)).toBeNull();
+    expect(
+      screen.getByText(/exact address is shared only with people taking part/),
+    ).toHaveTextContent(
+      "its hosts, confirmed guests and assigned suppliers) and with FoxPassport reviewers when needed. Everyone else sees only its name and city.",
+    );
+    expect(screen.queryByRole("link", { name: /wishlist/i })).toBeNull();
+  });
+});
 
 describe("My places: delete (api#641)", () => {
   beforeEach(() => {
@@ -93,5 +122,37 @@ describe("My places: delete (api#641)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Our garden couldn't be deleted. Please try again.",
     );
+  });
+});
+
+describe("My places: loading, empty and error (app#605)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("loads again after a failure, without leaving the page", async () => {
+    listMyPlaces.mockRejectedValueOnce(new Error("down"));
+    listMyPlaces.mockResolvedValue([garden]);
+    wrap();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Our garden")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says what deleting does before it happens", async () => {
+    listMyPlaces.mockResolvedValue([garden]);
+    wrap();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete Our garden" }),
+    );
+    expect(screen.getByText(/it only leaves your list/)).toBeInTheDocument();
+    expect(deletePlace).not.toHaveBeenCalled();
+  });
+
+  it("says what a place is for when there is none", async () => {
+    listMyPlaces.mockResolvedValue([]);
+    wrap();
+    expect(await screen.findByText("You have no places yet.")).toBeVisible();
+    expect(screen.getByText(/choose it when you plan/)).toBeVisible();
   });
 });

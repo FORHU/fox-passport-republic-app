@@ -54,6 +54,7 @@ export const PERMISSIONS = [
   "booking:check-in",
   "payouts:onboard",
   "payouts:hold",
+  "places:reveal-address",
   "bid:manage",
   "bid:submit-service",
   "bid:submit-asset",

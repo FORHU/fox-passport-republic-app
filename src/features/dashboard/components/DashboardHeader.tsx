@@ -114,7 +114,7 @@ export function DashboardHeader({
             {/* Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink-0"
+              className="focus-ring rounded-xl flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink-0"
             >
               <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-300">
                 <Image
@@ -130,14 +130,17 @@ export function DashboardHeader({
                 <h2 className="text-sm sm:text-base font-display font-bold text-white group-hover:text-accent transition-colors truncate">
                   FoxPassport
                 </h2>
-                <span className="hidden xl:block text-[9px] text-white/50 uppercase tracking-widest font-bold">
+                <span className="hidden xl:block text-xs text-white/60 uppercase tracking-widest font-bold">
                   Creator Studio
                 </span>
               </div>
             </Link>
 
             {/* Navigation — Compact pills with clean responsive density */}
-            <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 bg-black/40 p-1 rounded-full border border-white/5">
+            <nav
+              aria-label="Creator dashboard"
+              className="hidden md:flex items-center gap-0.5 lg:gap-1 bg-black/40 p-1 rounded-full border border-white/5"
+            >
               {tabLinks.map((link, i) => {
                 const isActive = isCreatorLinkActive(pathname, link.href);
                 const folded =
@@ -146,10 +149,11 @@ export function DashboardHeader({
                   <Link
                     key={link.label}
                     href={link.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={
                       (isActive
-                        ? "px-3.5 py-1.5 lg:px-4 lg:py-2 rounded-full text-xs lg:text-sm font-bold text-black bg-accent transition-all whitespace-nowrap"
-                        : "px-3 py-1.5 lg:px-3.5 lg:py-2 rounded-full text-xs lg:text-sm font-medium text-white/65 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap") +
+                        ? "focus-ring px-3.5 py-1.5 lg:px-4 lg:py-2 rounded-full text-xs lg:text-sm font-bold text-black bg-accent transition-all whitespace-nowrap"
+                        : "focus-ring px-3 py-1.5 lg:px-3.5 lg:py-2 rounded-full text-xs lg:text-sm font-medium text-white/65 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap") +
                       folded
                     }
                   >
@@ -196,6 +200,11 @@ export function DashboardHeader({
                           key={link.label}
                           href={link.href}
                           onClick={() => setMoreMenuOpen(false)}
+                          aria-current={
+                            isCreatorLinkActive(pathname, link.href)
+                              ? "page"
+                              : undefined
+                          }
                           className={`${folded ? "flex xl:hidden" : "flex"} ${moreLinkClass(link.href)}`}
                         >
                           <span className="material-symbols-outlined text-[18px]">
@@ -224,7 +233,7 @@ export function DashboardHeader({
                   <div className="text-xs sm:text-sm font-bold text-white truncate">
                     {user?.name || user?.email || "Creator"}
                   </div>
-                  <div className="text-[11px] text-accent/80 font-semibold truncate">
+                  <div className="text-xs text-accent font-semibold truncate">
                     {primaryRoleLabel}
                   </div>
                 </div>
@@ -239,16 +248,17 @@ export function DashboardHeader({
       {/* Mobile floating capsule bottom tab bar */}
       {!hideMobileBottomNav && (
         <nav
+          aria-label="Creator dashboard"
           className="md:hidden fixed bottom-4 left-3 right-3 z-50 flex items-center justify-around px-2"
           style={{
             height: 60,
-            background: "rgba(20,22,27,0.92)",
+            background: "var(--nav-glass)",
             backdropFilter: "blur(24px)",
             WebkitBackdropFilter: "blur(24px)",
             border:
               "1px solid color-mix(in srgb, var(--color-white) 12%, transparent)",
             borderRadius: 999,
-            boxShadow: "0 10px 40px rgba(0,0,0,0.65)",
+            boxShadow: "var(--nav-shadow)",
           }}
         >
           {mobileTabs.map((link) => {
@@ -258,21 +268,22 @@ export function DashboardHeader({
               <Link
                 key={link.label}
                 href={link.href}
-                className="flex flex-1 flex-col items-center justify-center gap-0.5 min-w-0 py-1"
+                aria-current={isActive ? "page" : undefined}
+                className="focus-ring rounded-2xl flex flex-1 flex-col items-center justify-center gap-0.5 min-w-0 py-1"
               >
                 <span
                   className="material-symbols-outlined text-[20px]"
                   style={{
-                    color: isActive ? "#C4E85A" : "rgba(255,255,255,0.45)",
+                    color: isActive ? "var(--accent-text)" : "var(--nav-ink-muted)",
                     fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0",
                   }}
                 >
                   {icon}
                 </span>
                 <span
-                  className="text-[9px] font-bold truncate max-w-full px-1"
+                  className="text-xs font-bold truncate max-w-full px-1"
                   style={{
-                    color: isActive ? "#C4E85A" : "rgba(255,255,255,0.45)",
+                    color: isActive ? "var(--accent-text)" : "var(--nav-ink-muted)",
                   }}
                 >
                   {link.label}
@@ -389,7 +400,7 @@ export function WelcomeBanner({
         {/* Organizers, Investors and admins create no listings: no empty
             "You have access to" and no menu of locked items. */}
         {access.hasListings && (
-          <p className="text-sm text-white/50">
+          <p className="text-sm text-white/60">
             You have access to{" "}
             {[
               access.canManageVenues && (
@@ -479,7 +490,7 @@ export function WelcomeBanner({
                         <span className="flex-1 text-white/60">
                           {item.label}
                         </span>
-                        <span className="material-symbols-outlined text-[14px] text-white/30 group-hover:text-accent/60 transition-colors">
+                        <span className="material-symbols-outlined text-[14px] text-white/60 group-hover:text-accent/60 transition-colors">
                           lock
                         </span>
                       </button>

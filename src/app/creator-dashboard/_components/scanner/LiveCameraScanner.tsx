@@ -26,7 +26,7 @@ export function LiveCameraScanner({
             photo_camera
           </span>
         </div>
-        <p className="text-white/50 text-xs max-w-xs">
+        <p className="text-white/60 text-xs max-w-xs">
           Use your laptop webcam or attached camera to scan the QR a guest shows
           in their own FoxPassport app (My QR).
         </p>

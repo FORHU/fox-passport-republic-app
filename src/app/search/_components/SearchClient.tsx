@@ -74,7 +74,7 @@ const TYPES: Record<
     title: "Providers",
     noun: "Providers",
     description:
-      "Photographers, DJs, caterers and more, found under each specialty.",
+      "Photographers, DJs, caterers and more. Each Provider can offer services, gear or both.",
     icon: "person_search",
     preview: 2,
     perPage: 8,
@@ -89,9 +89,9 @@ const TYPES: Record<
     perPage: 12,
   },
   service: {
-    tab: "Talent",
-    title: "Talent",
-    noun: "talent listings",
+    tab: "Services & Talent",
+    title: "Services & Talent",
+    noun: "service listings",
     description: "Catering, design, staffing and performers, booked by the job.",
     icon: "design_services",
     preview: 4,
@@ -99,12 +99,28 @@ const TYPES: Record<
   },
 };
 const TYPE_KEYS = Object.keys(TYPES) as TypeKey[];
-const VIEWS: ViewKey[] = ["", ...TYPE_KEYS];
+/** Gear and services are what a Provider offers, not kinds of Foxer, so they
+ * sit under the Providers tab instead of beside it. */
+const OFFERING_KEYS = ["provider", "service", "gear"] as const;
+type OfferingKey = (typeof OFFERING_KEYS)[number];
+const isOffering = (v: ViewKey): v is OfferingKey =>
+  (OFFERING_KEYS as readonly string[]).includes(v);
+/** The top tabs. `?type=gear` and `?type=service` still open the Providers tab. */
+const VIEWS: ViewKey[] = ["", "event_foxer", "provider"];
+/** What the All tab previews. */
+const ALL_SECTIONS: TypeKey[] = ["event_foxer", "provider"];
+const OFFERING_LABEL: Record<OfferingKey, string> = {
+  provider: "All Providers",
+  service: "Services & Talent",
+  gear: "Gear",
+};
 
 const isType = (v: string | null): v is TypeKey =>
   !!v && (TYPE_KEYS as string[]).includes(v);
 
-const tabId = (v: ViewKey) => `foxer-tab-${v || "all"}`;
+/** The top tab a view belongs to. */
+const tabOf = (v: ViewKey): ViewKey => (isOffering(v) ? "provider" : v);
+const tabId = (v: ViewKey) => `foxer-tab-${tabOf(v) || "all"}`;
 
 function prefersReducedMotion() {
   return (
@@ -451,9 +467,9 @@ export default function SearchClient() {
       const total = totalOf(view);
       return total === undefined ? "" : `${total} ${TYPES[view].noun}`;
     }
-    const totals = TYPE_KEYS.map(totalOf);
-    if (totals.some((t) => t === undefined)) return "";
-    return `${totals[0]} Event Foxers, ${totals[1]} gear listings and ${totals[2]} talent listings`;
+    const [events, providers] = ALL_SECTIONS.map(totalOf);
+    if (events === undefined || providers === undefined) return "";
+    return `${events} Event Foxers and ${providers} Providers`;
   })();
 
   return (
@@ -493,7 +509,7 @@ export default function SearchClient() {
               maxLength={SEARCH_QUERY_MAX}
               placeholder="Search by name, service or city"
               autoComplete="off"
-              className="h-12 w-full rounded-full border border-white/15 bg-white/5 pl-12 pr-12 text-base text-white placeholder:text-white/50 focus:border-accent/60 focus:bg-white/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-full border border-white/15 bg-white/5 pl-12 pr-12 text-base text-white placeholder:text-white/60 focus:border-accent/60 focus:bg-white/10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
               <button
@@ -517,7 +533,7 @@ export default function SearchClient() {
           <div className="-mb-px min-w-0 max-w-full overflow-x-auto hide-scrollbar mask-[linear-gradient(to_right,black_85%,transparent)] sm:mask-none">
             <div role="tablist" aria-label="Kind of Foxer" className="flex gap-1 pr-6 sm:pr-0">
               {VIEWS.map((v, i) => {
-                const selected = v === view;
+                const selected = v === tabOf(view);
                 const total = v ? totalOf(v) : undefined;
                 return (
                   <button
@@ -672,7 +688,37 @@ export default function SearchClient() {
               aria-labelledby={tabId(view)}
               className="scroll-mt-32 space-y-14"
             >
-              {(view ? [view] : TYPE_KEYS).map((t) => (
+              {isOffering(view) && (
+                <div
+                  role="group"
+                  aria-label="Provider offerings"
+                  className="flex flex-wrap gap-2"
+                >
+                  {OFFERING_KEYS.map((o) => {
+                    const on = o === view;
+                    const total = totalOf(o);
+                    return (
+                      <button
+                        key={o}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => selectView(o)}
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors ${
+                          on
+                            ? "border-accent bg-accent text-black"
+                            : "border-white/15 bg-white/5 text-white/70 hover:text-white"
+                        }`}
+                      >
+                        {OFFERING_LABEL[o]}
+                        {total !== undefined && (
+                          <span className="tabular-nums opacity-70">{total}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {(view ? [view] : ALL_SECTIONS).map((t) => (
                 <TypeSection
                   key={t}
                   type={t}

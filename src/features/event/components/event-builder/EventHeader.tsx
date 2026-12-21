@@ -45,12 +45,12 @@ export function EventHeader({
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <BackButton onClick={onBack} />
         <div className="min-w-0">
-          <h2 className="font-display font-bold text-base sm:text-lg flex items-center gap-2 truncate">
+          <h1 className="font-display font-bold text-base sm:text-lg flex items-center gap-2 truncate">
             Event Studio
             <span className="px-1.5 py-0.5 rounded bg-accent/20 text-accent text-[9px] font-bold uppercase shrink-0">
               Beta
             </span>
-          </h2>
+          </h1>
           <div className="flex items-center gap-2 text-[10px] text-text-muted mt-0.5 truncate">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusDot}`}

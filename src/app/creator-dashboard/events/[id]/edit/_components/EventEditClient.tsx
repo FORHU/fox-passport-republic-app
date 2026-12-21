@@ -12,6 +12,7 @@ import {
   EventGallery,
   CorePackageDropZone,
   EventBlueprint,
+  PackagePlaceSection,
 } from "@/features/event/components/event-builder";
 import { TeamPanel } from "@/features/appointment/components/TeamPanel";
 import PackageHistoryPanel from "@/features/event/components/PackageHistoryPanel";
@@ -64,6 +65,7 @@ function EventEditContent({ id }: Props) {
     setTargetCity,
     setTargetState,
     setTargetCountry,
+    choosePin,
     setMaxAttendees,
     setCancellationPolicyId,
     setShowGuide,
@@ -81,7 +83,14 @@ function EventEditContent({ id }: Props) {
     handleBack,
     handleSaveDraft,
     handlePublish,
+    placeId,
+    selectPlace,
   } = useHostEventEdit(id);
+
+  const handlePreview = async () => {
+    // A save that failed already said why; the preview would show old details.
+    if (await handleSaveDraft()) router.push(`/event/${id}?preview=1`);
+  };
 
   return (
     <RequireAuth>
@@ -165,6 +174,7 @@ function EventEditContent({ id }: Props) {
                   onTargetCityChange={setTargetCity}
                   onTargetStateChange={setTargetState}
                   onTargetCountryChange={setTargetCountry}
+                  onLatLngChange={choosePin}
                   onMaxAttendeesChange={setMaxAttendees}
                   onCancellationPolicyChange={setCancellationPolicyId}
                   onCloseGuide={() => setShowGuide(false)}
@@ -183,6 +193,7 @@ function EventEditContent({ id }: Props) {
                   onRemoveItem={removeBaseItem}
                   onUpdateItem={updateBaseItem}
                 />
+                <PackagePlaceSection placeId={placeId} onSelect={selectPlace} />
                 <TeamPanel
                   target={
                     activeEventId ? { type: "event", id: activeEventId } : null
@@ -203,10 +214,7 @@ function EventEditContent({ id }: Props) {
               baseItems={baseItems}
               blueprintHealth={blueprintHealth}
               onMarginChange={(m: number) => setTargetMargin(m)}
-              onPreview={async () => {
-                await handleSaveDraft();
-                router.push(`/event/${id}?preview=1`);
-              }}
+              onPreview={handlePreview}
             />
 
             {/* Mobile palette drawer */}
@@ -253,10 +261,7 @@ function EventEditContent({ id }: Props) {
                     baseItems={baseItems}
                     blueprintHealth={blueprintHealth}
                     onMarginChange={(m: number) => setTargetMargin(m)}
-                    onPreview={async () => {
-                      await handleSaveDraft();
-                      router.push(`/event/${id}?preview=1`);
-                    }}
+                    onPreview={handlePreview}
                     inDrawer
                   />
                 </div>

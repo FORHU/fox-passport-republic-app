@@ -33,9 +33,9 @@ export default async function CheckInPage() {
               </span>
               Event Check-In
             </div>
-            <p className="text-sm text-white/50">
-              Scan the QR code on a citizen&apos;s booking page to verify their
-              entry.
+            <p className="text-sm text-white/60">
+              Scan the personal QR a guest shows in their FoxPassport app (My
+              QR) to check them in.
             </p>
           </div>
 

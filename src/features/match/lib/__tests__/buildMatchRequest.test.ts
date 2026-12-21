@@ -53,7 +53,10 @@ describe("buildMatchRequest", () => {
   });
 
   it("covers whole days, start to end", () => {
-    const body = buildMatchRequest({ ...draft, kind: null, placeId: "p1" })!;
+    const body = buildMatchRequest(
+      { ...draft, kind: null, placeId: "p1" },
+      new Date("2026-12-01T09:00:00"),
+    )!;
     expect(new Date(body.startAt).getHours()).toBe(0);
     expect(new Date(body.endAt!).getDate()).toBe(21);
     expect(new Date(body.endAt!).getHours()).toBe(23);

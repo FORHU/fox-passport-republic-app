@@ -8,7 +8,6 @@ import { toast } from "sonner";
 
 import {
   useLogin,
-  useSignup,
   useForgotPassword,
   useResetPassword,
   useVerifyEmail,
@@ -18,8 +17,12 @@ import {
 import {
   loginSchema,
   LoginFormData,
-  signupSchema,
-  SignupFormData,
+  signupDetailsSchema,
+  signupPasswordSchema,
+  verifyEmailSchema,
+  type SignupDetailsFormData,
+  type SignupPasswordFormData,
+  type VerifyEmailFormData,
   resetPasswordSchema,
   ResetPasswordFormData,
   FIX_HIGHLIGHTED_FIELDS,
@@ -30,6 +33,11 @@ import { TermsPrivacyModal } from "@/features/auth/components/TermsPrivacyModal"
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { PASSWORD_HINT } from "@/shared/lib/passwordPolicy";
 import { IconButton } from "@/shared/components/ui/IconButton";
+import {
+  clock,
+  useSignUpSteps,
+  type SignUpSteps,
+} from "@/features/auth/hooks/useSignUpSteps";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -457,14 +465,294 @@ function LoginView({
 
 // ─── Signup View ──────────────────────────────────────────────────────────────
 
-function SignupView({
-  onLogin,
-  onSignedUp,
-}: {
-  onLogin: () => void;
-  onSignedUp: () => void;
-}) {
-  const signupMutation = useSignup();
+const SIGNUP_HEADINGS = {
+  details: {
+    eyebrow: "Join the Hype",
+    title: ["Create your", "account"],
+    body: "Unlock exclusive events and meet your crew.",
+  },
+  code: {
+    eyebrow: "Check your email",
+    title: ["Verify your", "email"],
+    body: null,
+  },
+  password: {
+    eyebrow: "Last step",
+    title: ["Set a", "password"],
+    body: "Keep your bookings and tickets safe.",
+  },
+} as const;
+
+const linkButton: React.CSSProperties = {
+  color: "var(--accent-text)",
+  fontWeight: 700,
+  background: "none",
+  border: "none",
+  cursor: "pointer",
+  fontSize: 12,
+  padding: 0,
+};
+
+const signupSubmit = (pending: boolean): React.CSSProperties => ({
+  background: "#C4E85A",
+  color: "#000",
+  fontSize: 14,
+  fontWeight: 800,
+  borderRadius: 16,
+  padding: "14px 0",
+  border: "none",
+  cursor: pending ? "not-allowed" : "pointer",
+  opacity: pending ? 0.7 : 1,
+  boxShadow: "0 4px 20px rgba(196,232,90,0.3)",
+  marginTop: 4,
+});
+
+const signupForm: React.CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
+  marginBottom: 12,
+};
+
+/** The inline errors carry the detail; one toast id, so they don't stack. */
+const onSignupInvalid = () =>
+  toast.error(FIX_HIGHLIGHTED_FIELDS, { id: "signup-invalid" });
+
+/**
+ * Sign-up in three steps (api#817): the name and email, the code emailed to
+ * it, then the password. No username: /account-setup asks for one after.
+ */
+function SignupView({ onLogin }: { onLogin: () => void }) {
+  const steps = useSignUpSteps();
+  const heading = SIGNUP_HEADINGS[steps.step];
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 44px" }}>
+      <p
+        style={{
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: "0.16em",
+          textTransform: "uppercase",
+          color: "var(--accent-text)",
+          marginBottom: 8,
+        }}
+      >
+        Step {steps.number} of 3 · {heading.eyebrow}
+      </p>
+      <h1
+        style={{
+          fontFamily: 'var(--font-display,"Space Grotesk",sans-serif)',
+          fontSize: 27,
+          fontWeight: 700,
+          color: "var(--color-white)",
+          lineHeight: 1.2,
+          marginBottom: 8,
+        }}
+      >
+        {heading.title[0]}
+        <br />
+        {heading.title[1]}
+      </h1>
+      <p
+        style={{
+          fontSize: 12,
+          color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
+          marginBottom: 24,
+        }}
+      >
+        {steps.step === "code" ? (
+          <>
+            Enter the 6-digit code sent to{" "}
+            <strong
+              style={{
+                color:
+                  "color-mix(in srgb, var(--color-white) 70%, transparent)",
+              }}
+            >
+              {steps.codeSentTo}
+            </strong>
+            .
+          </>
+        ) : (
+          heading.body
+        )}
+      </p>
+
+      {steps.step === "details" && <SignupDetails steps={steps} />}
+      {steps.step === "code" && <SignupCode steps={steps} />}
+      {steps.step === "password" && <SignupPassword steps={steps} />}
+
+      <p
+        style={{
+          textAlign: "center",
+          fontSize: 12,
+          color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
+          marginTop: 20,
+        }}
+      >
+        Already a member?{" "}
+        <button onClick={onLogin} style={linkButton}>
+          Log in
+        </button>
+      </p>
+    </div>
+  );
+}
+
+function SignupDetails({ steps }: { steps: SignUpSteps }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SignupDetailsFormData>({
+    resolver: zodResolver(signupDetailsSchema),
+    mode: "onSubmit",
+    defaultValues: steps.details ?? {
+      firstName: "",
+      middleName: "",
+      lastName: "",
+      email: "",
+    },
+  });
+
+  return (
+    <>
+      {/* noValidate: the browser's own email check would cancel the submit
+          before zod shows any error. */}
+      <form
+        noValidate
+        onSubmit={handleSubmit(steps.submitDetails, onSignupInvalid)}
+        style={signupForm}
+      >
+        <MobileField
+          {...register("firstName")}
+          label="First Name"
+          type="text"
+          placeholder="e.g. Fox"
+          autoComplete="given-name"
+          autoCapitalize="words"
+          required
+          error={errors.firstName?.message}
+        />
+        <MobileField
+          {...register("middleName")}
+          label="Middle Name (optional)"
+          type="text"
+          placeholder="e.g. William"
+          autoComplete="additional-name"
+          autoCapitalize="words"
+          error={errors.middleName?.message}
+        />
+        <MobileField
+          {...register("lastName")}
+          label="Last Name"
+          type="text"
+          placeholder="e.g. Mulder"
+          autoComplete="family-name"
+          autoCapitalize="words"
+          required
+          error={errors.lastName?.message}
+        />
+        <MobileField
+          {...register("email")}
+          label="Email Address"
+          type="email"
+          placeholder="name@example.com"
+          autoComplete="email"
+          required
+          error={errors.email?.message}
+        />
+        <button
+          type="submit"
+          disabled={steps.sending}
+          style={signupSubmit(steps.sending)}
+        >
+          {steps.sending ? "Sending a code…" : "Continue"}
+        </button>
+      </form>
+
+      <Divider />
+      <SocialButtons disabled={steps.sending} />
+    </>
+  );
+}
+
+function SignupCode({ steps }: { steps: SignUpSteps }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<VerifyEmailFormData>({
+    resolver: zodResolver(verifyEmailSchema),
+  });
+  const canResend = steps.secondsLeft <= 0 && !steps.sending;
+
+  return (
+    <>
+      <form
+        noValidate
+        onSubmit={handleSubmit((d) => steps.submitCode(d.otpCode))}
+        style={signupForm}
+      >
+        <MobileField
+          {...register("otpCode")}
+          label="Verification code"
+          labelHidden
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          placeholder="000000"
+          autoFocus
+          required
+          error={errors.otpCode?.message}
+          inputStyle={{
+            fontSize: 24,
+            fontWeight: 700,
+            textAlign: "center",
+            letterSpacing: "0.3em",
+          }}
+        />
+        <button
+          type="submit"
+          disabled={steps.verifying}
+          style={signupSubmit(steps.verifying)}
+        >
+          {steps.verifying ? "Verifying…" : "Verify Email"}
+        </button>
+      </form>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 8,
+          marginTop: 8,
+        }}
+      >
+        <button
+          type="button"
+          onClick={steps.resend}
+          disabled={!canResend}
+          style={{ ...linkButton, opacity: canResend ? 1 : 0.5 }}
+        >
+          {steps.secondsLeft > 0
+            ? `Resend code in ${clock(steps.secondsLeft)}`
+            : steps.sending
+              ? "Sending…"
+              : "Resend code"}
+        </button>
+        <button type="button" onClick={steps.back} style={linkButton}>
+          Change email
+        </button>
+      </div>
+    </>
+  );
+}
+
+function SignupPassword({ steps }: { steps: SignUpSteps }) {
   const [showPw, setShowPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [hasReadCharter, setHasReadCharter] = useState(false);
@@ -479,101 +767,41 @@ function SignupView({
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema),
+  } = useForm<SignupPasswordFormData>({
+    resolver: zodResolver(signupPasswordSchema),
     mode: "onSubmit",
     defaultValues: { acceptedTerms: false },
   });
 
-  const onSubmit = (data: SignupFormData) => {
-    signupMutation.mutate(data, { onSuccess: () => onSignedUp() });
-  };
-
-  // The inline errors carry the detail; react-hook-form focuses the first
-  // invalid field. One toast id, so repeated submits don't stack toasts.
-  const onInvalid = () =>
-    toast.error(FIX_HIGHLIGHTED_FIELDS, { id: "signup-invalid" });
+  const charterLink = (tab: "terms" | "privacy", label: string) => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setCharterTab(tab);
+      }}
+      style={{
+        color: "var(--accent-text)",
+        fontWeight: 700,
+        background: "none",
+        border: "none",
+        padding: 0,
+        font: "inherit",
+        cursor: "pointer",
+      }}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", padding: "24px 24px 44px" }}>
-      <p
-        style={{
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: "0.16em",
-          textTransform: "uppercase",
-          color: "var(--accent-text)",
-          marginBottom: 8,
-        }}
-      >
-        Join the Hype
-      </p>
-      <h1
-        style={{
-          fontFamily: 'var(--font-display,"Space Grotesk",sans-serif)',
-          fontSize: 27,
-          fontWeight: 700,
-          color: "var(--color-white)",
-          lineHeight: 1.2,
-          marginBottom: 8,
-        }}
-      >
-        Create your
-        <br />
-        account
-      </h1>
-      <p
-        style={{
-          fontSize: 12,
-          color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
-          marginBottom: 24,
-        }}
-      >
-        Unlock exclusive events and meet your crew.
-      </p>
-
-      {/* noValidate: the browser's own checks (the required checkbox, the
-          email format) would cancel the submit before zod shows any error. */}
+    <>
       <form
         noValidate
-        onSubmit={handleSubmit(onSubmit, onInvalid)}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-          marginBottom: 12,
-        }}
+        onSubmit={handleSubmit(steps.submitPassword, onSignupInvalid)}
+        style={signupForm}
       >
-        <MobileField
-          {...register("name")}
-          label="Full Name"
-          type="text"
-          placeholder="e.g. Fox Mulder"
-          autoComplete="name"
-          required
-          error={errors.name?.message}
-        />
-
-        <MobileField
-          {...register("email")}
-          label="Email Address"
-          type="email"
-          placeholder="name@example.com"
-          autoComplete="email"
-          required
-          error={errors.email?.message}
-        />
-
-        <MobileField
-          {...register("username")}
-          label="Username"
-          type="text"
-          placeholder="fox_mulder"
-          autoComplete="username"
-          required
-          error={errors.username?.message}
-        />
-
         <MobileField
           {...register("password")}
           label="Password"
@@ -583,9 +811,10 @@ function SignupView({
           required
           error={errors.password?.message}
           hint={PASSWORD_HINT}
-          trailing={<PwToggle shown={showPw} onToggle={() => setShowPw((p) => !p)} />}
+          trailing={
+            <PwToggle shown={showPw} onToggle={() => setShowPw((p) => !p)} />
+          }
         />
-
         <MobileField
           {...register("confirmPassword")}
           label="Confirm Password"
@@ -650,46 +879,8 @@ function SignupView({
                     lineHeight: 1.5,
                   }}
                 >
-                  I agree to the{" "}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setCharterTab("terms");
-                    }}
-                    style={{
-                      color: "var(--accent-text)",
-                      fontWeight: 700,
-                      background: "none",
-                      border: "none",
-                      padding: 0,
-                      font: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Terms of Service
-                  </button>{" "}
-                  &{" "}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setCharterTab("privacy");
-                    }}
-                    style={{
-                      color: "var(--accent-text)",
-                      fontWeight: 700,
-                      background: "none",
-                      border: "none",
-                      padding: 0,
-                      font: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Privacy Policy
-                  </button>
+                  I agree to the {charterLink("terms", "Terms of Service")} &{" "}
+                  {charterLink("privacy", "Privacy Policy")}
                 </span>
               </label>
               <FieldError id={termsErrorId} msg={fieldState.error?.message} />
@@ -710,53 +901,18 @@ function SignupView({
 
         <button
           type="submit"
-          disabled={signupMutation.isPending}
-          style={{
-            background: "#C4E85A",
-            color: "#000",
-            fontSize: 14,
-            fontWeight: 800,
-            borderRadius: 16,
-            padding: "14px 0",
-            border: "none",
-            cursor: signupMutation.isPending ? "not-allowed" : "pointer",
-            opacity: signupMutation.isPending ? 0.7 : 1,
-            boxShadow: "0 4px 20px rgba(196,232,90,0.3)",
-            marginTop: 4,
-          }}
+          disabled={steps.creating}
+          style={signupSubmit(steps.creating)}
         >
-          {signupMutation.isPending ? "Creating account…" : "Sign Up"}
+          {steps.creating ? "Creating account…" : "Create account"}
         </button>
       </form>
-
-      <Divider />
-      <SocialButtons disabled={signupMutation.isPending} />
-
-      <p
-        style={{
-          textAlign: "center",
-          fontSize: 12,
-          color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
-          marginTop: 20,
-        }}
-      >
-        Already a member?{" "}
-        <button
-          onClick={onLogin}
-          style={{
-            color: "var(--accent-text)",
-            fontWeight: 700,
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            fontSize: 12,
-            padding: 0,
-          }}
-        >
-          Log in
+      <div style={{ textAlign: "center" }}>
+        <button type="button" onClick={steps.back} style={linkButton}>
+          Back
         </button>
-      </p>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -1225,10 +1381,7 @@ export default function MobileAuthPage({
           />
         )}
         {view === "signup" && (
-          <SignupView
-            onLogin={() => setView("login")}
-            onSignedUp={() => setView("verify")}
-          />
+          <SignupView onLogin={() => setView("login")} />
         )}
         {view === "forgot" && (
           <ForgotView

@@ -60,7 +60,7 @@ function PackageCard({ pkg, date }: { pkg: LandingEvent; date?: string }) {
       </div>
       <div className="flex flex-1 flex-col p-5">
         {place && (
-          <p className="font-landing-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white/60">
+          <p className="font-landing-mono text-xs font-bold uppercase tracking-[0.16em] text-white/60">
             {place}
           </p>
         )}
@@ -111,16 +111,17 @@ export default function PackageResults() {
   const date = startDate ? formatDate(startDate) : "";
   const kind = EVENT_TYPES.find((t) => t.value === category)?.label;
 
-  const clearLocation = () => {
+  /** Drops the given params and keeps every other one, the date included. */
+  const widen = (...keys: string[]) => {
     const next = new URLSearchParams(params.toString());
-    next.delete("city");
-    next.delete("label");
+    keys.forEach((k) => next.delete(k));
     router.push(`/packages${next.toString() ? `?${next}` : ""}`, {
       scroll: false,
     });
   };
+  const clearLocation = () => widen("city", "label");
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, refetch, isFetching } = useQuery({
     queryKey: ["packages", category, city],
     queryFn: async () => {
       const res = await api.get("/event-templates/browse", {
@@ -135,12 +136,28 @@ export default function PackageResults() {
   });
   const packages = data ?? [];
 
-  const summary = [`${kind ?? "Any event"}${city ? ` in ${city}` : ""}`, date]
+  const summary = [
+    `${kind ?? "Any event"}${city ? ` in ${city}` : ""}`,
+    date && `for ${date}`,
+  ]
     .filter(Boolean)
     .join(" · ");
 
   return (
     <>
+      {/* What this page is, and where to go for one person instead (WUIX-02). */}
+      <p className="mb-8 max-w-2xl text-sm leading-relaxed text-white/70">
+        Event packages are ready-made events: a venue, gear and crew put
+        together by an Event Foxer, at one price. Need just one photographer,
+        DJ or piece of gear?{" "}
+        <Link
+          href="/search"
+          className="font-bold text-white underline underline-offset-4 hover:text-accent"
+        >
+          Browse Foxers
+        </Link>
+        .
+      </p>
       <p className="font-landing-mono text-xs font-bold uppercase tracking-[0.2em] text-white/60">
         Your search
       </p>
@@ -171,9 +188,10 @@ export default function PackageResults() {
             ? `${packages.length} ${packages.length === 1 ? "package fits" : "packages fit"} your night`
             : "No packages match yet"}
       </h1>
-      {date && packages.length > 0 && (
+      {date && (
         <p className="mt-2 text-sm text-white/60">
-          Availability for {date} is confirmed when you reserve.
+          Packages aren&apos;t filtered by date. Availability for {date} is
+          confirmed when you reserve.
         </p>
       )}
 
@@ -194,17 +212,56 @@ export default function PackageResults() {
 
       {!isPending && packages.length === 0 && (
         <div className="mt-8 rounded-2xl border border-listing-edge bg-listing p-8 text-center">
-          <p className="text-white/80">
-            {isError
-              ? "We couldn't load packages. Check your connection and try again."
-              : "Try another city or kind of event, or see everything open to book."}
-          </p>
-          <Link
-            href="/packages"
-            className="mt-5 inline-flex rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-black"
-          >
-            See all packages
-          </Link>
+          {isError ? (
+            <>
+              <p className="text-white/80">
+                We couldn&apos;t load packages. Check your connection and try
+                again.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="mt-5 inline-flex cursor-pointer rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-black disabled:opacity-60"
+              >
+                {isFetching ? "Trying again…" : "Try again"}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-white/80">
+                {city || category
+                  ? "Nothing matches all of that yet. Widen the search:"
+                  : "No packages are open to book right now."}
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                {city && (
+                  <button
+                    type="button"
+                    onClick={clearLocation}
+                    className="inline-flex cursor-pointer rounded-full bg-accent px-6 py-3 text-sm font-extrabold text-black"
+                  >
+                    Any city
+                  </button>
+                )}
+                {category && (
+                  <button
+                    type="button"
+                    onClick={() => widen("category")}
+                    className="inline-flex cursor-pointer rounded-full border border-white/20 px-6 py-3 text-sm font-bold text-white hover:bg-white/10"
+                  >
+                    Any kind of event
+                  </button>
+                )}
+                <Link
+                  href="/search"
+                  className="inline-flex rounded-full border border-white/20 px-6 py-3 text-sm font-bold text-white hover:bg-white/10"
+                >
+                  Browse Foxers instead
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       )}
 

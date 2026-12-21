@@ -26,7 +26,7 @@ function ProfileSpecializationChip({ spec }: { spec: FoxerSpecialization }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide bg-white/5 border border-white/15 text-white/50">
+    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wide bg-white/5 border border-white/15 text-white/60">
       <span className="material-symbols-outlined text-[13px]">label</span>
       {label}
     </span>
@@ -142,53 +142,52 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
   const roleLabel = getRoleLabel(foxer);
   const location = [foxer.city, foxer.state].filter(Boolean).join(", ");
 
-  const hasAssets = (foxer.assets?.length ?? 0) > 0;
-  // A Provider may list gear, services or both; show the gear view when they
-  // have gear listed, the services view otherwise.
-  const showsGear =
-    (foxer.roleType?.includes("providerFoxer") ?? false) && hasAssets;
+  // A Provider's offerings are everything they list: services (talent) and
+  // gear. Show all of them; one kind never hides the other (WUIX-07).
+  const services = foxer.services ?? [];
+  const assets = foxer.assets ?? [];
+  const showsServices = !isHost && services.length > 0;
+  const showsGear = !isHost && assets.length > 0;
 
-  // Tags: categories for hosts/gear, service tags for talent
+  // Tags: categories for hosts; service tags and gear categories for offerings
   const allTags = isHost
     ? [...new Set((foxer.eventTemplates ?? []).map((t) => t.category))]
-    : showsGear
-      ? [...new Set((foxer.assets ?? []).map((a) => a.category))]
-      : [...new Set(foxer.services.flatMap((s) => s.tags))];
+    : [
+        ...new Set([
+          ...services.flatMap((s) => s.tags ?? []),
+          ...assets.map((a) => a.category.replace(/_/g, " ")),
+        ]),
+      ];
 
   const chipLabels =
     allTags.length > 0
       ? allTags
       : isHost
         ? (foxer.eventTemplates ?? []).map((t) => t.name)
-        : showsGear
-          ? (foxer.assets ?? []).map((a) => a.name)
-          : foxer.services.map((s) => s.name);
+        : [...services.map((s) => s.name), ...assets.map((a) => a.name)];
 
   const bio = isHost
     ? (foxer.eventTemplates?.[0]?.description ??
       "This Event Foxer has not added a bio yet.")
-    : showsGear
-      ? (foxer.assets?.[0]?.description ??
-        "This foxer has not added a bio yet.")
-      : (foxer.services[0]?.description ??
-        "This foxer has not added a bio yet.");
+    : (services.find((s) => s.description)?.description ??
+      assets.find((a) => a.description)?.description ??
+      "This foxer has not added a bio yet.");
 
   const portfolioImages = (
     isHost
       ? (foxer.eventTemplates ?? []).flatMap((t) =>
           t.images.map((img) => img.url),
         )
-      : showsGear
-        ? (foxer.assets ?? []).flatMap((a) => a.images.map((img) => img.url))
-        : foxer.services.flatMap((s) => s.images.map((img) => img.url))
+      : [
+          ...services.flatMap((s) => s.images.map((img) => img.url)),
+          ...assets.flatMap((a) => a.images.map((img) => img.url)),
+        ]
   ).slice(0, 6);
 
   const primaryCount = isHost
     ? (foxer.eventTemplates?.length ?? 0)
-    : showsGear
-      ? (foxer.assets?.length ?? 0)
-      : foxer.services.length;
-  const primaryLabel = isHost ? "Events" : showsGear ? "Gear" : "Services";
+    : services.length + assets.length;
+  const primaryLabel = isHost ? "Events" : "Offerings";
   const secondaryCount = allTags.length;
   const secondaryLabel = isHost ? "Categories" : "Skills";
 
@@ -251,7 +250,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     <p className="text-xl font-display font-bold text-white">
                       {primaryCount}
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {primaryLabel}
                     </p>
                   </div>
@@ -260,7 +259,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     <p className="text-xl font-display font-bold text-white">
                       {secondaryCount}
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {secondaryLabel}
                     </p>
                   </div>
@@ -275,7 +274,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                         pets
                       </span>
                     </p>
-                    <p className="text-[10px] text-text-muted uppercase font-bold">
+                    <p className="text-xs text-text-muted uppercase font-bold">
                       {foxer.reviewCount
                         ? `${foxer.reviewCount} Review${foxer.reviewCount !== 1 ? "s" : ""}`
                         : "No Reviews"}
@@ -296,13 +295,13 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     <span className="material-symbols-outlined text-accent">
                       inventory_2
                     </span>
-                    {isHost ? "Event Categories" : "Skills & Services"}
+                    {isHost ? "Event Categories" : "Skills & Offerings"}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {chipLabels.map((label) => (
                       <span
                         key={label}
-                        className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold text-white/70 uppercase"
+                        className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs font-bold text-white/70 uppercase"
                       >
                         {label}
                       </span>
@@ -338,7 +337,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                       </h3>
                       {Object.entries(grouped).map(([roleType, specs]) => (
                         <div key={roleType} className="space-y-2">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+                          <p className="text-xs font-bold uppercase tracking-widest text-white/60">
                             {ROLE_LABELS[roleType] ?? roleType}
                           </p>
                           <div className="flex flex-wrap gap-2">
@@ -403,7 +402,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Public Events
                       </span>
                     </div>
@@ -426,7 +425,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                               </p>
                             </div>
                             {(tmpl.targetCity || tmpl.targetState) && (
-                              <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0 flex items-center gap-1">
+                              <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0 flex items-center gap-1">
                                 <span className="material-symbols-outlined text-[12px]">
                                   location_on
                                 </span>
@@ -477,7 +476,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Available
                       </span>
                     </div>
@@ -499,7 +498,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                                 {venue.city}
                               </p>
                             </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={venue.price} /> /{" "}
                               {venue.billingRate}
                             </span>
@@ -530,8 +529,8 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                 </motion.section>
               )}
 
-              {/* Provider with gear: show assets */}
-              {showsGear && (foxer.assets?.length ?? 0) > 0 && (
+              {/* Services and talent the Provider offers */}
+              {showsServices && (
                 <motion.section
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -540,17 +539,86 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                 >
                   <div className="flex items-center justify-between">
                     <h2 className="text-2xl font-display font-bold text-white">
-                      Available Gear
+                      Services & Talent
                     </h2>
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
+                      <span className="text-xs text-success font-bold uppercase">
                         Available Now
                       </span>
                     </div>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {foxer.assets!.map((asset) => (
+                    {services.map((svc) => (
+                      <div
+                        key={svc.id}
+                        className="p-6 rounded-[2rem] bg-white/5 border border-white/5 hover:border-accent/30 transition-all group flex flex-col justify-between gap-4"
+                      >
+                        <div>
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <h4 className="font-bold text-white group-hover:text-accent transition-colors">
+                                {svc.name}
+                              </h4>
+                              <p className="text-xs text-text-muted">
+                                {svc.category.replace(/_/g, " ")}
+                              </p>
+                            </div>
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                              <Money amount={svc.price} /> / {svc.billingRate}
+                            </span>
+                          </div>
+                          {(svc.tags?.length ?? 0) > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {svc.tags.slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="text-xs text-white/60 bg-white/5 px-2 py-0.5 rounded-full"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          onClick={() =>
+                            router.push(`/booking/service/${svc.id}`)
+                          }
+                          className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-bold text-white hover:bg-accent hover:text-black hover:border-accent transition-all flex items-center justify-center gap-2 group/btn"
+                        >
+                          Book Now
+                          <span className="material-symbols-outlined text-[16px] group-hover/btn:translate-x-1 transition-transform">
+                            arrow_forward
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </motion.section>
+              )}
+
+              {/* Gear the Provider rents out */}
+              {showsGear && (
+                <motion.section
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="space-y-6"
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-display font-bold text-white">
+                      Gear
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
+                      <span className="text-xs text-success font-bold uppercase">
+                        Available Now
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {assets.map((asset) => (
                       <div
                         key={asset.id}
                         className="p-6 rounded-[2rem] bg-white/5 border border-white/5 hover:border-accent/30 transition-all group flex flex-col justify-between gap-4"
@@ -565,7 +633,7 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                                 {asset.category.replace(/_/g, " ")}
                               </p>
                             </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
+                            <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
                               <Money amount={asset.price} /> /{" "}
                               {asset.billingRate}
                             </span>
@@ -583,75 +651,6 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                           className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-bold text-white hover:bg-accent hover:text-black hover:border-accent transition-all flex items-center justify-center gap-2 group/btn"
                         >
                           Rent Now
-                          <span className="material-symbols-outlined text-[16px] group-hover/btn:translate-x-1 transition-transform">
-                            arrow_forward
-                          </span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </motion.section>
-              )}
-
-              {/* Provider with services: show services */}
-              {!isHost && !showsGear && foxer.services.length > 0 && (
-                <motion.section
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.2 }}
-                  className="space-y-6"
-                >
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-display font-bold text-white">
-                      Available Services
-                    </h2>
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-                      <span className="text-[10px] text-success font-bold uppercase">
-                        Available Now
-                      </span>
-                    </div>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {foxer.services.map((svc) => (
-                      <div
-                        key={svc.id}
-                        className="p-6 rounded-[2rem] bg-white/5 border border-white/5 hover:border-accent/30 transition-all group flex flex-col justify-between gap-4"
-                      >
-                        <div>
-                          <div className="flex justify-between items-start mb-3">
-                            <div>
-                              <h4 className="font-bold text-white group-hover:text-accent transition-colors">
-                                {svc.name}
-                              </h4>
-                              <p className="text-xs text-text-muted">
-                                {svc.category.replace(/_/g, " ")}
-                              </p>
-                            </div>
-                            <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-black/40 rounded-full text-accent border border-accent/20 shrink-0">
-                              <Money amount={svc.price} /> / {svc.billingRate}
-                            </span>
-                          </div>
-                          {svc.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {svc.tags.slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="text-[10px] text-white/50 bg-white/5 px-2 py-0.5 rounded-full"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          onClick={() =>
-                            router.push(`/booking/service/${svc.id}`)
-                          }
-                          className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-bold text-white hover:bg-accent hover:text-black hover:border-accent transition-all flex items-center justify-center gap-2 group/btn"
-                        >
-                          Book Now
                           <span className="material-symbols-outlined text-[16px] group-hover/btn:translate-x-1 transition-transform">
                             arrow_forward
                           </span>

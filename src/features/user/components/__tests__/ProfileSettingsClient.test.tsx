@@ -199,3 +199,57 @@ describe("ProfileSettingsClient back button", () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 });
+
+describe("ProfileSettingsClient name parts (api#817)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows the saved parts and sends all three when one changes", async () => {
+    profile.current = {
+      name: "Fox William Mulder",
+      firstName: "Fox",
+      middleName: "William",
+      lastName: "Mulder",
+      username: "fox",
+      phone: "",
+    };
+    renderSettings();
+    expect(await screen.findByLabelText(/first name/i)).toHaveValue("Fox");
+    expect(screen.getByLabelText(/middle name/i)).toHaveValue("William");
+    fireEvent.change(screen.getByLabelText(/middle name/i), {
+      target: { value: "" },
+    });
+    save();
+    await waitFor(() =>
+      expect(updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          firstName: "Fox",
+          middleName: "",
+          lastName: "Mulder",
+        }),
+      ),
+    );
+    expect(updateProfile.mock.calls[0]).not.toHaveProperty("0.name");
+  });
+
+  it("leaves an older account's full name alone until a part is typed", async () => {
+    profile.current = { name: "Ana Cruz", username: "ana", phone: "" };
+    renderSettings();
+    expect(await screen.findByLabelText(/first name/i)).toHaveValue("");
+    save();
+    await waitFor(() => expect(updateProfile).toHaveBeenCalled());
+    expect(updateProfile.mock.calls[0]).not.toHaveProperty("0.firstName");
+  });
+
+  it("asks for the last name once a first name is typed", async () => {
+    profile.current = { name: "Ana Cruz", username: "ana", phone: "" };
+    renderSettings();
+    fireEvent.change(await screen.findByLabelText(/first name/i), {
+      target: { value: "Ana" },
+    });
+    save();
+    expect(await screen.findByText("Last name is required")).toBeInTheDocument();
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});

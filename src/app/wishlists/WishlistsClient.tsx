@@ -20,9 +20,12 @@ export default function WishlistsClient() {
       {/* Content clears the fixed shared header (56px / 104px). */}
       <main className="pt-24 sm:pt-36 pb-20 px-4">
         <div className="mx-auto max-w-7xl">
-          <h1 className="font-landing-display text-5xl leading-[0.9] text-white sm:text-6xl lg:text-7xl mb-10">
+          <h1 className="font-landing-display text-5xl leading-[0.9] text-white sm:text-6xl lg:text-7xl mb-3">
             Wishlists
           </h1>
+          <p className="text-sm text-zinc-400 mb-10">
+            Venues, events and Foxers you added with the heart.
+          </p>
           {isLoading ? (
             <p className="text-zinc-500 text-sm">Loading…</p>
           ) : favorites.length === 0 ? (

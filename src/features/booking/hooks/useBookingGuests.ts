@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addGuest,
+  decideInvitationClaim,
   fetchBookingById,
+  fetchInvitationClaims,
   removeGuest,
   resendInvitation,
   setGuestListLocked,
 } from "@/features/booking/api/bookings";
-import type { GuestInput } from "@/features/booking/types/booking.types";
+import type {
+  GuestInput,
+  InvitationClaimDecision,
+} from "@/features/booking/types/booking.types";
+import { pollWhileVisible } from "@/shared/lib/realtime";
 
 /**
  * The booking page already reads `GET /bookings/:id` (attendees included)
@@ -42,6 +48,36 @@ export function useResendInvitation(bookingId: string) {
   return useMutation({
     mutationFn: (attendeeId: string) => resendInvitation(attendeeId),
     onSuccess: () =>
+      qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
+  });
+}
+
+/**
+ * Requests waiting for the citizen who booked. Read again while the page is
+ * open: they come from other people. Under the booking's key, so a change to
+ * the guests reads them again too.
+ */
+export function useInvitationClaims(bookingId: string) {
+  return useQuery({
+    queryKey: [...bookingDetailKey(bookingId), "claims"],
+    queryFn: () => fetchInvitationClaims(bookingId),
+    refetchOnWindowFocus: true,
+    refetchInterval: pollWhileVisible,
+  });
+}
+
+export function useDecideInvitationClaim(bookingId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+    }: {
+      id: string;
+      decision: InvitationClaimDecision;
+    }) => decideInvitationClaim(id, decision),
+    // Also after a refusal: the request was answered or is over.
+    onSettled: () =>
       qc.invalidateQueries({ queryKey: bookingDetailKey(bookingId) }),
   });
 }

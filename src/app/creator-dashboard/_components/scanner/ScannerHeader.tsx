@@ -14,7 +14,7 @@ export function ScannerHeader() {
         <h2 className="text-xl font-display font-bold text-white">
           Guest Check-In
         </h2>
-        <p className="text-white/50 text-xs">
+        <p className="text-white/60 text-xs">
           Scan a citizen&apos;s own QR to check them in
         </p>
       </div>

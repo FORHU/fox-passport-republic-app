@@ -86,6 +86,12 @@ async function handler(
     responseHeaders.append("set-cookie", cookie);
   }
 
+  // Answers here depend on who is signed in, and some hold a private address
+  // (api#840). Unless the API says otherwise, no cache may keep them.
+  if (!responseHeaders.has("cache-control")) {
+    responseHeaders.set("cache-control", "private, no-store");
+  }
+
   return new NextResponse(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,

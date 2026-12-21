@@ -13,24 +13,43 @@ import { useBookingOpening } from "@/features/event/hooks/useBookingOpening";
 
 interface MobileEventDetailProps {
   event?: any;
+  /** Where it is held, as the page words it: a venue or the host's Place. */
+  location?: string | null;
   isPreview?: boolean;
   onShareClick?: () => void;
+  /** The package's contents, description, location and policy (app#608). */
+  children?: React.ReactNode;
 }
 
 const CATEGORY_PILL: Record<string, { bg: string; color: string }> = {
-  Wedding: { bg: "rgba(92,98,214,0.15)", color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))" },
-  Corporate: { bg: "rgba(92,98,214,0.15)", color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))" },
-  Birthday: { bg: "rgba(217,154,38,0.15)", color: "color-mix(in srgb, #D99A26 55%, var(--color-white))" },
-  Social: { bg: "rgba(173,209,63,0.15)", color: "color-mix(in srgb, #ADD13F 55%, var(--color-white))" },
-  Other: { bg: "rgba(163,168,245,0.15)", color: "color-mix(in srgb, #A3A8F5 55%, var(--color-white))" },
+  Wedding: {
+    bg: "rgba(92,98,214,0.15)",
+    color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))",
+  },
+  Corporate: {
+    bg: "rgba(92,98,214,0.15)",
+    color: "color-mix(in srgb, #5C62D6 55%, var(--color-white))",
+  },
+  Birthday: {
+    bg: "rgba(217,154,38,0.15)",
+    color: "color-mix(in srgb, #D99A26 55%, var(--color-white))",
+  },
+  Social: {
+    bg: "rgba(173,209,63,0.15)",
+    color: "color-mix(in srgb, #ADD13F 55%, var(--color-white))",
+  },
+  Other: {
+    bg: "rgba(163,168,245,0.15)",
+    color: "color-mix(in srgb, #A3A8F5 55%, var(--color-white))",
+  },
 };
-
-const AVATAR_COLORS = ["#5C62D6", "#5C62D6", "#D99A26", "#5C62D6"];
 
 export default function MobileEventDetail({
   event,
+  location,
   isPreview,
   onShareClick,
+  children,
 }: MobileEventDetailProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -53,7 +72,7 @@ export default function MobileEventDetail({
   // No invented details: anything the template lacks is simply left out.
   const name = event?.name || "Untitled event";
   const category = event?.category || "Other";
-  const locationText: string = event?.targetCity || "";
+  const locationText: string = location || event?.targetCity || "";
   const maxAttendees: number | null = event?.maxAttendees ?? null;
   const price: number | null = event?.estimatedTotal ?? null;
   const detailLine = [
@@ -70,7 +89,7 @@ export default function MobileEventDetail({
 
   return (
     <div
-      className="relative overflow-hidden pb-28"
+      className="relative overflow-hidden pb-36"
       style={{ background: "var(--canvas)", minHeight: "100vh" }}
     >
       {/* Hero — pink gradient + hero image / stripe placeholder */}
@@ -92,10 +111,7 @@ export default function MobileEventDetail({
           src={event.images[0].url}
           alt={name}
           style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
+            display: "block",
             height: 420,
             width: "100%",
             objectFit: "cover",
@@ -203,9 +219,9 @@ export default function MobileEventDetail({
 
       {/* Glassmorphic info card */}
       <div
-        className="absolute inset-x-5"
+        className="relative z-[1] mx-5"
         style={{
-          top: 402,
+          marginTop: -18,
           background: "color-mix(in srgb, var(--surface) 92%, transparent)",
           border:
             "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)",
@@ -254,7 +270,6 @@ export default function MobileEventDetail({
           style={{
             color: "color-mix(in srgb, var(--color-white) 50%, transparent)",
             fontSize: 12,
-            marginBottom: 16,
           }}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -262,48 +277,17 @@ export default function MobileEventDetail({
           </span>
           <span>{detailLine || "Details coming soon"}</span>
         </div>
+      </div>
 
-        {/* Avatar stack */}
-        <div className="flex items-center" style={{ gap: 8, marginBottom: 18 }}>
-          <div style={{ display: "flex" }}>
-            {AVATAR_COLORS.map((color, i) => (
-              <div
-                key={i}
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: "50%",
-                  background: color,
-                  border: "2px solid var(--surface)",
-                  marginLeft: i === 0 ? 0 : -8,
-                  zIndex: 4 - i,
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <span
-                  className="material-symbols-outlined"
-                  style={{ fontSize: 14, color: "var(--color-white)" }}
-                >
-                  person
-                </span>
-              </div>
-            ))}
-          </div>
-          <span
-            style={{
-              color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
-              fontSize: 11,
-            }}
-          >
-            +42 curated
-          </span>
+      {children && (
+        <div className="mx-auto max-w-2xl space-y-10 px-5 pt-10">
+          {children}
         </div>
+      )}
 
-        {/* Price + CTA */}
-        <div className="flex items-center justify-between">
+      {/* Price and Reserve, kept in reach while the details scroll */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-background/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
           <div>
             <p
               style={{
@@ -376,9 +360,6 @@ export default function MobileEventDetail({
           </button>
         </div>
       </div>
-
-      {/* Spacer so scrollable content shows beneath card */}
-      <div style={{ marginTop: 402, paddingTop: 280 }} />
     </div>
   );
 }

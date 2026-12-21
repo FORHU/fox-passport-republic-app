@@ -57,7 +57,12 @@ export default function AccountSetupForm() {
     return <PageLoader label="Loading your account" />;
   }
 
-  const needs = { username: !user.username, password: !user.hasPassword };
+  // A password only for Google sign-ups that have none (api#817): email
+  // sign-ups set one in step 3, Facebook keeps signing in with Facebook.
+  const needs = {
+    username: !user.username,
+    password: user.needsPasswordSetup ?? !user.hasPassword,
+  };
   return (
     <SetupFields
       // A new set of missing fields is a new form, with its own rules.

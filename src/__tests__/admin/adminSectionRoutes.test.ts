@@ -71,6 +71,14 @@ describe("admin section URLs", () => {
     expect(auth.requireAdmin).toHaveBeenCalledTimes(1);
   });
 
+  it("gates provider specialty suggestions on category management", async () => {
+    await expect(visit("provider-specialties")).rejects.toThrow(
+      "NEXT_REDIRECT /admin",
+    );
+    user.permissions.push("categories:manage");
+    await expect(visit("provider-specialties")).resolves.toBeNull();
+  });
+
   it("sends a section the viewer may not open back to /admin", async () => {
     // The admin secretary: queue permissions only, no users:read.
     await expect(visit("citizens")).rejects.toThrow("NEXT_REDIRECT /admin");

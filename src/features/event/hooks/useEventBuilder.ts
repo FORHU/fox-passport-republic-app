@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  needsPin,
+  saveChosenPin,
+  venueSpot,
+} from "@/features/event/lib/newPin";
 import { useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
@@ -90,7 +95,36 @@ export interface BlueprintHealthItem {
   required: boolean;
 }
 
-export function useEventBuilder() {
+/** The fields that make the builder save by itself once they change. */
+const AUTO_SAVED = [
+  "eventTitle",
+  "description",
+  "category",
+  "date",
+  "location",
+  "maxAttendees",
+  "cancellationPolicyId",
+  "targetCity",
+  "targetState",
+  "targetCountry",
+  "lat",
+  "lng",
+  "baseItems",
+] as const;
+
+/** What the builder holds now, to tell a change from filling in the form. */
+export const builderSnapshot = () => {
+  const state = useEventBuilderStore.getState();
+  return JSON.stringify(AUTO_SAVED.map((field) => state[field]));
+};
+
+/**
+ * `savedAs` is for editing a saved package: the snapshot of it as loaded, or
+ * null while it loads. Nothing saves by itself until the form differs from it,
+ * so opening a live package doesn't change it (app#610). Left out, every
+ * change is saved, as when creating one.
+ */
+export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
   const router = useRouter();
   const store = useEventBuilderStore();
   const { uploadFile } = useFileUpload();
@@ -450,9 +484,7 @@ export function useEventBuilder() {
     const score = Math.round(
       (items.filter((i) => i.met).length / items.length) * 100,
     );
-    const readyToPublish = items
-      .filter((i) => i.required)
-      .every((i) => i.met);
+    const readyToPublish = items.filter((i) => i.required).every((i) => i.met);
 
     return { score, items, readyToPublish };
   }, [
@@ -539,8 +571,11 @@ export function useEventBuilder() {
         if (item.city) store.setTargetCity(item.city);
         if (item.state) store.setTargetState(item.state);
         if (item.country) store.setTargetCountry(item.country);
-        if (item.lat != null) store.setLat(item.lat);
-        if (item.lng != null) store.setLng(item.lng);
+        // After a private Place the host chooses the pin (`NewPinPrompt`).
+        if (!store.pinCleared) {
+          if (item.lat != null) store.setLat(item.lat);
+          if (item.lng != null) store.setLng(item.lng);
+        }
       }
       return true;
     },
@@ -748,6 +783,8 @@ export function useEventBuilder() {
               }
             }
 
+            await saveChosenPin(templateId, store);
+
             // ── Assets ───────────────────────────────────────────────────────────
             const existingAssetIds: string[] = (current?.templateAssets ?? [])
               .map((ta: any) => ta.assetId)
@@ -869,9 +906,16 @@ export function useEventBuilder() {
     saveDraftRef.current = handleSaveDraft;
   });
 
+  const changedRef = useRef(false);
   // Auto-save: fire 2 seconds after the user stops editing any tracked field
   useEffect(() => {
-    if (!store.eventTitle) return;
+    if (savedAs === null) changedRef.current = false;
+    if (!store.eventTitle || savedAs === null) return;
+    if (savedAs !== undefined && !changedRef.current) {
+      if (savedAs === builderSnapshot()) return;
+      // From here on, putting a field back is a change to save too.
+      changedRef.current = true;
+    }
     const timer = setTimeout(() => {
       saveDraftRef.current({ silent: true });
     }, 2000);
@@ -890,6 +934,7 @@ export function useEventBuilder() {
     store.lat,
     store.lng,
     store.baseItems,
+    savedAs,
   ]);
 
   const handlePublish = useCallback(async () => {
@@ -924,6 +969,10 @@ export function useEventBuilder() {
     // A venue or one of the host's own Places (api#520).
     if (!venueItem && !store.placeId) {
       toast.error("Please choose a venue or one of your places for your event");
+      return;
+    }
+    if (needsPin(store) && venueSpot(store.baseItems)) {
+      toast.error("Choose a new map pin for your event first");
       return;
     }
 
@@ -1018,6 +1067,7 @@ export function useEventBuilder() {
             isOptional: false,
           });
         }
+        await saveChosenPin(created.id, store);
         // 5. Attach the other package lines via association endpoints
         try {
           for (const item of store.baseItems) {

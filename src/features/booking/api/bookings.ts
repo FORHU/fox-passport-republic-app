@@ -6,6 +6,8 @@ import type {
   BookingVisibilityBody,
   BookingVisibilityResponse,
   GuestInput,
+  InvitationClaim,
+  InvitationClaimDecision,
 } from "@/features/booking/types/booking.types";
 
 /** Who a scan was for, as the door shows them. */
@@ -185,6 +187,31 @@ export async function resendInvitation(attendeeId: string): Promise<void> {
 }
 
 /**
+ * Who asks to use one of this booking's invitations from another account
+ * (api#840). The citizen who booked only. An API without it yet has none.
+ */
+export async function fetchInvitationClaims(
+  bookingId: string,
+): Promise<InvitationClaim[]> {
+  try {
+    const resp = await api.get(`/bookings/${bookingId}/invitation-claims`);
+    return Array.isArray(resp.data?.data) ? resp.data.data : [];
+  } catch (e) {
+    if ((e as { response?: { status?: number } }).response?.status === 404) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+export async function decideInvitationClaim(
+  claimId: string,
+  decision: InvitationClaimDecision,
+): Promise<void> {
+  await api.patch(`/bookings/invitation-claims/${claimId}`, { decision });
+}
+
+/**
  * Closes a booking's guest list, so the event's host sees who is on it, or
  * opens it again (api#551). The API allows it only to the citizen who booked,
  * while the booking is live and the event hasn't started.
@@ -234,6 +261,33 @@ export interface BookingBalance {
   currency: string;
   /** Open, with something left to pay. */
   payable: boolean;
+}
+
+export interface SupplierWithdrawalPriceReview {
+  status: "pending";
+  previousTotal: number;
+  revisedTotal: number | null;
+  currency: string;
+  itemName: string;
+  createdAt: string;
+}
+
+export async function fetchSupplierWithdrawalPriceReview(
+  bookingId: string,
+): Promise<SupplierWithdrawalPriceReview | null> {
+  const resp = await api.get(
+    `/bookings/${bookingId}/supplier-withdrawal-price-review`,
+  );
+  return resp.data?.data ?? null;
+}
+
+export async function acceptSupplierWithdrawalPriceReview(
+  bookingId: string,
+): Promise<{ previousTotal: number; totalAmount: number; currency: string }> {
+  const resp = await api.post(
+    `/bookings/${bookingId}/supplier-withdrawal-price-review/accept`,
+  );
+  return resp.data?.data;
 }
 
 // What is paid and what is left on a booking of any kind, from the same
@@ -405,7 +459,10 @@ export async function reportNoShow(type: "service" | "asset", id: string) {
 export async function cancelItemBooking(
   type: "service" | "asset",
   id: string,
-): Promise<{ booking: any; refund: { amount: number; status: string } | null }> {
+): Promise<{
+  booking: any;
+  refund: { amount: number; status: string } | null;
+}> {
   const resp = await api.delete(`/${type}/bookings/${id}`);
   return resp.data?.data ?? resp.data;
 }
@@ -689,7 +746,11 @@ export async function issueItemizedRefund(
   transactionId: string,
   payload: { kind: "asset" | "service"; amount: number; reason: string },
 ): Promise<
-  RefundRecord & { assetTransactionId?: string; serviceTransactionId?: string; alreadyPaidOutWarning?: boolean }
+  RefundRecord & {
+    assetTransactionId?: string;
+    serviceTransactionId?: string;
+    alreadyPaidOutWarning?: boolean;
+  }
 > {
   const idempotencyKey =
     typeof crypto !== "undefined" && "randomUUID" in crypto

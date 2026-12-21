@@ -79,6 +79,9 @@ interface EventBuilderState {
   targetCountry: string;
   lat: number | null;
   lng: number | null;
+  /** Left a private Place, and whether a new pin was chosen (`newPin.ts`). */
+  pinCleared: boolean;
+  pinChosen: boolean;
   maxAttendees: number;
   /** Booking windows (api#675), ISO UTC; null when not set. */
   priorityOpenAt: string | null;
@@ -115,6 +118,10 @@ interface EventBuilderState {
   setTargetCountry: (country: string) => void;
   setLat: (lat: number | null) => void;
   setLng: (lng: number | null) => void;
+  /** A map pin the host chose, for everyone to see. */
+  choosePin: (lat: number, lng: number) => void;
+  /** The API says this package needs a new pin. */
+  askForPin: () => void;
   setMaxAttendees: (count: number) => void;
   /** Sets either booking-window date; a key left out keeps its value. */
   setBookingWindow: (window: {
@@ -168,6 +175,8 @@ const initialState = {
   targetCountry: "",
   lat: null as number | null,
   lng: null as number | null,
+  pinCleared: false,
+  pinChosen: false,
   maxAttendees: 100,
   priorityOpenAt: null as string | null,
   publicOpenAt: null as string | null,
@@ -203,10 +212,26 @@ export const useEventBuilderStore = create<EventBuilderState>()(
       setTargetCountry: (country) => set({ targetCountry: country }),
       setLat: (lat) => set({ lat }),
       setLng: (lng) => set({ lng }),
+      choosePin: (lat, lng) => set({ lat, lng, pinChosen: true }),
+      askForPin: () =>
+        set({ lat: null, lng: null, pinCleared: true, pinChosen: false }),
       setMaxAttendees: (count) => set({ maxAttendees: count }),
       setBookingWindow: (window) => set(window),
       setCancellationPolicyId: (id) => set({ cancellationPolicyId: id }),
-      setPlaceId: (id) => set({ placeId: id }),
+      // At a private Place the pin held here may mark it: forget it, so no
+      // later save sends it back (api#840).
+      setPlaceId: (id) =>
+        set(
+          id
+            ? {
+                placeId: id,
+                lat: null,
+                lng: null,
+                pinCleared: true,
+                pinChosen: false,
+              }
+            : { placeId: null },
+        ),
 
       // Gallery Actions
       addGalleryItem: (item) =>
@@ -277,6 +302,8 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         targetCountry: state.targetCountry,
         lat: state.lat,
         lng: state.lng,
+        pinCleared: state.pinCleared,
+        pinChosen: state.pinChosen,
         maxAttendees: state.maxAttendees,
         priorityOpenAt: state.priorityOpenAt,
         publicOpenAt: state.publicOpenAt,
