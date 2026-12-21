@@ -25,6 +25,24 @@ interface Props {
   onChanged: (request: BookingEditRequest) => void;
 }
 
+/** What was asked for, so the provider knows what they are answering. */
+function askedFor(request: BookingEditRequest): string[] {
+  const day = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
+  const { proposedStartDate: start, proposedEndDate: end } = request;
+  const dates = [...new Set([start, end].flatMap((d) => (d ? [day(d)] : [])))];
+  return [
+    ...(dates.length > 0 ? [`New dates: ${dates.join(" – ")}`] : []),
+    ...(request.proposedQuantity != null
+      ? [`New quantity: ${request.proposedQuantity}`]
+      : []),
+    ...(request.proposedGuestCount != null
+      ? [`New number of guests: ${request.proposedGuestCount}`]
+      : []),
+    ...(request.reason ? [`“${request.reason}”`] : []),
+  ];
+}
+
 export default function BookingEditRequestStatusCard({
   request,
   onChanged,
@@ -33,6 +51,8 @@ export default function BookingEditRequestStatusCard({
   const [error, setError] = useState("");
   // The API refunded the payment: the change could no longer be made.
   const [refunded, setRefunded] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
 
   if (
     !refunded &&
@@ -102,13 +122,21 @@ export default function BookingEditRequestStatusCard({
           {!request.priceQuote && request.priceDelta !== 0 && (
             <>
               {" "}
-              — price will {request.priceDelta > 0 ? "increase" : "decrease"}{" "}
-              by {formatCurrency(Math.abs(request.priceDelta))}
+              — price will {request.priceDelta > 0
+                ? "increase"
+                : "decrease"} by {formatCurrency(Math.abs(request.priceDelta))}
             </>
           )}
           .
         </p>
       )}
+
+      {request.status === "pending" &&
+        askedFor(request).map((line) => (
+          <p key={line} className="mt-1 text-sm text-white/80 break-words">
+            {line}
+          </p>
+        ))}
 
       {request.priceQuote &&
         (request.status === "pending" || waitsForPayment) &&
@@ -180,12 +208,49 @@ export default function BookingEditRequestStatusCard({
         </p>
       )}
 
-      {request.status === "pending" && request.canApprove && (
+      {request.status === "pending" && request.canApprove && declining && (
+        <div className="mt-4 space-y-3">
+          <label className="block text-sm text-white/60">
+            Why are you saying no? (optional)
+            <textarea
+              value={declineReason}
+              onChange={(e) => setDeclineReason(e.target.value)}
+              rows={2}
+              className="mt-1 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white resize-none"
+            />
+          </label>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setDeclining(false)}
+              disabled={busy}
+              className="flex-1 min-h-11 rounded-2xl border border-white/10 text-white text-sm font-bold hover:bg-white/5 disabled:opacity-60"
+            >
+              Back
+            </button>
+            <button
+              onClick={() =>
+                run(
+                  (id) =>
+                    declineBookingEditRequest(
+                      id,
+                      declineReason.trim() || undefined,
+                    ),
+                  "Couldn't decline this change.",
+                )
+              }
+              disabled={busy}
+              className="flex-1 min-h-11 rounded-2xl bg-red-500 text-white text-sm font-bold disabled:opacity-60"
+            >
+              Decline change
+            </button>
+          </div>
+        </div>
+      )}
+
+      {request.status === "pending" && request.canApprove && !declining && (
         <div className="mt-4 flex gap-3">
           <button
-            onClick={() =>
-              run(declineBookingEditRequest, "Couldn't decline this change.")
-            }
+            onClick={() => setDeclining(true)}
             disabled={busy}
             className="flex-1 min-h-11 rounded-2xl border border-white/10 text-white text-sm font-bold hover:bg-white/5 disabled:opacity-60"
           >

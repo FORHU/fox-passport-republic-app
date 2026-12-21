@@ -229,6 +229,33 @@ describe("BookingEditRequestStatusCard", () => {
     expect(screen.queryByText("Pay now")).toBeNull();
   });
 
+  it("shows the provider what was asked, and declines with their reason", async () => {
+    const asked = requestOf({
+      canApprove: true,
+      canDecline: true,
+      canWithdraw: false,
+      proposedQuantity: null,
+      proposedGuestCount: 80,
+      reason: "More people",
+    });
+    h.decline.mockResolvedValue({ ...asked, status: "declined" });
+    const onChanged = vi.fn();
+    render(
+      <BookingEditRequestStatusCard request={asked} onChanged={onChanged} />,
+    );
+    expect(screen.getByText("New number of guests: 80")).toBeInTheDocument();
+    expect(screen.getByText("“More people”")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Decline" }));
+    expect(h.decline).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText(/Why are you/), " Too many ");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Decline change" }),
+    );
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(h.decline).toHaveBeenCalledExactlyOnceWith("r1", "Too many");
+  });
+
   it("lets the provider answer, and never asks them to pay", async () => {
     const asked = requestOf({
       canApprove: true,
