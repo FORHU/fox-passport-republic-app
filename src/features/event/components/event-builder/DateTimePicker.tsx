@@ -246,6 +246,7 @@ export default function DateTimePicker({ value, onChange }: Props) {
           <button
             type="button"
             onClick={prevMonth}
+            aria-label="Previous month"
             className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors"
           >
             <ChevronLeft size={15} />
@@ -256,6 +257,7 @@ export default function DateTimePicker({ value, onChange }: Props) {
           <button
             type="button"
             onClick={nextMonth}
+            aria-label="Next month"
             className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors"
           >
             <ChevronRight size={15} />

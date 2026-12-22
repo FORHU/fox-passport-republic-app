@@ -49,6 +49,7 @@ export default function ReviewReplyModal({
         <div className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto">
           <button
             onClick={onClose}
+            aria-label="Close"
             className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -101,6 +102,7 @@ export default function ReviewReplyModal({
       <div className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto">
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors"
         >
           <X className="w-5 h-5" />

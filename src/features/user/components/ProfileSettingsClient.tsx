@@ -104,9 +104,11 @@ function SectionButton({
 }
 
 function ToggleSwitch({
+  label,
   checked,
   onChange,
 }: {
+  label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -114,6 +116,7 @@ function ToggleSwitch({
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
@@ -558,9 +561,11 @@ export default function ProfileSettingsClient({
                   <Field
                     label="Email address"
                     icon="mail"
+                    htmlFor="email"
                     hint="Contact support to change email"
                   >
                     <input
+                      id="email"
                       type="email"
                       value={profile?.email || storeUser?.email || ""}
                       disabled
@@ -638,7 +643,11 @@ export default function ProfileSettingsClient({
                       following lists are hidden from everyone else.
                     </p>
                   </div>
-                  <ToggleSwitch checked={isPrivate} onChange={setIsPrivate} />
+                  <ToggleSwitch
+                    label="Private Profile"
+                    checked={isPrivate}
+                    onChange={setIsPrivate}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3 pt-2">

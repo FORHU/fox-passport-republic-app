@@ -438,6 +438,7 @@ export function PostCard({
       {isEditing ? (
         <div className="mt-3 space-y-2">
           <textarea
+            aria-label="Edit post"
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
             rows={3}
@@ -725,7 +726,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -767,7 +768,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -813,7 +814,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -858,7 +859,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -936,6 +937,7 @@ export function PostCard({
               className="h-[18px] w-[18px] shrink-0"
               strokeWidth={2}
             />
+            <span className="sr-only">Comment</span>
             <ActionCount n={commentsCount} />
           </button>
 

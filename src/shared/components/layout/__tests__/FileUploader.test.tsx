@@ -116,7 +116,23 @@ describe("FileUploader feedback", () => {
   });
 
   it("lists every accepted format in the hint", () => {
-    render(<FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />);
+    render(
+      <FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />,
+    );
     expect(screen.getByText(/JPG, PNG, WebP, GIF or PDF/)).toBeInTheDocument();
+  });
+
+  it("names each file field after its own document (app#555)", () => {
+    render(
+      <>
+        <FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />
+        <FileUploader label="Proof of Address" onUploadComplete={vi.fn()} />
+      </>,
+    );
+    const id = screen.getByLabelText("Primary Valid ID");
+    const address = screen.getByLabelText("Proof of Address");
+    expect(id).toHaveAttribute("type", "file");
+    expect(address).toHaveAttribute("type", "file");
+    expect(id).not.toBe(address);
   });
 });

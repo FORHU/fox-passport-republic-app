@@ -1809,6 +1809,7 @@ export default function ChatPanel({
                               <button
                                 key={idx}
                                 type="button"
+                                aria-label={`Open attachment ${idx + 1} of ${m.attachmentUrls!.length}`}
                                 onClick={() =>
                                   setLightboxGallery({
                                     urls: m.attachmentUrls!,
@@ -2215,6 +2216,7 @@ export default function ChatPanel({
                     </div>
                     <button
                       onClick={handleSend}
+                      aria-label="Send message"
                       disabled={
                         !conversationId ||
                         (!content.trim() && pendingAttachments.length === 0) ||

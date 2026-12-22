@@ -109,6 +109,7 @@ export default function ProposePartnershipModal({
           <h2 className="text-xl font-bold text-white">Propose Partnership</h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-2 text-white/50 hover:text-white rounded-full hover:bg-white/5"
           >
             <X className="w-5 h-5" />
