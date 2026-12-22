@@ -17,6 +17,7 @@ import type { AppointmentTarget } from "@/features/appointment/api/appointments"
 import { fetchVenuesByHostId } from "@/features/venue/api/venues";
 import { fetchOrganizerEvents } from "@/features/event/api/events";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { lastDayOf } from "@/shared/lib/bookingDates";
 
 /**
  * One place to add Organizers and Check-in Helpers to everything you own
@@ -28,8 +29,8 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
  * it lives here and not inside any one of them.
  */
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
+function formatDate(at: string | Date) {
+  return new Date(at).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -77,7 +78,7 @@ export default function TeamPageClient() {
       key: `event:${e.id}`,
       target: { type: "event", id: e.id },
       name: e.name,
-      detail: `${formatDate(e.startAt)} – ${formatDate(e.endAt)}`,
+      detail: `${formatDate(e.startAt)} – ${formatDate(lastDayOf(e.startAt, e.endAt))}`,
     }));
 
   const loading = venues.isLoading || events.isLoading;

@@ -24,6 +24,7 @@ import { GuestPassCard } from "./guests/GuestPassCard";
 import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
+import { isMidnight, lastDayOf } from "@/shared/lib/bookingDates";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
@@ -66,14 +67,24 @@ export interface BookingMessageContext {
   contextLabel: string;
 }
 
-function ClockTime({ at }: { at: string | null | undefined }) {
+function ClockTime({
+  at,
+  isEnd = false,
+}: {
+  at: string | null | undefined;
+  /** Under the last day, "12:00 AM" would read as that morning. */
+  isEnd?: boolean;
+}) {
   if (!at) return null;
+  const time = new Date(at);
   return (
     <p className="text-sm text-text-muted">
-      {new Date(at).toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      })}
+      {isEnd && isMidnight(time)
+        ? "Midnight"
+        : time.toLocaleTimeString(undefined, {
+            hour: "numeric",
+            minute: "2-digit",
+          })}
     </p>
   );
 }
@@ -496,14 +507,17 @@ export default function BookingDetailClient({
                 </p>
                 <p className="text-white font-semibold">
                   {booking.endAt
-                    ? new Date(booking.endAt).toLocaleDateString(undefined, {
+                    ? lastDayOf(
+                        booking.startAt ?? booking.endAt,
+                        booking.endAt,
+                      ).toLocaleDateString(undefined, {
                         month: "long",
                         day: "numeric",
                         year: "numeric",
                       })
                     : "—"}
                 </p>
-                {isAtPlace && <ClockTime at={booking.endAt} />}
+                {isAtPlace && <ClockTime at={booking.endAt} isEnd />}
               </div>
               <div>
                 <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
