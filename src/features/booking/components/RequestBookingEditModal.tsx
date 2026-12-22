@@ -2,9 +2,13 @@
 
 import React, { useState, useId } from "react";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
+import { formatCurrency } from "@/shared/lib/currency";
+import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { createBookingEditRequest } from "@/features/booking/api/bookings";
 import { dayKey, lastDayOf, moveByDays } from "@/shared/lib/bookingDates";
+import { useBookingChangePrice } from "@/features/booking/hooks/useBookingChangePrice";
 import type { BookingEditRequest } from "@/features/booking/types/booking.types";
+import BookingChangePrice from "./BookingChangePrice";
 
 type BookingType = "service" | "asset" | "booking";
 
@@ -31,9 +35,7 @@ export default function RequestBookingEditModal({
   onSubmitted,
 }: Props) {
   const isAsset = bookingType === "asset";
-  // A quantity multiplier (proposedQuantity) only ever applies to an Asset
-  // booking; both Service and direct-venue Booking guest counts are
-  // capacity/informational only (proposedGuestCount, no price impact).
+  // Gear counts units; a service or venue booking counts guests.
   const isAssetQuantity = isAsset;
   // A direct-venue Booking has a real end date too, same as an Asset
   // booking — only a Service booking's end date is optional/absent.
@@ -52,11 +54,6 @@ export default function RequestBookingEditModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const hasChanges =
-    quantityOrGuests !== currentQuantityOrGuestCount ||
-    startDate !== bookedStart ||
-    (!!currentEndDate && endDate !== bookedEnd);
-
   // The booking keeps its time of day on its new dates. Without an end date to
   // pick, it keeps its length too: its end moves with its start.
   const proposedDates = () => {
@@ -68,7 +65,7 @@ export default function RequestBookingEditModal({
     if (!showEndDate) {
       if (movedStart && currentEndDate)
         movedEnd = moveByDays(currentEndDate, bookedStart, startDate);
-    } else if (endDate && endDate !== bookedEnd) {
+    } else if (endDate !== bookedEnd) {
       movedEnd = currentEndDate
         ? moveByDays(currentEndDate, bookedEnd, endDate)
         : new Date(`${endDate}T23:59:59`);
@@ -78,48 +75,56 @@ export default function RequestBookingEditModal({
       proposedEndDate: movedEnd?.toISOString(),
     };
   };
+  const needsDates = !startDate || (!!bookedEnd && !endDate);
+  const endsBeforeStart = showEndDate && !!endDate && endDate < startDate;
+  const counted = quantityOrGuests !== currentQuantityOrGuestCount;
+  const datesMoved = startDate !== bookedStart || endDate !== bookedEnd;
+  const change =
+    !needsDates && !endsBeforeStart && (counted || datesMoved)
+      ? {
+          bookingKind: bookingType,
+          bookingId,
+          ...(counted &&
+            (isAssetQuantity
+              ? { proposedQuantity: quantityOrGuests }
+              : { proposedGuestCount: quantityOrGuests })),
+          ...proposedDates(),
+        }
+      : null;
+  const price = useBookingChangePrice(change);
+  const { quote } = price;
 
   const handleSubmit = async () => {
-    if (!hasChanges) {
-      setError("Change something before submitting.");
-      return;
-    }
-    if (!startDate || (bookedEnd && !endDate)) {
-      setError("Choose a date.");
-      return;
-    }
-    if (showEndDate && endDate && endDate < startDate) {
-      setError("The end date must be on or after the start date.");
-      return;
-    }
+    if (!change || !quote) return;
     setSubmitting(true);
     setError("");
     try {
       const request = await createBookingEditRequest({
-        bookingKind: bookingType,
-        bookingId,
-        proposedQuantity:
-          isAssetQuantity && quantityOrGuests !== currentQuantityOrGuestCount
-            ? quantityOrGuests
-            : undefined,
-        proposedGuestCount:
-          !isAssetQuantity && quantityOrGuests !== currentQuantityOrGuestCount
-            ? quantityOrGuests
-            : undefined,
-        ...proposedDates(),
+        ...change,
+        quotedDelta: quote.priceDelta,
         reason: reason || undefined,
       });
       onSubmitted(request);
-    } catch (e: any) {
-      setError(getApiErrorMessage(e, "Couldn't submit your request. Check the dates and try again."));
+    } catch (e) {
+      if (!price.handlePriceChanged(e)) {
+        setError(
+          getApiErrorMessage(
+            e,
+            "Couldn't submit your request. Check the dates and try again.",
+          ),
+        );
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
+  const signed = (n: number) =>
+    `${n < 0 ? "-" : ""}${formatCurrency(Math.abs(n), quote?.currency)}`;
+
   return (
     <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-      <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300">
+      <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-4 duration-300">
         <div className="mb-6">
           <span className="material-symbols-outlined text-accent text-4xl block mb-3">
             edit_calendar
@@ -128,9 +133,9 @@ export default function RequestBookingEditModal({
             Request a Change
           </h3>
           <p className="text-sm text-text-muted leading-relaxed">
-            Propose a new {isAssetQuantity ? "quantity or " : ""}date. The provider
-            has to approve it before anything changes — if the price moves,
-            you&apos;ll be charged or refunded the difference.
+            Ask for {isAssetQuantity ? "another quantity" : "another guest count"}{" "}
+            or new dates. What you already booked keeps its price: you only pay
+            for what you add. Nothing changes until the provider approves it.
           </p>
         </div>
 
@@ -142,6 +147,7 @@ export default function RequestBookingEditModal({
             <div className="flex items-center gap-3">
               <button
                 type="button"
+                aria-label={isAssetQuantity ? "One less" : "One guest less"}
                 onClick={() =>
                   setQuantityOrGuests((q) => Math.max(1, q - 1))
                 }
@@ -154,6 +160,7 @@ export default function RequestBookingEditModal({
               </span>
               <button
                 type="button"
+                aria-label={isAssetQuantity ? "One more" : "One guest more"}
                 onClick={() => setQuantityOrGuests((q) => q + 1)}
                 className="h-9 w-9 rounded-xl border border-white/10 text-white flex items-center justify-center hover:bg-white/5"
               >
@@ -202,6 +209,44 @@ export default function RequestBookingEditModal({
             />
           </div>
 
+          <div
+            aria-live="polite"
+            aria-busy={price.isLoading}
+            className="rounded-xl border border-white/10 p-4 space-y-3"
+          >
+            {price.changedFrom !== null && quote && (
+              <InlineAlert tone="warning">
+                The price difference changed from {signed(price.changedFrom)} to{" "}
+                {signed(quote.priceDelta)}. Nothing was sent. Check it, then send
+                again.
+              </InlineAlert>
+            )}
+            {quote ? (
+              <BookingChangePrice quote={quote} />
+            ) : price.error ? (
+              <>
+                <InlineAlert tone="error">{price.error}</InlineAlert>
+                <button
+                  type="button"
+                  onClick={price.retry}
+                  className="min-h-11 w-full rounded-xl border border-white/15 px-4 text-sm font-bold text-white hover:bg-white/5"
+                >
+                  Try again
+                </button>
+              </>
+            ) : (
+              <p className="text-sm text-text-muted">
+                {price.isLoading
+                  ? "Working out the price…"
+                  : needsDates
+                    ? "Choose a date."
+                    : endsBeforeStart
+                    ? "The end date must be on or after the start date."
+                    : "Change something to see what it costs."}
+              </p>
+            )}
+          </div>
+
           {error && (
             <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
               <span className="material-symbols-outlined text-red-400 text-[16px] mt-0.5 shrink-0">
@@ -221,7 +266,7 @@ export default function RequestBookingEditModal({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || !quote}
             className="flex-1 py-3 rounded-2xl bg-accent text-black font-bold text-sm active:scale-95 transition-all disabled:opacity-60"
           >
             {submitting ? "Submitting..." : "Send Request"}

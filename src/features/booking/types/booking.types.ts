@@ -38,6 +38,32 @@ export type BookingEditRequestStatus =
  * derived on the frontend — see docs/adr/0003-booking-edit-requests.md in
  * the API repo.
  */
+/**
+ * What a change to a booking costs (api#851). Only what is added is charged, at
+ * today's price, and only what is taken off is refunded.
+ */
+export interface BookingChangeQuote {
+  currency: string;
+  currentTotal: number;
+  added: {
+    itemsAmount: number;
+    platformFeeAmount: number;
+    totalAmount: number;
+  };
+  removed: {
+    itemsAmount: number;
+    discountAmount: number;
+    platformFeeAmount: number;
+    refundPercent: number;
+    totalAmount: number;
+  };
+  /** Paid when positive, refunded when negative. */
+  priceDelta: number;
+  newTotal: number;
+  paymentRequired: boolean;
+  lines: { kind: "addition" | "reduction"; item: "base" | "extra_guest" }[];
+}
+
 export interface BookingEditRequest {
   id: string;
   assetBookingId: string | null;
@@ -54,6 +80,8 @@ export interface BookingEditRequest {
   currentTotalAmount: number;
   proposedTotalAmount: number;
   priceDelta: number;
+  /** What it was asked for at; null for a request made before quotes. */
+  priceQuote?: BookingChangeQuote | null;
 
   reason: string | null;
   declineReason: string | null;

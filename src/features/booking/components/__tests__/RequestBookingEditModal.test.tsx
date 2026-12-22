@@ -7,12 +7,17 @@ import {
   it,
   vi,
 } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import RequestBookingEditModal from "../RequestBookingEditModal";
 
-const { create } = vi.hoisted(() => ({ create: vi.fn() }));
+const { create, preview } = vi.hoisted(() => ({
+  create: vi.fn(),
+  preview: vi.fn(),
+}));
 vi.mock("@/features/booking/api/bookings", () => ({
   createBookingEditRequest: create,
+  previewBookingChange: preview,
 }));
 
 const tz = process.env.TZ;
@@ -24,6 +29,16 @@ afterAll(() => {
 });
 beforeEach(() => {
   create.mockReset().mockResolvedValue({ id: "request-1" });
+  preview.mockReset().mockResolvedValue({
+    currency: "PHP",
+    currentTotal: 100,
+    added: { itemsAmount: 0, platformFeeAmount: 0, totalAmount: 0 },
+    removed: { refundPercent: 100, totalAmount: 0 },
+    priceDelta: 0,
+    newTotal: 100,
+    paymentRequired: false,
+    lines: [],
+  });
 });
 
 type Props = React.ComponentProps<typeof RequestBookingEditModal>;
@@ -43,22 +58,26 @@ const service: Partial<Props> = {
 
 const open = (props: Partial<Props>) =>
   render(
-    <RequestBookingEditModal
-      bookingType="booking"
-      bookingId="b1"
-      currentQuantityOrGuestCount={2}
-      currentStartDate=""
-      currentEndDate={null}
-      onClose={vi.fn()}
-      onSubmitted={vi.fn()}
-      {...props}
-    />,
+    <QueryClientProvider client={new QueryClient()}>
+      <RequestBookingEditModal
+        bookingType="booking"
+        bookingId="b1"
+        currentQuantityOrGuestCount={2}
+        currentStartDate=""
+        currentEndDate={null}
+        onClose={vi.fn()}
+        onSubmitted={vi.fn()}
+        {...props}
+      />
+    </QueryClientProvider>,
   );
 const pick = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const send = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Send Request" }));
+const button = () => screen.getByRole("button", { name: "Send Request" });
+/** Once the price of the change is there. */
 const sent = async () => {
+  await waitFor(() => expect(button()).toBeEnabled());
+  fireEvent.click(button());
   await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   return create.mock.calls[0][0];
 };
@@ -73,7 +92,6 @@ describe("the dates of a change request (app#618)", () => {
 
       pick("Start Date", "2027-01-20");
       pick("End Date", "2027-01-21");
-      send();
       expect(await sent()).toMatchObject({
         proposedStartDate: "2027-01-19T16:00:00.000Z",
         proposedEndDate: "2027-01-21T15:59:59.000Z",
@@ -84,7 +102,6 @@ describe("the dates of a change request (app#618)", () => {
   it("sends only the date that changed", async () => {
     open(venue);
     pick("End Date", "2027-01-12");
-    send();
     expect(await sent()).toMatchObject({
       proposedStartDate: undefined,
       proposedEndDate: "2027-01-12T15:59:59.000Z",
@@ -95,7 +112,6 @@ describe("the dates of a change request (app#618)", () => {
     open(service);
     expect(screen.getByLabelText("Date")).toHaveValue("2027-01-10");
     pick("Date", "2027-01-08");
-    send();
     expect(await sent()).toMatchObject({
       proposedStartDate: "2027-01-08T07:00:00.000Z",
       proposedEndDate: "2027-01-08T10:00:00.000Z",
@@ -105,14 +121,13 @@ describe("the dates of a change request (app#618)", () => {
   it("sends no end for a service that has none", async () => {
     open({ ...service, currentEndDate: null });
     pick("Date", "2027-01-12");
-    send();
     expect((await sent()).proposedEndDate).toBeUndefined();
   });
 
   it("asks for a date when one was cleared", () => {
     open(venue);
     pick("End Date", "");
-    send();
+    expect(button()).toBeDisabled();
     expect(screen.getByText("Choose a date.")).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
   });
