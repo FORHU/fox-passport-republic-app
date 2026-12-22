@@ -4,7 +4,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 
 import { Money } from "@/shared/components/ui/Money";
-import { venueRateUnit } from "@/features/venue/helpers/rateUnit";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 interface VenueBookingWidgetProps {
   venueId: string;
@@ -32,7 +32,7 @@ export function BookingWidget({
 }: VenueBookingWidgetProps) {
   const router = useRouter();
 
-  const rateLabel = venueRateUnit(billingRate);
+  const rateLabel = rateUnit(billingRate);
 
   return (
     <div className="relative lg:top-8 w-full max-w-lg mx-auto lg:max-w-none">

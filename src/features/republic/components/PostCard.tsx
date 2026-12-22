@@ -44,6 +44,7 @@ import { MediaTile } from "@/shared/components/ui/MediaTile";
 import { FeedVideo } from "./FeedVideo";
 import { useSuspendFeedAutoplay } from "../hooks/useFeedVideoAutoplay";
 import { isVideoUrl } from "@/shared/lib/media";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 // Single-choice voting UI — tapping an option you already picked toggles
 // your vote off (see FeedRepo.voteOnPoll), tapping another moves it there.
@@ -700,7 +701,7 @@ export function PostCard({
               <span>📍 {post.venue.city}</span>
               <span>👥 Up to {post.venue.capacity} guests</span>
               <span className="text-lime-400 font-bold">
-                <Money amount={post.venue.price} /> / {post.venue.billingRate}
+                <Money amount={post.venue.price} /> / {rateUnit(post.venue.billingRate)}
               </span>
             </div>
           </div>
@@ -743,7 +744,7 @@ export function PostCard({
               </span>
             </div>
             <p className="text-xs text-lime-400 font-bold mt-1">
-              <Money amount={post.asset.price} /> / {post.asset.billingRate}
+              <Money amount={post.asset.price} /> / {rateUnit(post.asset.billingRate)}
             </p>
           </div>
 
@@ -788,7 +789,7 @@ export function PostCard({
               <span>📍 {post.service.city}</span>
               <span className="text-lime-400 font-bold">
                 <Money amount={post.service.price} /> /{" "}
-                {post.service.billingRate}
+                {rateUnit(post.service.billingRate)}
               </span>
             </div>
           </div>

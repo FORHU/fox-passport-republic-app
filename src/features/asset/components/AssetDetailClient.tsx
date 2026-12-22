@@ -11,6 +11,7 @@ import type { BackendAsset } from "@/shared/lib/api-types";
 import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 function getFeatures(asset: BackendAsset) {
   const features = [];
@@ -20,7 +21,7 @@ function getFeatures(asset: BackendAsset) {
   if (asset.billingRate)
     features.push({
       icon: "schedule",
-      text: `Billed per ${asset.billingRate.replace("per_", "")}`,
+      text: `Billed per ${rateUnit(asset.billingRate)}`,
     });
   features.push({ icon: "support_agent", text: "Owner On-call Support" });
   return features;
@@ -78,7 +79,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
   const galleryImages =
     images.length > 1 ? images : [mainImage, mainImage, mainImage, mainImage];
   const price = Number(asset.price ?? 0);
-  const billingUnit = asset.billingRate?.replace("per_", "") ?? "day";
+  const billingUnit = rateUnit(asset.billingRate);
   const features = getFeatures(asset);
   const ownerName = asset.ownerId
     ? `Provider #${asset.ownerId}`

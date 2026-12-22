@@ -7,6 +7,7 @@ import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFavorites } from "@/shared/hooks/useFavorites";
 import { toast } from "sonner";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 interface MobileVenueDetailProps {
   venue?: any;
@@ -324,7 +325,7 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
               }}
             >
               <Money amount={price} />
-              /night
+              /{rateUnit(venue?.billingRate)}
             </p>
           </div>
           <button

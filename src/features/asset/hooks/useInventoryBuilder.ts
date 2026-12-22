@@ -12,6 +12,7 @@ import {
   ASSET_CATEGORIES,
   STATUSES,
   ASSET_STATUS_TO_API,
+  INVENTORY_RATE_MAP,
   ListingType,
 } from "@/features/asset/data/listingBuilderData";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
@@ -217,11 +218,6 @@ export function useInventoryBuilder() {
       const userId = getUserId();
       if (!userId) throw new Error("Not authenticated");
 
-      const unitMap: Record<string, string> = {
-        "Per Item / Day": "daily",
-        "Per Item / Event": "one_time",
-        "Flat Rate": "one_time",
-      };
       const parsedPrice = Number(store.price) || 0;
       // A failed upload mustn't cost the user their progress: save the draft
       // without the image and say so.
@@ -240,7 +236,7 @@ export function useInventoryBuilder() {
           description: store.description || undefined,
           condition: store.condition || undefined,
           price: parsedPrice > 0 ? parsedPrice : 0,
-          billingRate: unitMap[store.unit] || "daily",
+          billingRate: INVENTORY_RATE_MAP[store.unit] || "daily",
           city: store.city || undefined,
           state: store.state || undefined,
           country: store.country || undefined,
@@ -258,7 +254,7 @@ export function useInventoryBuilder() {
           condition: store.condition || "good",
           category: store.category || "other",
           price: parsedPrice > 0 ? parsedPrice : 0,
-          billingRate: unitMap[store.unit] || "daily",
+          billingRate: INVENTORY_RATE_MAP[store.unit] || "daily",
           city: store.city || undefined,
           state: store.state || undefined,
           country: store.country || undefined,
@@ -348,13 +344,6 @@ export function useInventoryBuilder() {
         throw new Error("User not authenticated");
       }
 
-      // Map unit to backend unit/rate value
-      const unitMap: Record<string, string> = {
-        "Per Item / Day": "daily",
-        "Per Item / Event": "one_time",
-        "Flat Rate": "one_time",
-      };
-
       const parsedPrice =
         typeof store.price === "string"
           ? parseFloat(store.price)
@@ -385,7 +374,7 @@ export function useInventoryBuilder() {
           condition: store.condition,
           category: store.category,
           price: parsedPrice,
-          billingRate: unitMap[store.unit] || "daily",
+          billingRate: INVENTORY_RATE_MAP[store.unit] || "daily",
           city: store.city || undefined,
           state: store.state || undefined,
           country: store.country || undefined,

@@ -27,6 +27,7 @@ import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFoxerUnavailableDates } from "@/shared/hooks/useAvailability";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 type StyleKind = "package" | "venue" | "gear" | "service";
 
@@ -1199,7 +1200,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                                     <p className="text-xs text-white/50 mt-0.5">
                                       <Money amount={item.price} />
                                       {item.billingRate
-                                        ? ` / ${item.billingRate}`
+                                        ? ` / ${rateUnit(item.billingRate)}`
                                         : ""}
                                     </p>
                                   )}
