@@ -43,13 +43,19 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
   const totalQty = availabilityQuery.data?.totalQty ?? 0;
   const fieldId = useId();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<{ dates?: string; address?: string }>(
-    {},
-  );
+  const [errors, setErrors] = useState<{
+    dates?: string;
+    times?: string;
+    address?: string;
+  }>({});
 
   // Form state
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  // Hourly gear is charged for the hours between pickup and return, so the
+  // person says when (app#621). Other rates book whole days.
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">(
     "delivery",
@@ -84,20 +90,32 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
   // Capping the stepper here stops that state from happening at all. `0`
   // means "not loaded yet", not "no stock", so it's treated as unbounded.
   const maxQty = totalQty > 0 ? totalQty : undefined;
+  const hourly = asset?.billingRate === "hourly";
+  const pickupAt =
+    startDate && (!hourly || startTime)
+      ? new Date(`${startDate}T${hourly ? startTime : "00:00"}:00`)
+      : null;
+  const returnAt =
+    endDate && (!hourly || endTime)
+      ? new Date(`${endDate}T${hourly ? `${endTime}:00` : "23:59:59"}`)
+      : null;
+  const timesBackwards =
+    hourly && !!pickupAt && !!returnAt && returnAt <= pickupAt;
   const price = usePriceQuote(
     "asset",
-    asset && startDate && endDate
+    asset && pickupAt && returnAt && !timesBackwards
       ? {
           assetId: asset.id,
-          startDate: new Date(`${startDate}T00:00:00`).toISOString(),
-          endDate: new Date(`${endDate}T23:59:59`).toISOString(),
+          startDate: pickupAt.toISOString(),
+          endDate: returnAt.toISOString(),
           quantity,
         }
       : null,
     previewAssetBookingPrice,
   );
   const { quote } = price;
-  const datesPicked = !!startDate && !!endDate;
+  // Without its times, hourly gear has no price yet; booking says what's missing.
+  const datesPicked = !!pickupAt && !!returnAt && !timesBackwards;
 
   const imageUrl =
     asset?.images?.[0]?.url ?? asset?.images?.[0]?.imageUrl ?? null;
@@ -108,6 +126,10 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
       newErrors.dates = !startDate
         ? "Please select a pickup date."
         : "Please select a return date.";
+    if (hourly && (!startTime || !endTime))
+      newErrors.times = "Please choose a pickup and a return time.";
+    else if (timesBackwards)
+      newErrors.times = "The return time must be after the pickup time.";
     if (fulfillment === "delivery" && !deliveryAddress.trim())
       newErrors.address = "Please enter a delivery address.";
     if (Object.keys(newErrors).length > 0) {
@@ -367,6 +389,49 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                     </span>
                     Fully-booked dates shown in red — increasing quantity may
                     reveal more unavailable days
+                  </p>
+                )}
+                {hourly && (
+                  <div className="grid sm:grid-cols-2 gap-4 mt-4">
+                    {(
+                      [
+                        ["start", "Pickup time", startTime, setStartTime],
+                        ["end", "Return time", endTime, setEndTime],
+                      ] as const
+                    ).map(([key, label, value, set]) => (
+                      <div key={key} className="space-y-2">
+                        <label
+                          htmlFor={`${fieldId}-${key}time`}
+                          className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                        >
+                          {label}
+                        </label>
+                        <input
+                          id={`${fieldId}-${key}time`}
+                          type="time"
+                          value={value}
+                          onChange={(e) => {
+                            set(e.target.value);
+                            setErrors((er) => ({ ...er, times: undefined }));
+                          }}
+                          className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 text-white focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-all scheme:dark"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(errors.times ||
+                  (timesBackwards &&
+                    "The return time must be after the pickup time.")) && (
+                  <p
+                    role="alert"
+                    className="text-xs text-red-400 mt-2 flex items-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">
+                      error
+                    </span>
+                    {errors.times ||
+                      "The return time must be after the pickup time."}
                   </p>
                 )}
                 <ScheduleConflictWarning conflicts={scheduleConflicts} />

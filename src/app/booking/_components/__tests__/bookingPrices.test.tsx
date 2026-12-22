@@ -89,6 +89,9 @@ vi.mock("@/features/booking/components/AvailabilityCalendar", () => ({
         <button onClick={() => p.onChange!(["2027-01-13", "2027-01-10"])}>
           two days
         </button>
+        <button onClick={() => p.onChange!(["2027-01-11", "2027-01-10"])}>
+          days in a row
+        </button>
       </>
     ) : (
       <button
@@ -214,9 +217,9 @@ describe("a service", () => {
     });
   });
 
-  it("asks for the whole stretch between separate days, and says so", async () => {
+  it("books days in a row as one stretch, and says so", async () => {
     h.api.previewServiceBookingPrice.mockResolvedValue(quoteFor());
-    await open("two days");
+    await open("days in a row");
     expect(screen.getByText(/booked as one stretch/)).toBeInTheDocument();
     await waitFor(() =>
       expect(h.api.previewServiceBookingPrice).toHaveBeenCalled(),
@@ -224,7 +227,34 @@ describe("a service", () => {
     const { scheduledDate, endDate } =
       h.api.previewServiceBookingPrice.mock.calls[0][0];
     expect(new Date(scheduledDate)).toEqual(new Date("2027-01-10T18:00:00"));
-    expect(new Date(endDate)).toEqual(new Date("2027-01-13T21:00:00"));
+    expect(new Date(endDate)).toEqual(new Date("2027-01-11T21:00:00"));
+  });
+
+  it("won't book days with a gap, so the time between isn't charged (app#621)", async () => {
+    h.api.previewServiceBookingPrice.mockResolvedValue(quoteFor());
+    await open("two days");
+    expect(
+      screen.getByText(/Days with a gap between them can't be one booking/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/booked as one stretch/)).not.toBeInTheDocument();
+    expect(h.api.previewServiceBookingPrice).not.toHaveBeenCalled();
+    expect(h.api.bookService).not.toHaveBeenCalled();
+  });
+
+  it("books an hourly service for one day only (app#621)", async () => {
+    h.listing.billingRate = "hourly";
+    h.api.previewServiceBookingPrice.mockResolvedValue(
+      quoteFor({ billingRate: "hourly", periods: 3 }),
+    );
+    await open("days in a row");
+    expect(
+      screen.getByText(/An hourly service is booked for one day at a time/),
+    ).toBeInTheDocument();
+    expect(h.api.previewServiceBookingPrice).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText("one day"));
+    await waitFor(() =>
+      expect(h.api.previewServiceBookingPrice).toHaveBeenCalled(),
+    );
   });
 
   it("says the price couldn't be worked out, blocks booking, and tries again", async () => {
@@ -302,6 +332,8 @@ describe("gear", () => {
     );
     h.api.bookAsset.mockResolvedValue({ id: "b2", totalAmount: 777.77 });
     await open();
+    await userEvent.type(screen.getByLabelText("Pickup time"), "09:00");
+    await userEvent.type(screen.getByLabelText("Return time"), "09:00");
     expect(
       await screen.findByText("₱700.00 × 48 hours × 2"),
     ).toBeInTheDocument();
@@ -314,6 +346,44 @@ describe("gear", () => {
     const sent = h.api.bookAsset.mock.calls[0][0];
     expect(sent.quotedTotal).toBe(777.77);
     expect(sent).not.toHaveProperty("totalAmount");
+  });
+
+  it("asks hourly gear for its pickup and return times (app#621)", async () => {
+    h.listing.billingRate = "hourly";
+    h.api.previewAssetBookingPrice.mockResolvedValue(
+      quoteFor({ billingRate: "hourly", periods: 30 }),
+    );
+    await open();
+    expect(h.api.previewAssetBookingPrice).not.toHaveBeenCalled();
+    await userEvent.click(pay());
+    expect(
+      await screen.findByText("Please choose a pickup and a return time."),
+    ).toBeInTheDocument();
+    expect(h.api.bookAsset).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText("Pickup time"), "15:00");
+    await userEvent.type(screen.getByLabelText("Return time"), "21:00");
+    await waitFor(() =>
+      expect(h.api.previewAssetBookingPrice).toHaveBeenCalled(),
+    );
+    const { startDate, endDate } =
+      h.api.previewAssetBookingPrice.mock.calls.at(-1)![0];
+    expect(new Date(startDate)).toEqual(new Date("2027-01-10T15:00:00"));
+    expect(new Date(endDate)).toEqual(new Date("2027-01-11T21:00:00"));
+  });
+
+  it("books other gear by whole days, with no times asked", async () => {
+    h.listing.billingRate = "daily";
+    h.api.previewAssetBookingPrice.mockResolvedValue(quoteFor());
+    await open();
+    expect(screen.queryByLabelText("Pickup time")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(h.api.previewAssetBookingPrice).toHaveBeenCalled(),
+    );
+    const { startDate, endDate } =
+      h.api.previewAssetBookingPrice.mock.calls[0][0];
+    expect(new Date(startDate)).toEqual(new Date("2027-01-10T00:00:00"));
+    expect(new Date(endDate)).toEqual(new Date("2027-01-11T23:59:59"));
   });
 
   it("stays on the page and says why when the API refuses", async () => {
