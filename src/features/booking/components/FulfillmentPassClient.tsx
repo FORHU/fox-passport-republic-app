@@ -12,6 +12,7 @@ import {
   cancelItemBooking,
   getBookingEditRequest,
 } from "@/features/booking/api/bookings";
+import { itemBookingIsOver } from "@/features/booking/utils/itemBookingOver";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import type {
@@ -175,7 +176,10 @@ export default function FulfillmentPassClient({
   const isActive = status === "active";
   const canConfirm = status === "confirmed";
   const canDispute = ["confirmed", "active"].includes(status);
-  const canCancel = ["pending", "confirmed", "active"].includes(status);
+  // Once it is over it can't be cancelled (api#894): Report a Problem stays.
+  const canCancel =
+    ["pending", "confirmed", "active"].includes(status) &&
+    !itemBookingIsOver(bookingType, booking);
   const hasActiveEditRequest =
     editRequest &&
     ["pending", "approved"].includes(editRequest.status) &&
@@ -564,7 +568,7 @@ export default function FulfillmentPassClient({
           bookingType={bookingType}
           bookingId={bookingId}
           currentQuantityOrGuestCount={
-            isService ? booking.guestCount ?? 1 : booking.quantity ?? 1
+            isService ? (booking.guestCount ?? 1) : (booking.quantity ?? 1)
           }
           currentStartDate={
             isService ? booking.scheduledDate : booking.startDate
@@ -627,8 +631,8 @@ export default function FulfillmentPassClient({
               </h3>
               <p className="text-sm text-text-muted leading-relaxed">
                 Your refund, if any, follows the provider&apos;s cancellation
-                policy — the closer to your date, the less may come back.
-                This can&apos;t be undone.
+                policy — the closer to your date, the less may come back. This
+                can&apos;t be undone.
               </p>
             </div>
             <div className="flex gap-3">
