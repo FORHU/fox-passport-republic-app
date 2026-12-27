@@ -7,6 +7,8 @@ const RATE_UNITS: Record<string, string> = {
   yearly: "year",
   // Charged once, however long the booking is.
   one_time: "booking",
+  // One price for the booking, whatever the quantity (api#859).
+  flat: "booking",
 };
 
 /**
@@ -26,6 +28,7 @@ const PERIODS: Record<string, string> = {
   monthly: "month",
   yearly: "year",
   one_time: "booking",
+  flat: "booking",
 };
 
 /** What a quote charges for: "3 hours", or "1 booking" for a one-time rate. */
