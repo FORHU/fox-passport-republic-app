@@ -10,6 +10,9 @@ import {
 } from "@/features/event/data/eventBuilderData";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 
+/** How a package's price is charged (the API's PackageBilling, api#858). */
+export type PackageBilling = "per_day" | "per_event";
+
 const STORAGE_NAME = "fp-event-builder";
 
 /**
@@ -83,6 +86,11 @@ interface EventBuilderState {
   pinCleared: boolean;
   pinChosen: boolean;
   maxAttendees: number;
+  /**
+   * How the package's price is charged (api#858): for each day booked, or
+   * once for the whole event.
+   */
+  billing: PackageBilling;
   /** Booking windows (api#675), ISO UTC; null when not set. */
   priorityOpenAt: string | null;
   publicOpenAt: string | null;
@@ -123,6 +131,7 @@ interface EventBuilderState {
   /** The API says this package needs a new pin. */
   askForPin: () => void;
   setMaxAttendees: (count: number) => void;
+  setBilling: (billing: PackageBilling) => void;
   /** Sets either booking-window date; a key left out keeps its value. */
   setBookingWindow: (window: {
     priorityOpenAt?: string | null;
@@ -178,6 +187,7 @@ const initialState = {
   pinCleared: false,
   pinChosen: false,
   maxAttendees: 100,
+  billing: "per_day" as PackageBilling,
   priorityOpenAt: null as string | null,
   publicOpenAt: null as string | null,
   gallery: [],
@@ -216,6 +226,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
       askForPin: () =>
         set({ lat: null, lng: null, pinCleared: true, pinChosen: false }),
       setMaxAttendees: (count) => set({ maxAttendees: count }),
+      setBilling: (billing) => set({ billing }),
       setBookingWindow: (window) => set(window),
       setCancellationPolicyId: (id) => set({ cancellationPolicyId: id }),
       // At a private Place the pin held here may mark it: forget it, so no
@@ -305,6 +316,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         pinCleared: state.pinCleared,
         pinChosen: state.pinChosen,
         maxAttendees: state.maxAttendees,
+        billing: state.billing,
         priorityOpenAt: state.priorityOpenAt,
         publicOpenAt: state.publicOpenAt,
         cancellationPolicyId: state.cancellationPolicyId,

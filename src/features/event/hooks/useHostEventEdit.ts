@@ -254,6 +254,8 @@ export function useHostEventEdit(eventId: string) {
         isPublic: false,
         maxAttendees:
           builder.maxAttendees > 0 ? builder.maxAttendees : undefined,
+        // Per day or per event (api#858), loaded with the package below.
+        billing: builder.billing,
         // Booking windows (api#675), loaded with the package below; null
         // clears a date.
         priorityOpenAt: builder.priorityOpenAt,
@@ -416,6 +418,10 @@ export function useHostEventEdit(eventId: string) {
         }
         builder.setMaxAttendees(
           Number(found?.maxAttendees ?? found?.capacity ?? 100) || 100,
+        );
+        // This package's own billing (api#858); an older API sends none.
+        builder.setBilling(
+          found?.billing === "per_event" ? "per_event" : "per_day",
         );
         // This package's own booking windows (api#675), not whatever the
         // persisted builder last held: saving sends them back as they are.

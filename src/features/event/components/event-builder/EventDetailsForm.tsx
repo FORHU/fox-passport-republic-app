@@ -6,6 +6,7 @@ import { countWords } from "@/features/event/utils/textStats";
 import CancellationPolicyPicker from "@/shared/components/ui/CancellationPolicyPicker";
 import { NewPinPrompt } from "./NewPinPrompt";
 import { BookingWindowFields } from "./BookingWindowFields";
+import { PackageBillingField } from "./PackageBillingField";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
 import { CascadingLocationFields } from "@/shared/components/ui/CascadingLocationFields";
 import {
@@ -197,6 +198,10 @@ export function EventDetailsForm({
             )}
           </div>
         </div>
+
+        {/* Per day or per event (api#858). Reads and writes the builder
+            store itself. */}
+        <PackageBillingField />
 
         {/* When booking opens: priority (verified Citizens), then public
             (api#675). Reads and writes the builder store itself. */}

@@ -103,6 +103,7 @@ const AUTO_SAVED = [
   "date",
   "location",
   "maxAttendees",
+  "billing",
   "cancellationPolicyId",
   "targetCity",
   "targetState",
@@ -675,6 +676,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
           category: eventType,
           isPublic: false,
           maxAttendees: store.maxAttendees > 0 ? store.maxAttendees : undefined,
+          // Per day or per event (api#858).
+          billing: store.billing,
           // Booking windows (api#675); null clears a date.
           priorityOpenAt: store.priorityOpenAt,
           publicOpenAt: store.publicOpenAt,
