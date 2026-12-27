@@ -5,9 +5,9 @@ import { shortBookingReference } from "../reference";
 
 describe("shortBookingReference", () => {
   it("shows a booking id as # and its first eight characters in capitals", () => {
-    expect(shortBookingReference("3f2a9c1b-7d4e-4a1b-9c2d-0e1f2a3b4c5d")).toBe(
-      "#3F2A9C1B",
-    );
+    expect(
+      shortBookingReference("3f2a9c1b-7d4e-4a1b-9c2d-0e1f2a3b4c5d"),
+    ).toBe("#3F2A9C1B");
   });
 
   it("ignores spaces around the id", () => {

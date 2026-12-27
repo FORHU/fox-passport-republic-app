@@ -67,7 +67,8 @@ const StripePaymentForm = forwardRef<
         elements,
         redirect: "if_required",
         confirmParams: {
-          return_url: returnUrl ?? `${window.location.origin}/checkout/success`,
+          return_url:
+            returnUrl ?? `${window.location.origin}/checkout/success`,
         },
       });
 

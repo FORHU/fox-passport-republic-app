@@ -193,8 +193,8 @@ export default function ItemSuccessClient() {
                         2
                       </div>
                       <p className="text-sm text-text-muted">
-                        Your payment is held safely — the provider cannot access
-                        it yet.
+                        Your payment is held safely — the provider cannot
+                        access it yet.
                       </p>
                     </div>
                     <div className="flex items-start gap-3">

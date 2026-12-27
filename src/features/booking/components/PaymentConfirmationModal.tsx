@@ -78,8 +78,8 @@ export default function PaymentConfirmationModal({
             Confirm this payment?
           </h2>
           <p className="mt-3 text-base leading-relaxed text-white/55">
-            Your secure payment will be submitted to Stripe. The booking will be
-            recorded after Stripe confirms the transaction.
+            Your secure payment will be submitted to Stripe. The booking will
+            be recorded after Stripe confirms the transaction.
           </p>
 
           <div className="mt-7 flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-5 py-5">

@@ -198,17 +198,19 @@ export default function ItemCheckoutClient() {
                     </Elements>
                   )}
 
-                {!loadingIntent && !intentError && !bookingId && (
-                  <div className="py-8 text-center text-white/40">
-                    <p>No booking found.</p>
-                    <button
-                      onClick={() => router.back()}
-                      className="mt-2 inline-block text-sm text-accent hover:underline"
-                    >
-                      Go back to configure your booking
-                    </button>
-                  </div>
-                )}
+                {!loadingIntent &&
+                  !intentError &&
+                  !bookingId && (
+                    <div className="py-8 text-center text-white/40">
+                      <p>No booking found.</p>
+                      <button
+                        onClick={() => router.back()}
+                        className="mt-2 inline-block text-sm text-accent hover:underline"
+                      >
+                        Go back to configure your booking
+                      </button>
+                    </div>
+                  )}
               </div>
 
               <div className="glass-panel rounded-[2rem] p-8">

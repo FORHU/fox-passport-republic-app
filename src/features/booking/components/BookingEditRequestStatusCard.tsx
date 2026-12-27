@@ -281,16 +281,16 @@ export default function BookingEditRequestStatusCard({
         !refunded &&
         !request.appliedAt &&
         request.status !== "declined" && (
-          <button
-            onClick={() =>
-              run(withdrawBookingEditRequest, "Couldn't withdraw this request.")
-            }
-            disabled={busy}
-            className="mt-4 text-xs text-white/40 hover:text-red-400 transition-colors underline disabled:opacity-60"
-          >
-            Withdraw request
-          </button>
-        )}
+        <button
+          onClick={() =>
+            run(withdrawBookingEditRequest, "Couldn't withdraw this request.")
+          }
+          disabled={busy}
+          className="mt-4 text-xs text-white/40 hover:text-red-400 transition-colors underline disabled:opacity-60"
+        >
+          Withdraw request
+        </button>
+      )}
     </div>
   );
 }

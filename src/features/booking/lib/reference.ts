@@ -2,7 +2,8 @@
 // booking_models.dart), so a guest reading a reference out gets the same text
 // from the website and the app. Display only: links and API calls keep the id.
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * A booking reference short enough to read out: a UUID becomes `#` and its

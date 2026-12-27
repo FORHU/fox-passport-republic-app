@@ -25,7 +25,11 @@ export interface ItemBookingRefund {
 }
 
 export type BookingEditRequestStatus =
-  "pending" | "approved" | "declined" | "withdrawn" | "expired";
+  | "pending"
+  | "approved"
+  | "declined"
+  | "withdrawn"
+  | "expired";
 
 /**
  * A citizen's proposed change (guest count/quantity, dates) to an existing

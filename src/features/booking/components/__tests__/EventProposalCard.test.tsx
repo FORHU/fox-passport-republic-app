@@ -31,9 +31,7 @@ vi.mock("@/features/booking/api/eventProposals", () => ({
 vi.mock("sonner", () => ({
   toast: { success: h.toastSuccess, error: h.toastError },
 }));
-vi.mock("@stripe/stripe-js", () => ({
-  loadStripe: () => Promise.resolve(null),
-}));
+vi.mock("@stripe/stripe-js", () => ({ loadStripe: () => Promise.resolve(null) }));
 vi.mock("@stripe/react-stripe-js", () => ({
   Elements: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -89,15 +87,11 @@ const swap = (over: Partial<EventEditProposal> = {}): EventEditProposal => ({
   ...over,
 });
 
-function renderCard(
-  props: Partial<Parameters<typeof EventProposalCard>[0]> = {},
-) {
+function renderCard(props: Partial<Parameters<typeof EventProposalCard>[0]> = {}) {
   const onCancel = vi.fn();
   render(
     <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <EventProposalCard
         bookingId="b1"
@@ -130,9 +124,7 @@ describe("EventProposalCard", () => {
     h.accept.mockResolvedValue({ proposalId: "p1" });
     renderCard();
 
-    expect(
-      await screen.findByText("Your host proposes a change"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Your host proposes a change")).toBeInTheDocument();
     expect(screen.getByText(/Sound system/)).toBeInTheDocument();
     expect(screen.getByText(/Your total goes up by/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
@@ -187,9 +179,7 @@ describe("EventProposalCard", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: /Accept and pay/ }),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Pay form 200" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Pay form 200" }));
 
     await waitFor(() => expect(h.confirm).toHaveBeenCalledWith("p1"));
     expect(h.toastSuccess).toHaveBeenCalledWith(
@@ -211,9 +201,7 @@ describe("EventProposalCard", () => {
     });
     renderCard();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Accept" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
 
     await waitFor(() =>
       expect(h.toastError).toHaveBeenCalledWith(
@@ -221,9 +209,7 @@ describe("EventProposalCard", () => {
       ),
     );
     // Read again: the proposal has ended.
-    await waitFor(() =>
-      expect(h.proposals.mock.calls.length).toBeGreaterThan(1),
-    );
+    await waitFor(() => expect(h.proposals.mock.calls.length).toBeGreaterThan(1));
   });
 
   it("declines after asking", async () => {
@@ -231,9 +217,7 @@ describe("EventProposalCard", () => {
     h.decline.mockResolvedValue(undefined);
     renderCard();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Decline" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Decline" }));
     // The confirm dialog's own Decline.
     const buttons = await screen.findAllByRole("button", { name: "Decline" });
     await userEvent.click(buttons[buttons.length - 1]);

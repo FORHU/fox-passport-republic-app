@@ -181,9 +181,7 @@ export default function CheckoutSuccessClient() {
               </div>
               <div className="flex gap-3 w-full sm:w-auto">
                 <Link
-                  href={
-                    draftBookingId ? `/booking/${draftBookingId}` : "/booking"
-                  }
+                  href={draftBookingId ? `/booking/${draftBookingId}` : "/booking"}
                   className="flex-1 sm:flex-none px-6 py-3 rounded-xl border border-white/10 text-white font-bold text-sm hover:bg-white/5 transition-all text-center"
                 >
                   View Receipt
