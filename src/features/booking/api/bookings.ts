@@ -782,14 +782,15 @@ export async function fetchDisputedBookings(): Promise<DisputeRecord[]> {
   return resp.data?.data ?? [];
 }
 
+// A reject needs a reason, 10 to 1,000 characters (D6, api#795; app#630).
 export async function resolveDispute(
   disputeId: string,
   action: "approve" | "reject",
-  adminNotes?: string,
+  reason?: string,
 ): Promise<DisputeRecord> {
   const resp = await api.patch(`/admin/disputes/${disputeId}/resolve`, {
     action,
-    adminNotes,
+    ...(action === "reject" ? { reason: reason?.trim() } : {}),
   });
   return resp.data?.data;
 }

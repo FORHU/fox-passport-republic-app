@@ -7,6 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { canAccessAdmin } from "@/shared/lib/permissions";
+import { rejectionReasonError } from "@/shared/lib/rejectionReason";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
 import {
   fetchDisputedBookings,
@@ -95,14 +96,24 @@ export default function AdminRefundsClient() {
     loadDisputes();
   }, [loadDisputes]);
 
+  // The dispute whose Reject is open, and the reason typed for it (app#630).
+  const [rejecting, setRejecting] = useState<{
+    id: string;
+    reason: string;
+  } | null>(null);
+
   const handleResolve = async (
     disputeId: string,
     action: "approve" | "reject",
+    reason?: string,
   ) => {
     setBusyDisputeId(disputeId);
     try {
-      await resolveDispute(disputeId, action);
-      toast.success(action === "approve" ? "Refund retried" : "Marked resolved");
+      await resolveDispute(disputeId, action, reason);
+      toast.success(
+        action === "approve" ? "Refund retried" : "Marked resolved",
+      );
+      if (action === "reject") setRejecting(null);
       await loadDisputes();
     } catch (error: unknown) {
       const message =
@@ -155,9 +166,7 @@ export default function AdminRefundsClient() {
   };
 
   if (authLoading || !user || !canAccessAdmin(user)) {
-    return (
-      <PageLoader />
-    );
+    return <PageLoader />;
   }
 
   return (
@@ -181,9 +190,9 @@ export default function AdminRefundsClient() {
         <section className="bg-white/5 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold mb-1">Itemized refund</h2>
           <p className="text-xs text-white/40 mb-5">
-            Refunds a single asset or service transaction. Calls Stripe and
-            is validated against what&apos;s actually left refundable on
-            that item — cannot exceed it.
+            Refunds a single asset or service transaction. Calls Stripe and is
+            validated against what&apos;s actually left refundable on that item
+            — cannot exceed it.
           </p>
 
           <div className="grid sm:grid-cols-2 gap-4 mb-4">
@@ -268,9 +277,9 @@ export default function AdminRefundsClient() {
                   <span className="material-symbols-outlined text-[14px] mt-0.5">
                     warning
                   </span>
-                  This provider was already paid out for this item. This
-                  refund does not automatically claw that back — recover it
-                  from the provider out-of-band if needed.
+                  This provider was already paid out for this item. This refund
+                  does not automatically claw that back — recover it from the
+                  provider out-of-band if needed.
                 </p>
               )}
             </div>
@@ -281,21 +290,27 @@ export default function AdminRefundsClient() {
         <section>
           <h2 className="text-lg font-bold mb-1">Booking disputes</h2>
           <p className="text-xs text-white/40 mb-5">
-            Whole-booking refunds — no itemization, no Stripe call for a
-            manual settlement. Approve retries the automated Stripe refund;
-            reject settles it by hand.
+            Whole-booking refunds — no itemization, no Stripe call for a manual
+            settlement. Approve retries the automated Stripe refund; reject
+            settles it by hand.
           </p>
 
           {loadingDisputes ? (
             <div className="space-y-3">
               {[1, 2].map((i) => (
-                <div key={i} className="h-16 rounded-xl bg-white/5 animate-pulse" />
+                <div
+                  key={i}
+                  className="h-16 rounded-xl bg-white/5 animate-pulse"
+                />
               ))}
             </div>
           ) : disputesError ? (
             <div className="text-sm text-red-400 flex items-center gap-3">
               Failed to load disputes.
-              <button onClick={loadDisputes} className="underline hover:text-white">
+              <button
+                onClick={loadDisputes}
+                className="underline hover:text-white"
+              >
                 Retry
               </button>
             </div>
@@ -305,43 +320,96 @@ export default function AdminRefundsClient() {
             <div className="space-y-3">
               {disputes.map((d) => {
                 const isBusy = busyDisputeId === d.id;
+                const isRejecting = rejecting?.id === d.id;
+                const reasonError = isRejecting
+                  ? rejectionReasonError(rejecting.reason)
+                  : null;
                 return (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between gap-4 bg-white/5 rounded-xl p-4 border border-white/10"
+                    className="bg-white/5 rounded-xl p-4 border border-white/10"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold truncate">
-                        {d.booking?.event?.name ??
-                          d.booking?.service?.name ??
-                          d.booking?.asset?.name ??
-                          "Booking"}
-                      </p>
-                      <p className="text-xs text-white/40 truncate">
-                        {d.citizen?.name} · {d.reason}
-                      </p>
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold truncate">
+                          {d.booking?.event?.name ??
+                            d.booking?.service?.name ??
+                            d.booking?.asset?.name ??
+                            "Booking"}
+                        </p>
+                        <p className="text-xs text-white/40 truncate">
+                          {d.citizen?.name} · {d.reason}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <DisputeBadge status={d.status} />
+                        {d.status === "pending" && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleResolve(d.id, "approve")}
+                              disabled={isBusy}
+                              className="h-8 px-3 rounded-full bg-accent text-black text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-50"
+                            >
+                              {isBusy ? "…" : "Approve"}
+                            </button>
+                            <button
+                              onClick={() =>
+                                setRejecting(
+                                  isRejecting ? null : { id: d.id, reason: "" },
+                                )
+                              }
+                              disabled={isBusy}
+                              aria-expanded={isRejecting}
+                              className="h-8 px-3 rounded-full bg-white/10 text-white/70 text-xs font-bold hover:bg-red-500/20 hover:text-red-400 transition-colors disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <DisputeBadge status={d.status} />
-                      {d.status === "pending" && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleResolve(d.id, "approve")}
-                            disabled={isBusy}
-                            className="h-8 px-3 rounded-full bg-accent text-black text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-50"
-                          >
-                            {isBusy ? "…" : "Approve"}
-                          </button>
-                          <button
-                            onClick={() => handleResolve(d.id, "reject")}
-                            disabled={isBusy}
-                            className="h-8 px-3 rounded-full bg-white/10 text-white/70 text-xs font-bold hover:bg-red-500/20 hover:text-red-400 transition-colors disabled:opacity-50"
-                          >
-                            Reject
-                          </button>
+                    {isRejecting && (
+                      <div className="mt-3 space-y-2">
+                        <label
+                          htmlFor={`dispute-reason-${d.id}`}
+                          className="block text-xs font-bold text-white/60"
+                        >
+                          Why is it rejected? The citizen reads this.
+                        </label>
+                        <textarea
+                          id={`dispute-reason-${d.id}`}
+                          value={rejecting.reason}
+                          onChange={(e) =>
+                            setRejecting({ id: d.id, reason: e.target.value })
+                          }
+                          rows={3}
+                          maxLength={1000}
+                          className="w-full rounded-xl bg-black/30 border border-white/10 p-3 text-sm text-white"
+                        />
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-xs text-white/40">
+                            {reasonError ?? "Ready to send"}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setRejecting(null)}
+                              className="h-8 px-3 rounded-full bg-white/10 text-white/70 text-xs font-bold"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleResolve(d.id, "reject", rejecting.reason)
+                              }
+                              disabled={isBusy || !!reasonError}
+                              className="h-8 px-3 rounded-full bg-red-500/80 text-white text-xs font-bold disabled:opacity-50"
+                            >
+                              {isBusy ? "…" : "Confirm reject"}
+                            </button>
+                          </div>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
