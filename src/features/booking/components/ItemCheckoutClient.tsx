@@ -17,6 +17,7 @@ import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
@@ -48,6 +49,7 @@ export default function ItemCheckoutClient() {
     providerName,
     totalAmount,
     scheduledDate,
+    sessions,
     location,
     bookingId,
     clientSecret,
@@ -196,19 +198,17 @@ export default function ItemCheckoutClient() {
                     </Elements>
                   )}
 
-                {!loadingIntent &&
-                  !intentError &&
-                  !bookingId && (
-                    <div className="py-8 text-center text-white/40">
-                      <p>No booking found.</p>
-                      <button
-                        onClick={() => router.back()}
-                        className="mt-2 inline-block text-sm text-accent hover:underline"
-                      >
-                        Go back to configure your booking
-                      </button>
-                    </div>
-                  )}
+                {!loadingIntent && !intentError && !bookingId && (
+                  <div className="py-8 text-center text-white/40">
+                    <p>No booking found.</p>
+                    <button
+                      onClick={() => router.back()}
+                      className="mt-2 inline-block text-sm text-accent hover:underline"
+                    >
+                      Go back to configure your booking
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="glass-panel rounded-[2rem] p-8">
@@ -297,6 +297,10 @@ export default function ItemCheckoutClient() {
                           {formattedDate}
                         </p>
                       )}
+                      <ServiceSessionsList
+                        sessions={sessions}
+                        className="mt-2"
+                      />
                       {location && (
                         <p className="text-text-muted text-xs mt-1 flex items-center gap-1 line-clamp-1">
                           <span className="material-symbols-outlined text-[12px]">

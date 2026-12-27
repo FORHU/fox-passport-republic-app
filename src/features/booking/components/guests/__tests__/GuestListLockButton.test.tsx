@@ -84,7 +84,9 @@ describe("GuestListLockButton", () => {
       },
     });
     setup();
-    expect(screen.getByRole("button", { name: "Close the list" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Close the list" }),
+    ).toBeDisabled();
     expect(
       screen.getByText("Save all your guests before you close the list."),
     ).toBeInTheDocument();

@@ -155,9 +155,7 @@ export default function VenueCheckoutClient() {
   const successPanel = (
     <div className="text-center py-8">
       <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-accent text-black font-bold mb-6">
-        <span className="material-symbols-outlined text-4xl">
-          check_circle
-        </span>
+        <span className="material-symbols-outlined text-4xl">check_circle</span>
       </div>
       <h3 className="text-2xl font-display font-bold text-white mb-2">
         Payment Confirmed!
@@ -294,10 +292,15 @@ export default function VenueCheckoutClient() {
                     </h2>
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <label htmlFor={`${fieldId}-email`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                        <label
+                          htmlFor={`${fieldId}-email`}
+                          className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                        >
                           Email
                         </label>
-                        <input id={`${fieldId}-email`} autoComplete="email"
+                        <input
+                          id={`${fieldId}-email`}
+                          autoComplete="email"
                           className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all hover:bg-white/10"
                           placeholder="hello@foxer.com"
                           type="email"
@@ -306,10 +309,15 @@ export default function VenueCheckoutClient() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <label htmlFor={`${fieldId}-mobile`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                        <label
+                          htmlFor={`${fieldId}-mobile`}
+                          className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                        >
                           Mobile Number
                         </label>
-                        <input id={`${fieldId}-mobile`} autoComplete="tel"
+                        <input
+                          id={`${fieldId}-mobile`}
+                          autoComplete="tel"
                           className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all hover:bg-white/10"
                           placeholder="+63 900 000 0000"
                           type="tel"
@@ -324,55 +332,58 @@ export default function VenueCheckoutClient() {
                       both contact fields are filled and the payment form is
                       ready. This way the citizen can see the action they're
                       working toward rather than it appearing from nowhere. */}
-                  {!paymentSuccess && !intentError && (() => {
-                    const missingEmail = !email.trim();
-                    const missingPhone = !mobileNumber.trim();
-                    const notReady = loadingIntent || missingEmail || missingPhone;
-                    const hint = loadingIntent
-                      ? "Initialising payment…"
-                      : missingEmail && missingPhone
-                        ? "Enter your email and mobile number to continue"
-                        : missingEmail
-                          ? "Enter your email to continue"
-                          : missingPhone
-                            ? "Enter your mobile number to continue"
-                            : null;
-                    return (
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          disabled={notReady}
-                          onClick={() => formRef.current?.submit()}
-                          className="w-full rounded-2xl bg-accent py-4 px-6 text-black font-bold text-lg transition-all flex items-center justify-center gap-2
+                  {!paymentSuccess &&
+                    !intentError &&
+                    (() => {
+                      const missingEmail = !email.trim();
+                      const missingPhone = !mobileNumber.trim();
+                      const notReady =
+                        loadingIntent || missingEmail || missingPhone;
+                      const hint = loadingIntent
+                        ? "Initialising payment…"
+                        : missingEmail && missingPhone
+                          ? "Enter your email and mobile number to continue"
+                          : missingEmail
+                            ? "Enter your email to continue"
+                            : missingPhone
+                              ? "Enter your mobile number to continue"
+                              : null;
+                      return (
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            disabled={notReady}
+                            onClick={() => formRef.current?.submit()}
+                            className="w-full rounded-2xl bg-accent py-4 px-6 text-black font-bold text-lg transition-all flex items-center justify-center gap-2
                                      disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none
                                      enabled:active:scale-95"
-                        >
-                          {loadingIntent ? (
-                            <>
-                              <span className="h-5 w-5 rounded-full border-2 border-black/20 border-t-black animate-spin" />
-                              Initialising…
-                            </>
-                          ) : (
-                            <>
-                              Confirm & Pay{" "}
-                              {formatCurrency(amountToPay, due?.currency)}
-                              <span className="material-symbols-outlined">
-                                arrow_forward
+                          >
+                            {loadingIntent ? (
+                              <>
+                                <span className="h-5 w-5 rounded-full border-2 border-black/20 border-t-black animate-spin" />
+                                Initialising…
+                              </>
+                            ) : (
+                              <>
+                                Confirm & Pay{" "}
+                                {formatCurrency(amountToPay, due?.currency)}
+                                <span className="material-symbols-outlined">
+                                  arrow_forward
+                                </span>
+                              </>
+                            )}
+                          </button>
+                          {hint && (
+                            <p className="text-center text-xs text-white/40 flex items-center justify-center gap-1">
+                              <span className="material-symbols-outlined text-[13px]">
+                                info
                               </span>
-                            </>
+                              {hint}
+                            </p>
                           )}
-                        </button>
-                        {hint && (
-                          <p className="text-center text-xs text-white/40 flex items-center justify-center gap-1">
-                            <span className="material-symbols-outlined text-[13px]">
-                              info
-                            </span>
-                            {hint}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
+                        </div>
+                      );
+                    })()}
 
                   <div className="flex items-center justify-center gap-2 text-xs text-white/40">
                     <span className="material-symbols-outlined text-[14px] text-green-500">
@@ -441,10 +452,15 @@ export default function VenueCheckoutClient() {
                     </h2>
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <label htmlFor={`${fieldId}-email2`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                        <label
+                          htmlFor={`${fieldId}-email2`}
+                          className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                        >
                           Email
                         </label>
-                        <input id={`${fieldId}-email2`} autoComplete="email"
+                        <input
+                          id={`${fieldId}-email2`}
+                          autoComplete="email"
                           className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
                           placeholder="hello@foxer.com"
                           type="email"
@@ -453,10 +469,15 @@ export default function VenueCheckoutClient() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <label htmlFor={`${fieldId}-mobile2`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                        <label
+                          htmlFor={`${fieldId}-mobile2`}
+                          className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                        >
                           Mobile Number
                         </label>
-                        <input id={`${fieldId}-mobile2`} autoComplete="tel"
+                        <input
+                          id={`${fieldId}-mobile2`}
+                          autoComplete="tel"
                           className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
                           placeholder="+63 900 000 0000"
                           type="tel"

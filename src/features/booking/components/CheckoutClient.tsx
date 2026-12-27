@@ -62,7 +62,11 @@ export default function CheckoutClient() {
   const onPaymentSuccess = async (paymentIntentId: string) => {
     try {
       if (draftBookingId) {
-        await confirmBookingPayment(draftBookingId, paymentIntentId, amountToPay);
+        await confirmBookingPayment(
+          draftBookingId,
+          paymentIntentId,
+          amountToPay,
+        );
       }
     } catch (err) {
       // The payment is kept but didn't cover what was left: the booking page
@@ -229,19 +233,17 @@ export default function CheckoutClient() {
                     </Elements>
                   )}
 
-                {!loadingIntent &&
-                  !intentError &&
-                  !draftBookingId && (
-                    <div className="py-8 text-center text-white/40">
-                      <p>No booking found.</p>
-                      <Link
-                        href="/booking/config"
-                        className="mt-2 inline-block text-sm text-accent hover:underline"
-                      >
-                        Go back to configure your booking
-                      </Link>
-                    </div>
-                  )}
+                {!loadingIntent && !intentError && !draftBookingId && (
+                  <div className="py-8 text-center text-white/40">
+                    <p>No booking found.</p>
+                    <Link
+                      href="/booking/config"
+                      className="mt-2 inline-block text-sm text-accent hover:underline"
+                    >
+                      Go back to configure your booking
+                    </Link>
+                  </div>
+                )}
               </div>
 
               <div className="glass-panel rounded-[2rem] p-8">
@@ -253,10 +255,15 @@ export default function CheckoutClient() {
                 </h2>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label htmlFor={`${fieldId}-email`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                    <label
+                      htmlFor={`${fieldId}-email`}
+                      className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                    >
                       Email
                     </label>
-                    <input id={`${fieldId}-email`} autoComplete="email"
+                    <input
+                      id={`${fieldId}-email`}
+                      autoComplete="email"
                       className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all hover:bg-white/10"
                       placeholder="hello@foxer.com"
                       type="email"
@@ -264,10 +271,15 @@ export default function CheckoutClient() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor={`${fieldId}-mobile`} className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1">
+                    <label
+                      htmlFor={`${fieldId}-mobile`}
+                      className="text-xs uppercase tracking-widest text-text-muted font-bold ml-1"
+                    >
                       Mobile Number
                     </label>
-                    <input id={`${fieldId}-mobile`} autoComplete="tel"
+                    <input
+                      id={`${fieldId}-mobile`}
+                      autoComplete="tel"
                       className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-4 font-display text-lg text-white placeholder-white/20 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all hover:bg-white/10"
                       placeholder="+63 900 000 0000"
                       type="tel"
@@ -327,9 +339,7 @@ export default function CheckoutClient() {
                   </div>
                   <div className="border-t border-white/10 pt-4 space-y-3 mb-6">
                     <div className="flex justify-between text-sm">
-                      <span className="text-text-muted">
-                        Package
-                      </span>
+                      <span className="text-text-muted">Package</span>
                       <span className="text-white font-medium">
                         {formatCurrency(totalAmount, due?.currency)}
                       </span>

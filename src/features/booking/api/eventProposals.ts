@@ -21,7 +21,11 @@ export async function fetchBookingReplacement(
     );
     const d = resp.data?.data;
     if (!d) return null;
-    return { ...d, totalAmount: Number(d.totalAmount ?? 0), items: d.items ?? [] };
+    return {
+      ...d,
+      totalAmount: Number(d.totalAmount ?? 0),
+      items: d.items ?? [],
+    };
   } catch (err: unknown) {
     // A booking with no Event behind it has nothing to replace.
     if ((err as { response?: { status?: number } })?.response?.status === 404) {
@@ -68,7 +72,9 @@ export async function acceptProposal(
 }
 
 /** After the difference was paid: applies the change (or refunds it). */
-export async function confirmProposalPayment(proposalId: string): Promise<void> {
+export async function confirmProposalPayment(
+  proposalId: string,
+): Promise<void> {
   await api.post(
     `/event-transactions/proposals/${encodeURIComponent(proposalId)}/confirm-payment`,
   );

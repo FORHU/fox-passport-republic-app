@@ -120,9 +120,7 @@ export default function ProviderBookingRowActions({
             className="h-6 w-6 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center hover:bg-green-500/30 disabled:opacity-50"
             title="Approve"
           >
-            <span className="material-symbols-outlined text-[14px]">
-              check
-            </span>
+            <span className="material-symbols-outlined text-[14px]">check</span>
           </button>
           <button
             onClick={handleDecline}
@@ -130,9 +128,7 @@ export default function ProviderBookingRowActions({
             className="h-6 w-6 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center hover:bg-red-500/30 disabled:opacity-50"
             title="Decline"
           >
-            <span className="material-symbols-outlined text-[14px]">
-              close
-            </span>
+            <span className="material-symbols-outlined text-[14px]">close</span>
           </button>
         </div>
       )}

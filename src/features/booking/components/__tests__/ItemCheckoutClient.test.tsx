@@ -12,7 +12,9 @@ vi.mock("@/features/booking/api/bookings", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: () => Promise.resolve(null) }));
+vi.mock("@stripe/stripe-js", () => ({
+  loadStripe: () => Promise.resolve(null),
+}));
 vi.mock("@stripe/react-stripe-js", () => ({
   Elements: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -113,7 +115,8 @@ describe("item checkout", () => {
         status: 409,
         data: {
           code: "AWAITING_SUPPLIERS",
-          message: "Some Suppliers haven't confirmed yet. You can pay once they do.",
+          message:
+            "Some Suppliers haven't confirmed yet. You can pay once they do.",
         },
       },
     });

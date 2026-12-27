@@ -14,12 +14,15 @@ describe("validateGuest", () => {
       firstName: "Enter a first name.",
       lastName: "Enter a last name.",
     });
-    expect(validateGuest({ firstName: "Ana", lastName: "Cruz" }, [])).toEqual({});
+    expect(validateGuest({ firstName: "Ana", lastName: "Cruz" }, [])).toEqual(
+      {},
+    );
   });
 
   it("refuses an email that isn't one", () => {
     expect(
-      validateGuest({ firstName: "A", lastName: "B", email: "ana@x" }, []).email,
+      validateGuest({ firstName: "A", lastName: "B", email: "ana@x" }, [])
+        .email,
     ).toBe("Enter a valid email, or leave it empty.");
   });
 

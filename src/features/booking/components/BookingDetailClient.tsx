@@ -851,7 +851,9 @@ export default function BookingDetailClient({
                 queryClient.setQueryData(editRequestQueryKey, updated);
                 // The booking has its new dates, guests and total.
                 if (updated.appliedAt) {
-                  queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+                  queryClient.invalidateQueries({
+                    queryKey: ["user-bookings"],
+                  });
                 }
               }}
             />

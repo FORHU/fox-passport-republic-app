@@ -74,7 +74,8 @@ export function EventProposalCard({
   const status = replacement.data;
   const open = (proposals.data ?? []).find((p) => isOpenProposal(p));
   const paid = status ? !status.unpaid : false;
-  const busy = accept.isPending || decline.isPending || confirmPayment.isPending;
+  const busy =
+    accept.isPending || decline.isPending || confirmPayment.isPending;
 
   const fail = async (err: unknown, fallback: string) => {
     toast.error(getApiErrorMessage(err, fallback));
@@ -130,7 +131,9 @@ export function EventProposalCard({
   const onDecline = async (p: EventEditProposal) => {
     const ok = await confirm({
       title:
-        p.type === "reschedule" ? "Keep the current date?" : "Decline this change?",
+        p.type === "reschedule"
+          ? "Keep the current date?"
+          : "Decline this change?",
       description: "Your host is told and can propose something else.",
       confirmLabel: "Decline",
       tone: "danger",

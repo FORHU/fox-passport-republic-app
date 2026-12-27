@@ -1,4 +1,5 @@
 import api from "@/shared/lib/axios";
+import type { ServiceSession } from "@/features/booking/lib/serviceSessions";
 import type {
   BookingChangeQuote,
   BookingEditRequest,
@@ -377,6 +378,8 @@ export interface PriceQuote {
   quantity: number;
   startAt: string;
   endAt: string;
+  /** A service's sessions, in time order (api#857). */
+  sessions?: ServiceSession[];
 }
 
 export interface PackagePriceQuote extends PriceQuote {
@@ -419,20 +422,34 @@ export async function previewAssetBookingPrice(params: {
   return resp.data?.data;
 }
 
-export async function previewServiceBookingPrice(params: {
+/**
+ * A service's price for one stretch (`scheduledDate`/`endDate`) or for
+ * separate `sessions` (api#857), which it is charged for without the gaps.
+ */
+export async function previewServiceBookingPrice({
+  sessions,
+  ...params
+}: {
   serviceId: string | number;
-  scheduledDate: string;
+  scheduledDate?: string;
   endDate?: string;
+  sessions?: ServiceSession[];
   voucherCode?: string;
 }): Promise<PriceQuote> {
-  const resp = await api.get("/service/bookings/price-preview", { params });
+  const resp = await api.get("/service/bookings/price-preview", {
+    params: sessions
+      ? { ...params, sessions: JSON.stringify(sessions) }
+      : params,
+  });
   return resp.data?.data;
 }
 
 export async function bookService(payload: {
   serviceId: string | number;
-  scheduledDate: string;
+  scheduledDate?: string;
   endDate?: string;
+  /** In place of one `scheduledDate`–`endDate` (api#857). */
+  sessions?: ServiceSession[];
   guestCount?: number;
   location: string;
   notes?: string;

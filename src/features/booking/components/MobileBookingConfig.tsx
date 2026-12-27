@@ -59,7 +59,8 @@ export default function MobileBookingConfig() {
           background: "color-mix(in srgb, var(--canvas) 90%, transparent)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
-          borderBottom: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
+          borderBottom:
+            "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
           display: "flex",
           alignItems: "center",
           padding: "0 16px",
@@ -102,8 +103,10 @@ export default function MobileBookingConfig() {
         {/* Calendar card */}
         <div
           style={{
-            background: "color-mix(in srgb, var(--color-white) 4%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
+            background:
+              "color-mix(in srgb, var(--color-white) 4%, transparent)",
+            border:
+              "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
             borderRadius: 20,
             padding: 16,
           }}
@@ -120,21 +123,33 @@ export default function MobileBookingConfig() {
             <button style={BTN_GLASS}>
               <span
                 className="material-symbols-outlined"
-                style={{ fontSize: 17, color: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
+                style={{
+                  fontSize: 17,
+                  color:
+                    "color-mix(in srgb, var(--color-white) 60%, transparent)",
+                }}
               >
                 chevron_left
               </span>
             </button>
             <span
               className="font-display"
-              style={{ fontSize: 14, fontWeight: 700, color: "var(--accent-text)" }}
+              style={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: "var(--accent-text)",
+              }}
             >
               {MONTH_LABEL}
             </span>
             <button style={BTN_GLASS}>
               <span
                 className="material-symbols-outlined"
-                style={{ fontSize: 17, color: "color-mix(in srgb, var(--color-white) 60%, transparent)" }}
+                style={{
+                  fontSize: 17,
+                  color:
+                    "color-mix(in srgb, var(--color-white) 60%, transparent)",
+                }}
               >
                 chevron_right
               </span>
@@ -157,7 +172,8 @@ export default function MobileBookingConfig() {
                   textAlign: "center",
                   fontSize: 10,
                   fontWeight: 700,
-                  color: "color-mix(in srgb, var(--color-white) 30%, transparent)",
+                  color:
+                    "color-mix(in srgb, var(--color-white) 30%, transparent)",
                   paddingBottom: 4,
                 }}
               >
@@ -212,8 +228,10 @@ export default function MobileBookingConfig() {
         {/* Guest counter card */}
         <div
           style={{
-            background: "color-mix(in srgb, var(--color-white) 4%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
+            background:
+              "color-mix(in srgb, var(--color-white) 4%, transparent)",
+            border:
+              "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
             borderRadius: 18,
             padding: 16,
             display: "flex",
@@ -235,7 +253,8 @@ export default function MobileBookingConfig() {
             <p
               style={{
                 fontSize: 11,
-                color: "color-mix(in srgb, var(--color-white) 40%, transparent)",
+                color:
+                  "color-mix(in srgb, var(--color-white) 40%, transparent)",
                 marginTop: 3,
               }}
             >
@@ -250,7 +269,11 @@ export default function MobileBookingConfig() {
             >
               <span
                 className="material-symbols-outlined"
-                style={{ fontSize: 18, color: "color-mix(in srgb, var(--color-white) 70%, transparent)" }}
+                style={{
+                  fontSize: 18,
+                  color:
+                    "color-mix(in srgb, var(--color-white) 70%, transparent)",
+                }}
               >
                 remove
               </span>
@@ -273,7 +296,11 @@ export default function MobileBookingConfig() {
             >
               <span
                 className="material-symbols-outlined"
-                style={{ fontSize: 18, color: "color-mix(in srgb, var(--color-white) 70%, transparent)" }}
+                style={{
+                  fontSize: 18,
+                  color:
+                    "color-mix(in srgb, var(--color-white) 70%, transparent)",
+                }}
               >
                 add
               </span>
@@ -285,7 +312,8 @@ export default function MobileBookingConfig() {
       {/* Sticky footer */}
       <div
         style={{
-          borderTop: "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
+          borderTop:
+            "1px solid color-mix(in srgb, var(--color-white) 8%, transparent)",
           padding: "16px 20px 30px",
         }}
       >

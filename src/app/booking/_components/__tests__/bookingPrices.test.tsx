@@ -217,44 +217,97 @@ describe("a service", () => {
     });
   });
 
-  it("books days in a row as one stretch, and says so", async () => {
+  it("books days in a row as separate sessions, and says so (app#634)", async () => {
     h.api.previewServiceBookingPrice.mockResolvedValue(quoteFor());
     await open("days in a row");
-    expect(screen.getByText(/booked as one stretch/)).toBeInTheDocument();
+    expect(screen.getByText(/Each day is its own session/)).toBeInTheDocument();
     await waitFor(() =>
       expect(h.api.previewServiceBookingPrice).toHaveBeenCalled(),
     );
-    const { scheduledDate, endDate } =
+    const { sessions, scheduledDate } =
       h.api.previewServiceBookingPrice.mock.calls[0][0];
-    expect(new Date(scheduledDate)).toEqual(new Date("2027-01-10T18:00:00"));
-    expect(new Date(endDate)).toEqual(new Date("2027-01-11T21:00:00"));
-  });
-
-  it("won't book days with a gap, so the time between isn't charged (app#621)", async () => {
-    h.api.previewServiceBookingPrice.mockResolvedValue(quoteFor());
-    await open("two days");
+    expect(scheduledDate).toBeUndefined();
     expect(
-      screen.getByText(/Days with a gap between them can't be one booking/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/booked as one stretch/)).not.toBeInTheDocument();
-    expect(h.api.previewServiceBookingPrice).not.toHaveBeenCalled();
-    expect(h.api.bookService).not.toHaveBeenCalled();
+      sessions.map((s: { startAt: string; endAt: string }) => [
+        new Date(s.startAt),
+        new Date(s.endAt),
+      ]),
+    ).toEqual([
+      [new Date("2027-01-10T18:00:00"), new Date("2027-01-10T21:00:00")],
+      [new Date("2027-01-11T18:00:00"), new Date("2027-01-11T21:00:00")],
+    ]);
   });
 
-  it("books an hourly service for one day only (app#621)", async () => {
+  it("books days with a gap as sessions, never the days between (app#634)", async () => {
+    const sessions = [
+      {
+        startAt: "2027-01-10T10:00:00.000Z",
+        endAt: "2027-01-10T13:00:00.000Z",
+      },
+      {
+        startAt: "2027-01-13T10:00:00.000Z",
+        endAt: "2027-01-13T13:00:00.000Z",
+      },
+    ];
+    h.api.previewServiceBookingPrice.mockResolvedValue(
+      quoteFor({ sessions, periods: 2 }),
+    );
+    h.api.bookService.mockResolvedValue({ id: "b2", totalAmount: "777.77" });
+    await open("two days");
+    expect(await screen.findByText("2 sessions")).toBeInTheDocument();
+    expect(
+      new Set(
+        h.api.previewServiceBookingPrice.mock.calls[0][0].sessions.map(
+          (s: { startAt: string }) => new Date(s.startAt).getDate(),
+        ),
+      ),
+    ).toEqual(new Set([10, 13]));
+    await userEvent.click(pay());
+    await waitFor(() => expect(h.api.bookService).toHaveBeenCalled());
+    const sent = h.api.bookService.mock.calls[0][0];
+    // Booked as the quote listed them, with no one stretch across the gap.
+    expect(sent.sessions).toEqual(sessions);
+    expect(sent).not.toHaveProperty("scheduledDate");
+    expect(sent).not.toHaveProperty("endDate");
+    expect(useItemBookingStore.getState().sessions).toEqual(sessions);
+  });
+
+  it("books an hourly service on several days, a session each (app#634)", async () => {
     h.listing.billingRate = "hourly";
     h.api.previewServiceBookingPrice.mockResolvedValue(
-      quoteFor({ billingRate: "hourly", periods: 3 }),
+      quoteFor({ billingRate: "hourly", periods: 6 }),
     );
     await open("days in a row");
     expect(
-      screen.getByText(/An hourly service is booked for one day at a time/),
-    ).toBeInTheDocument();
-    expect(h.api.previewServiceBookingPrice).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByText("one day"));
+      screen.queryByText(/An hourly service is booked for one day at a time/),
+    ).not.toBeInTheDocument();
     await waitFor(() =>
       expect(h.api.previewServiceBookingPrice).toHaveBeenCalled(),
     );
+    expect(
+      h.api.previewServiceBookingPrice.mock.calls[0][0].sessions,
+    ).toHaveLength(2);
+  });
+
+  it("won't ask a price for sessions that overlap", async () => {
+    h.api.previewServiceBookingPrice.mockResolvedValue(quoteFor());
+    await open("days in a row");
+    // 3 hours to 24: each evening ends at the next call time, still apart.
+    for (let i = 0; i < 21; i++) {
+      await userEvent.click(screen.getByRole("button", { name: "More hours" }));
+    }
+    expect(
+      screen.queryByText(/These sessions overlap/),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(h.api.previewServiceBookingPrice).toHaveBeenCalled(),
+    );
+    h.api.previewServiceBookingPrice.mockClear();
+    // 25: the first evening runs into the next one's call time.
+    await userEvent.click(screen.getByRole("button", { name: "More hours" }));
+    expect(screen.getByText(/These sessions overlap/)).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(h.api.previewServiceBookingPrice).not.toHaveBeenCalled();
   });
 
   it("says the price couldn't be worked out, blocks booking, and tries again", async () => {

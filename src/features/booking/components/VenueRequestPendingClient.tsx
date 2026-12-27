@@ -85,7 +85,9 @@ export default function VenueRequestPendingClient() {
                     <p className="text-sm font-semibold text-white">
                       {step.title}
                     </p>
-                    <p className="text-xs text-text-muted mt-0.5">{step.body}</p>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      {step.body}
+                    </p>
                   </div>
                 </li>
               ))}

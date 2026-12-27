@@ -77,7 +77,9 @@ describe("HostGuestList at the door", () => {
   it("never shows an email or phone number", () => {
     render(
       <HostGuestList
-        guests={[{ ...ana, email: "ana@x.io", phone: "+639171234567" } as never]}
+        guests={[
+          { ...ana, email: "ana@x.io", phone: "+639171234567" } as never,
+        ]}
         count={1}
         capacity={3}
         locked
@@ -91,7 +93,9 @@ describe("HostGuestList at the door", () => {
 
 describe("HostGuestList shows what the API returned", () => {
   it("rows it sent for an open list, under the still-open note", () => {
-    render(<HostGuestList guests={[ana]} count={1} capacity={3} locked={false} />);
+    render(
+      <HostGuestList guests={[ana]} count={1} capacity={3} locked={false} />,
+    );
     expect(screen.getByText(/still open/i)).toBeInTheDocument();
     expect(screen.getByText("Ana Cruz")).toBeInTheDocument();
   });

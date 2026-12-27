@@ -15,7 +15,8 @@ import {
  * host proposed, a Supplier dropped out) refreshes them; see `TOPIC_QUERY_KEYS`.
  */
 export const eventProposalKeys = {
-  all: (bookingId: string) => ["user-bookings", "event-edit", bookingId] as const,
+  all: (bookingId: string) =>
+    ["user-bookings", "event-edit", bookingId] as const,
   proposals: (bookingId: string) =>
     ["user-bookings", "event-edit", bookingId, "proposals"] as const,
   replacement: (bookingId: string) =>
