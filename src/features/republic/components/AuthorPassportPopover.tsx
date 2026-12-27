@@ -20,6 +20,27 @@ interface AuthorPassportPopoverProps {
   messageButtonSlot?: ReactNode;
 }
 
+/** A link to the author's profile, or plain text when there is none. */
+function ProfileLink({
+  userId,
+  deleted,
+  className,
+  children,
+}: {
+  userId: string;
+  deleted: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  return deleted ? (
+    <span className={className}>{children}</span>
+  ) : (
+    <Link href={`/user/${userId}`} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function AuthorPassportPopover({
   author,
   createdAt,
@@ -49,12 +70,19 @@ export function AuthorPassportPopover({
 
   const currentUserId = useAuthStore((state) => state.user?.id);
   const isSelf = currentUserId === author.id;
+  // A deleted account's profile answers 404 (api#794): show the name, link
+  // nowhere, and offer no follow or message (app#628).
+  const isDeleted = author.isDeleted === true;
 
   return (
     <div className="flex items-center justify-between w-full">
       <div className="flex items-center gap-3">
         {/* Avatar */}
-        <Link href={`/user/${author.id}`} className="relative group block">
+        <ProfileLink
+          userId={author.id}
+          deleted={isDeleted}
+          className="relative group block"
+        >
           <div
             className={`relative w-11 h-11 rounded-full overflow-hidden flex items-center justify-center font-bold text-sm transition-transform group-hover:scale-105 ${
               isPartner
@@ -74,17 +102,22 @@ export function AuthorPassportPopover({
               initial
             )}
           </div>
-        </Link>
+        </ProfileLink>
 
         {/* Name and Metadata */}
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <Link
-              href={`/user/${author.id}`}
-              className="font-bold text-white text-sm hover:text-lime-400 hover:underline transition-colors"
+            <ProfileLink
+              userId={author.id}
+              deleted={isDeleted}
+              className={
+                isDeleted
+                  ? "font-bold text-zinc-400 text-sm"
+                  : "font-bold text-white text-sm hover:text-lime-400 hover:underline transition-colors"
+              }
             >
               {author.name}
-            </Link>
+            </ProfileLink>
             {isPartner && <Badge variant="partner">Partner Foxer</Badge>}
             {!isPartner && author.roleType?.length > 0 && (
               <Badge variant="neutral">
@@ -141,8 +174,8 @@ export function AuthorPassportPopover({
             ))}
           </div>
         )}
-        {!isSelf && messageButtonSlot}
-        {followButtonSlot}
+        {!isSelf && !isDeleted && messageButtonSlot}
+        {!isDeleted && followButtonSlot}
         {optionsMenu}
       </div>
     </div>
