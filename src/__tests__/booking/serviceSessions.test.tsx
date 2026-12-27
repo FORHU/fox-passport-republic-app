@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 /**
@@ -84,8 +92,16 @@ describe("ServiceSessionsList", () => {
     expect(screen.getByText("2 sessions")).toBeTruthy();
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(2);
-    expect(items[0].textContent).toMatch(/Jan 16/);
-    expect(items[1].textContent).toMatch(/Jan 18/);
+    // Intl formats in the machine's own zone, which the TZ change above
+    // doesn't reach, so read each day the way the list does.
+    const dayOf = (iso: string) =>
+      new Date(iso).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      });
+    expect(items[0].textContent).toContain(dayOf(two[0].startAt));
+    expect(items[1].textContent).toContain(dayOf(two[1].startAt));
+    expect(dayOf(two[0].startAt)).not.toBe(dayOf(two[1].startAt));
   });
 
   it("shows nothing for one session or none", () => {
