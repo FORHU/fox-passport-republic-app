@@ -45,18 +45,31 @@ export function MediaTagOverlay({
         {tags.length}
       </button>
       {revealed &&
-        tags.map((tag) => (
-          <Link
-            key={tag.id}
-            href={`/user/${tag.user.id}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
-            className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/75 py-1 pl-2 pr-2.5 text-[11px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-black/90"
-          >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-lime-400" />
-            {tag.user.name}
-          </Link>
-        ))}
+        tags.map((tag) =>
+          // A deleted account's profile answers 404 (api#794, app#628).
+          tag.user.isDeleted ? (
+            <span
+              key={tag.id}
+              onClick={(e) => e.stopPropagation()}
+              style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
+              className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/75 py-1 pl-2 pr-2.5 text-[11px] font-bold text-zinc-400 backdrop-blur-sm"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-zinc-500" />
+              {tag.user.name}
+            </span>
+          ) : (
+            <Link
+              key={tag.id}
+              href={`/user/${tag.user.id}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
+              className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black/75 py-1 pl-2 pr-2.5 text-[11px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-black/90"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-lime-400" />
+              {tag.user.name}
+            </Link>
+          ),
+        )}
     </>
   );
 }
