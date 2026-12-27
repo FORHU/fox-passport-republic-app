@@ -628,7 +628,9 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                     <div className="flex justify-between text-sm">
                       <span className="text-text-muted">Quantity</span>
                       <span className="text-white font-medium">
-                        × {quantity}
+                        {asset.billingRate === "flat"
+                          ? `${quantity}, one price`
+                          : `× ${quantity}`}
                       </span>
                     </div>
                     <PriceSummary

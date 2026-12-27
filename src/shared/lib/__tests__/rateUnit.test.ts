@@ -11,6 +11,7 @@ describe("rateUnit", () => {
     ["monthly", "month"],
     ["yearly", "year"],
     ["one_time", "booking"],
+    ["flat", "booking"],
   ])("shows %s as %s", (rate, unit) => {
     expect(rateUnit(rate)).toBe(unit);
   });

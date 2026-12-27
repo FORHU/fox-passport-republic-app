@@ -29,11 +29,13 @@ export const INVENTORY_UNITS = [
  * Gear's unit labels to the API's BillingRate. Gear listed elsewhere can have
  * a rate the Studio doesn't offer; its label keeps that rate when the owner
  * saves another change, instead of turning it into a price per day.
+ * "Flat Rate" is one price whatever the quantity (api#859); gear saved as Flat
+ * Rate before it was stored as `one_time`, and still shows "Per Item / Event".
  */
 export const INVENTORY_RATE_MAP: Record<string, string> = {
   "Per Item / Day": "daily",
   "Per Item / Event": "one_time",
-  "Flat Rate": "one_time",
+  "Flat Rate": "flat",
   "Per Item / Hour": "hourly",
   "Per Item / Week": "weekly",
   "Per Item / Month": "monthly",
