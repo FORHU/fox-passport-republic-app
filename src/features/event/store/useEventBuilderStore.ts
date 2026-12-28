@@ -91,6 +91,8 @@ interface EventBuilderState {
    * once for the whole event.
    */
   billing: PackageBilling;
+  /** What a per-event package sells for, as typed; "" when not set. */
+  eventPrice: string;
   /** Booking windows (api#675), ISO UTC; null when not set. */
   priorityOpenAt: string | null;
   publicOpenAt: string | null;
@@ -132,6 +134,7 @@ interface EventBuilderState {
   askForPin: () => void;
   setMaxAttendees: (count: number) => void;
   setBilling: (billing: PackageBilling) => void;
+  setEventPrice: (price: string) => void;
   /** Sets either booking-window date; a key left out keeps its value. */
   setBookingWindow: (window: {
     priorityOpenAt?: string | null;
@@ -188,6 +191,7 @@ const initialState = {
   pinChosen: false,
   maxAttendees: 100,
   billing: "per_day" as PackageBilling,
+  eventPrice: "",
   priorityOpenAt: null as string | null,
   publicOpenAt: null as string | null,
   gallery: [],
@@ -227,6 +231,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         set({ lat: null, lng: null, pinCleared: true, pinChosen: false }),
       setMaxAttendees: (count) => set({ maxAttendees: count }),
       setBilling: (billing) => set({ billing }),
+      setEventPrice: (price) => set({ eventPrice: price }),
       setBookingWindow: (window) => set(window),
       setCancellationPolicyId: (id) => set({ cancellationPolicyId: id }),
       // At a private Place the pin held here may mark it: forget it, so no
@@ -317,6 +322,7 @@ export const useEventBuilderStore = create<EventBuilderState>()(
         pinChosen: state.pinChosen,
         maxAttendees: state.maxAttendees,
         billing: state.billing,
+        eventPrice: state.eventPrice,
         priorityOpenAt: state.priorityOpenAt,
         publicOpenAt: state.publicOpenAt,
         cancellationPolicyId: state.cancellationPolicyId,

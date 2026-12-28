@@ -22,6 +22,17 @@ describe("package billing", () => {
     expect(useEventBuilderStore.getState().billing).toBe("per_event");
   });
 
+  it("asks for the price of the whole event only when per event", () => {
+    render(<PackageBillingField />);
+    expect(screen.queryByLabelText(/price for the whole event/i)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /per event/i }));
+    const price = screen.getByLabelText(/price for the whole event/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/set the price/i);
+    fireEvent.change(price, { target: { value: "45000" } });
+    expect(useEventBuilderStore.getState().eventPrice).toBe("45000");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("goes back to per day when the builder is reset", () => {
     useEventBuilderStore.getState().setBilling("per_event");
     useEventBuilderStore.getState().reset();

@@ -473,6 +473,7 @@ export function EventDetailView({
                 }}
                 price={price}
                 platformFee={platformFee}
+                billing={template?.billing}
                 isPreview={isPreview}
                 onCustomExperienceClick={openCustomBuilder}
                 bookingSummary={{

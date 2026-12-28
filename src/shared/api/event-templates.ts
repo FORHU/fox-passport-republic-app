@@ -26,6 +26,8 @@ export interface EventTemplate {
   maxAttendees?: number | null;
   /** How the price is charged (api#858); absent from an older API: per day. */
   billing?: "per_day" | "per_event";
+  /** What a per-event package sells for, fees included; its estimatedTotal. */
+  eventPrice?: number | string | null;
   /** Booking windows (api#675), ISO UTC: verified Citizens from priority, everyone from public. */
   priorityOpenAt?: string | null;
   publicOpenAt?: string | null;

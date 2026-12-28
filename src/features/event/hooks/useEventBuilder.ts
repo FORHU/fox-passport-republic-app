@@ -5,6 +5,10 @@ import {
   saveChosenPin,
   venueSpot,
 } from "@/features/event/lib/newPin";
+import {
+  eventPriceError,
+  packagePricingPayload,
+} from "@/features/event/lib/packagePricing";
 import { useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
@@ -104,6 +108,7 @@ const AUTO_SAVED = [
   "location",
   "maxAttendees",
   "billing",
+  "eventPrice",
   "cancellationPolicyId",
   "targetCity",
   "targetState",
@@ -639,6 +644,15 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
         return;
       }
 
+      // An auto-save leaves an unfinished price out; a save the host asked
+      // for says what is missing.
+      const pricingMsg = opts?.silent ? null : eventPriceError(store);
+      if (pricingMsg) {
+        useEventBuilderStore.getState().setIsSubmitting(false);
+        toast.error(pricingMsg);
+        return;
+      }
+
       const safeEventTypeMapping: Record<string, string> = {
         corporate: "corporate",
         birthday: "birthday",
@@ -677,7 +691,7 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
           isPublic: false,
           maxAttendees: store.maxAttendees > 0 ? store.maxAttendees : undefined,
           // Per day or per event (api#858).
-          billing: store.billing,
+          ...packagePricingPayload(store),
           // Booking windows (api#675); null clears a date.
           priorityOpenAt: store.priorityOpenAt,
           publicOpenAt: store.publicOpenAt,
@@ -930,6 +944,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     store.date,
     store.location,
     store.maxAttendees,
+    store.billing,
+    store.eventPrice,
     store.cancellationPolicyId,
     store.targetCity,
     store.targetState,
@@ -960,6 +976,11 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     });
     if (limitMsg) {
       toast.error(limitMsg);
+      return;
+    }
+    const pricingMsg = eventPriceError(store);
+    if (pricingMsg) {
+      toast.error(pricingMsg);
       return;
     }
 
@@ -1017,6 +1038,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
         description: publishDescription || "Event created via Creator Studio.",
         category: eventType,
         isPublic: false,
+        // Per day or per event, and the event price (api#858).
+        ...packagePricingPayload(store),
         // Booking windows (api#675); null clears a date.
         priorityOpenAt: store.priorityOpenAt,
         publicOpenAt: store.publicOpenAt,

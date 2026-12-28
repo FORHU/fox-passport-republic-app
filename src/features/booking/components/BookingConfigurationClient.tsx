@@ -201,6 +201,8 @@ export default function BookingConfigurationClient({
   const optionalPrice = new Map(
     quote?.optionalItems.map((item) => [item.id, item.totalAmount]),
   );
+  // A per-event price is the same with or without the optional items (api#858).
+  const isEventPrice = template?.billing === "per_event";
   const saved = quote ? quote.fullTotalAmount - quote.totalAmount : 0;
 
   useEffect(() => {
@@ -672,14 +674,23 @@ export default function BookingConfigurationClient({
                               <span
                                 className={`text-sm font-bold ${excluded ? "text-white/30 line-through" : "text-yellow-400"}`}
                               >
-                                {optionalPrice.has(item.id) && (
-                                  <Money amount={optionalPrice.get(item.id)!} />
-                                )}
+                                {!isEventPrice &&
+                                  optionalPrice.has(item.id) && (
+                                    <Money
+                                      amount={optionalPrice.get(item.id)!}
+                                    />
+                                  )}
                               </span>
                             </label>
                           );
                         })}
                       </div>
+                      {isEventPrice && (
+                        <p className="mt-4 text-xs text-text-muted">
+                          This package has one price for the whole event.
+                          Leaving an item out doesn&apos;t change it.
+                        </p>
+                      )}
                       {saved > 0 && (
                         <div className="mt-4 flex items-center gap-2 text-xs text-green-400 bg-green-400/5 border border-green-400/20 rounded-xl px-4 py-2.5">
                           <span className="material-symbols-outlined text-[16px]">
@@ -798,7 +809,9 @@ export default function BookingConfigurationClient({
                     {!startDate && oneDayTotal > 0 && (
                       <div className="flex justify-between gap-4 text-sm">
                         <span className="text-text-muted">
-                          Price for one day
+                          {isEventPrice
+                            ? "Price for the whole event"
+                            : "Price for one day"}
                         </span>
                         <span className="text-white">
                           <Money amount={oneDayTotal} />

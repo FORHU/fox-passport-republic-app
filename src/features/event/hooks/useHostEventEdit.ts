@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  eventPriceError,
+  packagePricingPayload,
+} from "@/features/event/lib/packagePricing";
+import {
   needsPin,
   saveChosenPin,
   venueSpot,
@@ -208,6 +212,11 @@ export function useHostEventEdit(eventId: string) {
       toast.error(limitMsg);
       return false;
     }
+    const pricingMsg = eventPriceError(builder);
+    if (pricingMsg) {
+      toast.error(pricingMsg);
+      return false;
+    }
     if (targetStatus === "pending" && !builder.category) {
       toast.error("Please select a category");
       return false;
@@ -255,7 +264,7 @@ export function useHostEventEdit(eventId: string) {
         maxAttendees:
           builder.maxAttendees > 0 ? builder.maxAttendees : undefined,
         // Per day or per event (api#858), loaded with the package below.
-        billing: builder.billing,
+        ...packagePricingPayload(builder),
         // Booking windows (api#675), loaded with the package below; null
         // clears a date.
         priorityOpenAt: builder.priorityOpenAt,
@@ -422,6 +431,9 @@ export function useHostEventEdit(eventId: string) {
         // This package's own billing (api#858); an older API sends none.
         builder.setBilling(
           found?.billing === "per_event" ? "per_event" : "per_day",
+        );
+        builder.setEventPrice(
+          found?.eventPrice == null ? "" : String(Number(found.eventPrice)),
         );
         // This package's own booking windows (api#675), not whatever the
         // persisted builder last held: saving sends them back as they are.
