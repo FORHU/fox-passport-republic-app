@@ -6,7 +6,7 @@ import api from "@/shared/lib/axios";
 import { useRouter } from "next/navigation";
 
 export type RoleType =
-  "venueFoxer" | "providerFoxer" | "investor" | "eventFoxer" | "organizer";
+  "venueFoxer" | "providerFoxer" | "investor" | "eventFoxer" | "eventCoordinator";
 
 interface ApplyRolePayload {
   roleType: RoleType;

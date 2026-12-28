@@ -15,8 +15,7 @@ export interface RoleDef {
    * own guard, so the menu never offers a dashboard that bounces. */
   canOpen: (user: User) => boolean;
   /** Overrides `label` when the viewer holds exactly one of `roleTypes`
-   * (excluding "organizer", which rides along on this dashboard without
-   * making it "theirs") — so a venueFoxer with no other Foxer role sees
+   * — so a venueFoxer with no other Foxer role sees
    * "Venue Foxer Console" instead of the generic umbrella name. */
   labelFor?: (roleTypes: string[]) => string;
   descriptionFor?: (roleTypes: string[]) => string;
@@ -44,8 +43,8 @@ export const ROLE_DEFS: RoleDef[] = [
     description: "Manage your venues & events",
     icon: Building2,
     emoji: "🏠",
-    // Foxers, organizers (their Appointments are run from here) and investors
-    // (partnerships and payouts) — whoever `requireHost` lets in.
+    // Foxers and investors (partnerships and payouts) — whoever `requireHost`
+    // lets in. Event Coordinators hold Provider and use this dashboard too.
     canOpen: canAccessCreatorDashboard,
     // One entry for one dashboard, named for whoever holds it. A venueFoxer
     // with no other Foxer role gets "their" name — see singleFoxerRoleLabel
@@ -86,19 +85,17 @@ export const ROLE_DEFS: RoleDef[] = [
   },
 ];
 
-/** An investor with no Foxer or organizer role: the dashboard is theirs as
+/** An investor with no Foxer role: the dashboard is theirs as
  * an investor. */
 function isInvestorOnly(roleTypes: string[]): boolean {
   return (
     roleTypes.includes("investor") &&
-    !roleTypes.includes("organizer") &&
     !FOXER_ROLES.some((r) => roleTypes.includes(r))
   );
 }
 
 /** The one FOXER_ROLES entry the viewer holds, or null if they hold none or
- * more than one. `organizer` doesn't count — it never makes this dashboard
- * "theirs" the way a supply-side role does. */
+ * more than one. */
 function singleFoxerRoleLabel(roleTypes: string[]): string | null {
   const held = FOXER_ROLES.filter((r) => roleTypes.includes(r));
   return held.length === 1 ? held[0] : null;

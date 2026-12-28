@@ -14,7 +14,7 @@ describe("canAccessCreatorDashboard", () => {
     "eventFoxer",
     "providerFoxer",
     "investor",
-    "organizer",
+    "providerFoxer",
   ])("lets a %s in", (role) => {
     expect(canAccessCreatorDashboard(user({ roleType: [role as never] }))).toBe(
       true,

@@ -113,7 +113,7 @@ const ROLE_LABELS: Record<string, string> = {
   venueFoxer: "Venue Foxer",
   providerFoxer: "Provider Foxer",
   investor: "Investor",
-  organizer: "Event Coordinator",
+  eventCoordinator: "Event Coordinator",
 };
 
 const STATUS_STYLES: Record<RoleStatus, string> = {
@@ -688,7 +688,7 @@ function ApplicationDetailDrawer({
                       {/* An Organizer is vetted as a person, not a business, so
                           they submit a background clearance and no tax or permit
                           documents — see the API's docs/adr/0005. */}
-                      {app.roleType === "organizer" ? (
+                      {app.roleType === "eventCoordinator" ? (
                         <DocPreview
                           label="Background Clearance"
                           file={data.backgroundClearanceFile}

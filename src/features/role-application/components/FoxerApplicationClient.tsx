@@ -2,6 +2,7 @@
 
 import React, { useCallback, useId, useState } from "react";
 import { useApplyRole } from "@/features/role-application/hooks/useApplyRole";
+import { eventCoordinatorSubmission } from "@/features/role-application/lib/application-types";
 import {
   Briefcase,
   Package,
@@ -70,12 +71,12 @@ const CLEARANCE_DOCUMENT = {
   label: "Police / Background Clearance *",
 };
 
-type ProviderType = "provider" | "organizer";
+type ProviderType = "provider" | "eventCoordinator";
 
 const PROVIDER_TABS: { type: ProviderType; label: string; color: string }[] = [
   { type: "provider", label: "Provider Foxer", color: "var(--periwinkle)" },
   {
-    type: "organizer",
+    type: "eventCoordinator",
     label: "Event Coordinator",
     color: "var(--periwinkle)",
   },
@@ -150,7 +151,8 @@ export default function FoxerApplicationClient({
   const isProvider = useAuthStore((s) =>
     (s.user?.roleType ?? []).includes("providerFoxer"),
   );
-  const coordinatorViaProvider = initialType === "organizer" && !isProvider;
+  const coordinatorViaProvider =
+    initialType === "eventCoordinator" && !isProvider;
   const [providerType, setProviderType] = useState<ProviderType>(
     coordinatorViaProvider ? "provider" : initialType,
   );
@@ -205,7 +207,7 @@ export default function FoxerApplicationClient({
     ? [...FOXER_KYC_DOCUMENTS, CLEARANCE_DOCUMENT]
     : FOXER_KYC_DOCUMENTS;
   const chooseTab = (type: ProviderType) => {
-    if (type === "organizer" && !isProvider) {
+    if (type === "eventCoordinator" && !isProvider) {
       setProviderType("provider");
       setProviderSpecializations((prev) =>
         prev.includes(EVENT_COORDINATOR_SPECIALTY)
@@ -248,7 +250,7 @@ export default function FoxerApplicationClient({
   >([]);
 
   const handleFileUpload = (field: string, fileId: string) => {
-    if (providerType === "organizer") {
+    if (providerType === "eventCoordinator") {
       setOrganizerData((prev) => ({ ...prev, [field]: fileId }));
     } else {
       setProviderData((prev) => ({ ...prev, [field]: fileId }));
@@ -329,10 +331,9 @@ export default function FoxerApplicationClient({
           specializations: providerSpecializations,
         },
       });
-    } else if (providerType === "organizer") {
-      applyRole({
-        roleType: "organizer",
-        data: {
+    } else if (providerType === "eventCoordinator") {
+      applyRole(
+        eventCoordinatorSubmission({
           ...organizerData,
           experience: toYearsOfExperience(
             organizerData.experience,
@@ -342,8 +343,8 @@ export default function FoxerApplicationClient({
             ? organizerData.portfolioFileId || undefined
             : undefined,
           specializations: organizerSpecializations,
-        },
-      });
+        }),
+      );
     }
   };
 
@@ -369,14 +370,14 @@ export default function FoxerApplicationClient({
   });
 
   const icon =
-    providerType === "organizer" ? (
+    providerType === "eventCoordinator" ? (
       <ClipboardCheck size={32} />
     ) : (
       <Store size={32} />
     );
 
   const summary =
-    providerType === "organizer"
+    providerType === "eventCoordinator"
       ? [
           { label: "About you", value: organizerData.bio },
           {
@@ -501,7 +502,7 @@ export default function FoxerApplicationClient({
       accent={accent}
       icon={icon}
       title={
-        providerType === "organizer" ? (
+        providerType === "eventCoordinator" ? (
           <>
             Apply to be an{" "}
             <span style={{ color: accent }}>Event Coordinator</span>
@@ -513,7 +514,7 @@ export default function FoxerApplicationClient({
         )
       }
       subtitle={
-        providerType === "organizer"
+        providerType === "eventCoordinator"
           ? "Once approved, Mayors and Event Foxers can invite you to execute event logistics and manage on-site operations."
           : "Provide your details to start supplying equipment, professional talent, or live entertainment in FoxPassport."
       }
@@ -661,7 +662,7 @@ export default function FoxerApplicationClient({
             />
           </WizardStep>
         </>
-      ) : providerType === "organizer" ? (
+      ) : providerType === "eventCoordinator" ? (
         <>
           <WizardStep
             label="About you"

@@ -16,7 +16,7 @@ const ROLE_LABELS: Record<string, string> = {
   venueFoxer: "Venue Foxer",
   providerFoxer: "Provider Foxer",
   investor: "Investor",
-  organizer: "Event Coordinator",
+  eventCoordinator: "Event Coordinator",
 };
 
 // Must match DOCUMENT_FIELD_TO_DB_COLUMN in the API's role-request.service.ts
