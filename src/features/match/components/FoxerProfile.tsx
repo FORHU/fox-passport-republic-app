@@ -316,6 +316,8 @@ const FoxerProfile: React.FC<FoxerProfileProps> = ({ initialFoxer }) => {
                   const ROLE_LABELS: Record<string, string> = {
                     eventFoxer: "Event Foxer",
                     venueFoxer: "Venue Foxer",
+                    providerFoxer: "Provider Foxer",
+                    eventCoordinator: "Event Coordinator",
                   };
                   const grouped = (foxer.foxerSpecializations ?? []).reduce<
                     Record<string, typeof foxer.foxerSpecializations>
