@@ -817,26 +817,14 @@ export async function retryRefund(refundId: string): Promise<RefundRecord> {
   return resp.data?.data;
 }
 
-export async function issueManualRefund(payload: {
-  bookingId: string;
-  amount: number;
-  reason: string;
-}): Promise<RefundRecord> {
-  const resp = await api.post("/admin/refunds/manual", payload);
-  return resp.data?.data;
-}
-
 /**
- * Itemized refund for a single asset/service transaction — distinct from
- * `issueManualRefund` above, which is a whole-booking bookkeeping record
- * with no Stripe call and no remaining-balance check. This one actually
- * calls Stripe and validates the amount against what's left refundable on
- * that specific line item. See the api repo's
- * docs/adr/0005-itemized-refunds-vs-bookkeeping-refunds.md.
+ * Itemized refund for a single asset/service transaction. Sent by Stripe, and
+ * the amount is validated against what's left refundable on that line item.
  */
 export async function issueItemizedRefund(
   transactionId: string,
   payload: { kind: "asset" | "service"; amount: number; reason: string },
+  idempotencyKey: string,
 ): Promise<
   RefundRecord & {
     assetTransactionId?: string;
@@ -844,15 +832,63 @@ export async function issueItemizedRefund(
     alreadyPaidOutWarning?: boolean;
   }
 > {
-  const idempotencyKey =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random()}`;
-
   const resp = await api.post(
     `/admin/transactions/${transactionId}/refund`,
     payload,
     { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+/** Refund an event or venue booking through Stripe (api#939). */
+export async function issueBookingRefund(
+  bookingId: string,
+  payload: {
+    amount: number;
+    reason: string;
+    for: "booking" | "line" | "platform";
+    lineId?: string;
+  },
+  idempotencyKey: string,
+): Promise<{
+  sent: number;
+  failed: number;
+  refunds: RefundRecord[];
+}> {
+  const resp = await api.post(
+    `/admin/bookings/${encodeURIComponent(bookingId)}/refund`,
+    payload,
+    { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+export interface UnassignedDashboardRefund {
+  refundId: string;
+  amount: number;
+  currency: string;
+  refundedAt: string;
+  stripeRefundId: string | null;
+  bookingIds: string[];
+  sponsorshipId: string | null;
+  items: Array<{ id: string; name: string | null; paid: number }>;
+}
+
+/** Dashboard refunds whose payout deduction still needs an admin attribution. */
+export async function fetchUnassignedDashboardRefunds(): Promise<
+  UnassignedDashboardRefund[]
+> {
+  const resp = await api.get("/admin/refunds/unassigned");
+  return resp.data?.data ?? [];
+}
+
+export async function assignDashboardRefund(
+  refundId: string,
+  payload: { for: "line"; lineId: string } | { for: "booking" | "platform" },
+): Promise<RefundRecord> {
+  const resp = await api.post(
+    `/admin/refunds/${encodeURIComponent(refundId)}/assign`,
+    payload,
   );
   return resp.data?.data;
 }
