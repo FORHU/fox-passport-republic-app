@@ -817,22 +817,9 @@ export async function retryRefund(refundId: string): Promise<RefundRecord> {
   return resp.data?.data;
 }
 
-export async function issueManualRefund(payload: {
-  bookingId: string;
-  amount: number;
-  reason: string;
-}): Promise<RefundRecord> {
-  const resp = await api.post("/admin/refunds/manual", payload);
-  return resp.data?.data;
-}
-
 /**
- * Itemized refund for a single asset/service transaction — distinct from
- * `issueManualRefund` above, which is a whole-booking bookkeeping record
- * with no Stripe call and no remaining-balance check. This one actually
- * calls Stripe and validates the amount against what's left refundable on
- * that specific line item. See the api repo's
- * docs/adr/0005-itemized-refunds-vs-bookkeeping-refunds.md.
+ * Itemized refund for a single asset/service transaction. Sent by Stripe, and
+ * the amount is validated against what's left refundable on that line item.
  */
 export async function issueItemizedRefund(
   transactionId: string,

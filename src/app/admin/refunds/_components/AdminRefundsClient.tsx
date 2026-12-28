@@ -36,15 +36,12 @@ function DisputeBadge({ status }: { status: string }) {
 }
 
 /**
- * Admin surface for both refund paths this app has:
- *  - Disputes below resolve via the EXISTING whole-booking flow
- *    (approve = retry the Stripe refund, reject = settle by hand, no new
- *    Stripe call, no remaining-balance check).
- *  - The itemized form is the Phase B addition — refunds ONE asset/service
- *    transaction, validated against what's actually left refundable on it,
- *    and does call Stripe. See the api repo's
- *    docs/adr/0005-itemized-refunds-vs-bookkeeping-refunds.md for exactly
- *    why both exist and neither is escrow/buyer-protected.
+ * Admin surface for both refund paths this app has. Money only goes back
+ * through Stripe; nothing here records a refund paid another way (api#939).
+ *  - Disputes below are refunds that didn't go through (approve = send it
+ *    again through Stripe, reject = close it without sending money).
+ *  - The itemized form refunds ONE asset/service transaction, validated
+ *    against what's actually left refundable on it.
  *
  * There is no "browse all paid transactions" admin list yet — an admin
  * enters the transaction id directly (found via the dispute/booking record,
@@ -111,7 +108,7 @@ export default function AdminRefundsClient() {
     try {
       await resolveDispute(disputeId, action, reason);
       toast.success(
-        action === "approve" ? "Refund retried" : "Marked resolved",
+        action === "approve" ? "Refund sent again" : "Refund closed",
       );
       if (action === "reject") setRejecting(null);
       await loadDisputes();
@@ -181,8 +178,8 @@ export default function AdminRefundsClient() {
           </Link>
           <h1 className="text-2xl font-display font-bold mb-2">Refunds</h1>
           <p className="text-sm text-white/50">
-            Whole-booking disputes and itemized single-item refunds — two
-            different mechanisms, see the section headers below.
+            Itemized single-item refunds, and refunds that didn&apos;t go
+            through. Both are sent by Stripe.
           </p>
         </div>
 
@@ -277,9 +274,8 @@ export default function AdminRefundsClient() {
                   <span className="material-symbols-outlined text-[14px] mt-0.5">
                     warning
                   </span>
-                  This provider was already paid out for this item. This refund
-                  does not automatically claw that back — recover it from the
-                  provider out-of-band if needed.
+                  This provider was already paid out for this item. Their share
+                  is taken back from that payout once the refund goes through.
                 </p>
               )}
             </div>
@@ -290,9 +286,8 @@ export default function AdminRefundsClient() {
         <section>
           <h2 className="text-lg font-bold mb-1">Booking disputes</h2>
           <p className="text-xs text-white/40 mb-5">
-            Whole-booking refunds — no itemization, no Stripe call for a manual
-            settlement. Approve retries the automated Stripe refund; reject
-            settles it by hand.
+            Refunds that didn&apos;t go through. Approve sends the refund again
+            through Stripe; reject closes it without sending money.
           </p>
 
           {loadingDisputes ? (

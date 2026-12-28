@@ -33,6 +33,49 @@ beforeEach(() => {
   api.resolveDispute.mockReset().mockResolvedValue({});
 });
 
+describe("refunds only go through Stripe (api#939)", () => {
+  it("says what approve and reject do, and offers nothing by hand", async () => {
+    const { container, findByText, getByText } = render(<AdminRefundsClient />);
+    await findByText("Reject");
+
+    expect(
+      getByText(/Approve sends the refund again\s+through Stripe/),
+    ).toHaveTextContent("reject closes it without sending money");
+    expect(container.textContent).not.toMatch(
+      /by hand|manual|out-of-band|settle/i,
+    );
+  });
+
+  it("still sends an itemized refund, and says the payout is taken back", async () => {
+    api.issueItemizedRefund.mockResolvedValue({
+      id: "re1",
+      status: "succeeded",
+      alreadyPaidOutWarning: true,
+    });
+    const { findByText, getByText, getByPlaceholderText } = render(
+      <AdminRefundsClient />,
+    );
+    await findByText("Reject");
+    fireEvent.change(getByPlaceholderText(/transaction id/), {
+      target: { value: "line-1" },
+    });
+    fireEvent.change(getByPlaceholderText("0.00"), {
+      target: { value: "250" },
+    });
+    fireEvent.change(getByPlaceholderText(/Recorded permanently/), {
+      target: { value: "Gear broke" },
+    });
+    fireEvent.click(getByText("Issue refund"));
+
+    await findByText(/is taken back from that payout/);
+    expect(api.issueItemizedRefund).toHaveBeenCalledWith("line-1", {
+      kind: "asset",
+      amount: 250,
+      reason: "Gear broke",
+    });
+  });
+});
+
 describe("rejecting a dispute (app#630)", () => {
   it("waits for a valid reason, then sends it", async () => {
     const { findByText, getByText, getByLabelText } = render(
@@ -46,7 +89,7 @@ describe("rejecting a dispute (app#630)", () => {
     expect(getByText("10 more characters required")).toBeTruthy();
 
     fireEvent.change(getByLabelText(/Why is it rejected/), {
-      target: { value: "  Paid back by bank transfer on 12-20.  " },
+      target: { value: "  Not owed: the booking went ahead.  " },
     });
     expect(confirm).not.toBeDisabled();
     fireEvent.click(confirm);
@@ -55,7 +98,7 @@ describe("rejecting a dispute (app#630)", () => {
       expect(api.resolveDispute).toHaveBeenCalledWith(
         "r1",
         "reject",
-        "  Paid back by bank transfer on 12-20.  ",
+        "  Not owed: the booking went ahead.  ",
       ),
     );
   });
