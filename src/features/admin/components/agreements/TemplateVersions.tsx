@@ -156,17 +156,14 @@ export function TemplateVersions() {
             </select>
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
-            {/* The only role the API has a standard text for. */}
-            {role === "eventFoxer" && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => createDraft()}
-                className={PRIMARY}
-              >
-                New from the standard draft
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => createDraft()}
+              className={PRIMARY}
+            >
+              New from the standard draft
+            </button>
             <button
               type="button"
               disabled={busy}

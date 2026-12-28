@@ -89,6 +89,7 @@ export interface AgreementRow {
 }
 
 export interface AgreementDetail extends Omit<AgreementRow, "templateVersion"> {
+  reason?: string | null;
   contentHash: string | null;
   document: TemplateContent & {
     partyName: string | null;
@@ -183,4 +184,30 @@ export async function actOnAgreement(
 ): Promise<AgreementDetail> {
   return (await api.post(`${BASE}/${id}/${action}`, reason ? { reason } : {}))
     .data.data;
+}
+
+/** Agreement pages for the signed-in Foxer (api#942). */
+export async function fetchMyAgreements(): Promise<AgreementRow[]> {
+  const all: AgreementRow[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const result = (await api.get("/agreements", { params: { page, limit: 100 } })).data.data as AgreementPage;
+    all.push(...result.items);
+    totalPages = result.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  return all;
+}
+
+export async function fetchMyAgreement(id: string): Promise<AgreementDetail> {
+  return (await api.get(`/agreements/${encodeURIComponent(id)}`)).data.data;
+}
+
+export async function acceptMyAgreement(id: string, contentHash: string) {
+  return (await api.post(`/agreements/${encodeURIComponent(id)}/accept`, { contentHash })).data.data as AgreementDetail;
+}
+
+export async function declineMyAgreement(id: string, reason?: string) {
+  return (await api.post(`/agreements/${encodeURIComponent(id)}/decline`, reason ? { reason } : {})).data.data as AgreementDetail;
 }

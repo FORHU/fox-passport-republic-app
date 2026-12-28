@@ -71,7 +71,7 @@ export default async function proxy(request: NextRequest) {
 // `/user/<id>` is a citizen's public profile, inside the otherwise signed-in
 // `/user` tree. Only that one segment: `/user` itself, its fixed pages and
 // `/user/<id>/connections` stay signed-in.
-const USER_PAGES = new Set(["passport", "settings"]);
+const USER_PAGES = new Set(["passport", "settings", "agreements"]);
 function isPublicCitizenProfile(pathname: string): boolean {
   const match = /^\/user\/([^/]+)\/?$/.exec(pathname);
   return !!match && !USER_PAGES.has(match[1]);

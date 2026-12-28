@@ -458,19 +458,16 @@ describe("templates", () => {
     await screen.findByText("Agreement templates");
   };
 
-  it("starts from the standard draft only for Event Foxers", async () => {
+  it("starts from a standard draft for every supported role", async () => {
     await open();
-    fireEvent.click(button("New from the standard draft"));
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(
-        "/admin/agreements/template-versions",
-        { role: "eventFoxer" },
-      ),
-    );
-    fireEvent.change(screen.getByLabelText("Role"), {
-      target: { value: "investor" },
-    });
-    noButton("New from the standard draft");
+    for (const role of ["eventFoxer", "venueFoxer", "providerFoxer", "investor"]) {
+      fireEvent.change(screen.getByLabelText("Role"), { target: { value: role } });
+      fireEvent.click(button("New from the standard draft"));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+        "/admin/agreements/template-versions", { role },
+      ));
+      api.post.mockClear();
+    }
   });
 
   it("lets a draft be edited, and a published version only be copied", async () => {
