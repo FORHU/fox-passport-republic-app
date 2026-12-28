@@ -29,6 +29,8 @@ describe("proxy: public citizen profiles", () => {
     "/user",
     "/user/passport",
     "/user/settings",
+    "/user/agreements",
+    "/user/agreements/example-id",
     "/user/ana_reyes/connections",
   ])("still sends a signed-out visitor to sign in from %s", async (path) => {
     expect(redirectsToSignIn(await visit(path))).toBe(true);

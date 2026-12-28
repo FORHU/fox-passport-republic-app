@@ -26,6 +26,7 @@ import {
   AdminIdentityPanel,
   AdminPayoutsPanel,
   AdminChargebacksPanel,
+  AdminAgreementsPanel,
 } from "@/features/admin/components";
 import { useAdminData } from "@/features/admin/hooks/useAdminData";
 import { useAdminPendingVenues } from "@/features/admin/hooks/useAdminPendingVenues";
@@ -207,6 +208,8 @@ export const AdminContent: React.FC<Props> = ({
       {activeTab === "policies" && <AdminCancellationPolicies />}
 
       {activeTab === "platform-fees" && <AdminPlatformFeeConfigs />}
+
+      {activeTab === "agreements" && <AdminAgreementsPanel />}
 
       {activeTab === "promotions" && <AdminPromotions />}
 

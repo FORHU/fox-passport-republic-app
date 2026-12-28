@@ -6,7 +6,7 @@ import Link from "next/link";
 import MobileCreatorBottomNav from "./MobileCreatorBottomNav";
 import { useStripeConnect } from "../hooks/useStripeConnect";
 import { useMyPayouts } from "../hooks/useMyPayouts";
-import { PAYOUT_SOURCE_LABEL, type Payout } from "../api/payouts";
+import { PAYOUT_SOURCE_LABEL, keptAmount, type Payout } from "../api/payouts";
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
@@ -353,7 +353,7 @@ export default function MobileEarningsView() {
                     color: payout.status === "failed" ? "#F2766E" : "#ADD13F",
                   }}
                 >
-                  {formatCurrency(payout.payoutAmount)}
+                  {formatCurrency(keptAmount(payout))}
                 </span>
               </div>
             ))}

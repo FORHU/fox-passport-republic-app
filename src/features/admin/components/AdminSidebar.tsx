@@ -7,7 +7,11 @@ import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useLogout } from "@/shared/auth/useLogout";
 import { BrandLogo } from "@/shared/components/layout/BrandLogo";
 import { hasPermission } from "@/shared/lib/permissions";
-import { ADMIN_SECTIONS, adminSectionHref } from "@/features/admin/sections";
+import {
+  ADMIN_SECTIONS,
+  adminSectionHref,
+  canOpenSection,
+} from "@/features/admin/sections";
 import { useAdminSection } from "@/features/admin/hooks/useAdminSection";
 
 export const AdminSidebar: React.FC = () => {
@@ -29,9 +33,7 @@ export const AdminSidebar: React.FC = () => {
     }
   };
 
-  const navItems = ADMIN_SECTIONS.filter((item) =>
-    hasPermission(user, item.permission),
-  );
+  const navItems = ADMIN_SECTIONS.filter((item) => canOpenSection(user, item));
 
   const displayName = user?.name ?? "Admin";
   const displayEmail = user?.email ?? "";

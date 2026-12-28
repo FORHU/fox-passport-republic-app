@@ -32,6 +32,8 @@ interface ConfirmDialogProps extends ConfirmOptions {
   onConfirm: () => void | Promise<void>;
   /** Optional alternative answer, e.g. "I'm busy then" next to "Decline". */
   secondaryAction?: ConfirmSecondaryAction;
+  /** Between the description and the buttons, e.g. a reason to write or an error. */
+  children?: React.ReactNode;
 }
 
 /** The "Are you sure?" pop-up. For a one-line `await confirm(...)`, see `useConfirm`. */
@@ -45,6 +47,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   tone = "default",
   secondaryAction,
+  children,
 }: ConfirmDialogProps) {
   const [pending, setPending] = React.useState(false);
   const cancelRef = React.useRef<HTMLButtonElement>(null);
@@ -104,6 +107,7 @@ export function ConfirmDialog({
               {description}
             </DialogPrimitive.Description>
           )}
+          {children && <div className="mt-4">{children}</div>}
 
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <DialogPrimitive.Close asChild>

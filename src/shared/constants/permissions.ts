@@ -55,6 +55,8 @@ export const PERMISSIONS = [
   "payouts:onboard",
   "payouts:hold",
   "places:reveal-address",
+  "agreements:manage",
+  "agreements:countersign",
   "bid:manage",
   "bid:submit-service",
   "bid:submit-asset",
