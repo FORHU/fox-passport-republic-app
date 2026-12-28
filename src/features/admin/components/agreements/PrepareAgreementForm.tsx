@@ -21,7 +21,7 @@ import {
   endOfDay,
   roleName,
   startOfDay,
-} from "./agreementLabels";
+} from "@/shared/components/agreements/agreementLabels";
 import {
   Card,
   FIELD,

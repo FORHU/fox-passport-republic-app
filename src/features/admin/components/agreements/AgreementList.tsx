@@ -19,7 +19,7 @@ import {
   dateLabel,
   isWaiting,
   roleName,
-} from "./agreementLabels";
+} from "@/shared/components/agreements/agreementLabels";
 import {
   EmptyNote,
   FIELD,

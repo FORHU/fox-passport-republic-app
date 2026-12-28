@@ -24,7 +24,7 @@ import {
   eventLabel,
   isWaiting,
   roleName,
-} from "./agreementLabels";
+} from "@/shared/components/agreements/agreementLabels";
 import { ClauseText, TermsList } from "./AgreementText";
 import {
   Card,
@@ -162,6 +162,14 @@ function Detail({ agreement: a }: { agreement: AgreementDetail }) {
             <Fact label="Sign by">{dateTimeLabel(a.signBy)}</Fact>
           )}
         </dl>
+        {a.contentHash && (
+          <a
+            className="inline-flex rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+            href={`/api/proxy/admin/agreements/${encodeURIComponent(a.id)}/pdf`}
+          >
+            Download agreement PDF
+          </a>
+        )}
         <Actions agreement={a} name={name} />
       </section>
 

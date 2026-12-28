@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { hasPermission } from "@/shared/lib/permissions";
-import { agreementHref } from "./agreementLabels";
+import { agreementHref } from "@/shared/components/agreements/agreementLabels";
 import { AgreementDetailView } from "./AgreementDetailView";
 import { AgreementList } from "./AgreementList";
 import { PrepareAgreementForm } from "./PrepareAgreementForm";

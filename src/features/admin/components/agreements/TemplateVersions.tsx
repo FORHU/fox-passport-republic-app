@@ -16,7 +16,11 @@ import {
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
-import { AGREEMENTS_KEY, dateLabel, roleName } from "./agreementLabels";
+import {
+  AGREEMENTS_KEY,
+  dateLabel,
+  roleName,
+} from "@/shared/components/agreements/agreementLabels";
 import { ClauseText, TermsList } from "./AgreementText";
 import {
   Badge,
@@ -156,17 +160,14 @@ export function TemplateVersions() {
             </select>
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
-            {/* The only role the API has a standard text for. */}
-            {role === "eventFoxer" && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => createDraft()}
-                className={PRIMARY}
-              >
-                New from the standard draft
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => createDraft()}
+              className={PRIMARY}
+            >
+              New from the standard draft
+            </button>
             <button
               type="button"
               disabled={busy}
