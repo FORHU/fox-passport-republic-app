@@ -79,6 +79,15 @@ describe("admin section URLs", () => {
     await expect(visit("provider-specialties")).resolves.toBeNull();
   });
 
+  it.each(["agreements:manage", "agreements:countersign"])(
+    "opens agreements with %s alone",
+    async (permission) => {
+      await expect(visit("agreements")).rejects.toThrow("NEXT_REDIRECT /admin");
+      user.permissions.push(permission);
+      await expect(visit("agreements")).resolves.toBeNull();
+    },
+  );
+
   it("sends a section the viewer may not open back to /admin", async () => {
     // The admin secretary: queue permissions only, no users:read.
     await expect(visit("citizens")).rejects.toThrow("NEXT_REDIRECT /admin");
