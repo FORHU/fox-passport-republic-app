@@ -13,6 +13,10 @@ import {
   fetchDisputedBookings,
   resolveDispute,
   issueItemizedRefund,
+  issueBookingRefund,
+  fetchUnassignedDashboardRefunds,
+  assignDashboardRefund,
+  type UnassignedDashboardRefund,
   type DisputeRecord,
 } from "@/features/booking/api/bookings";
 import { currencySymbol } from "@/shared/lib/currency";
@@ -24,6 +28,12 @@ const DISPUTE_STATUS_STYLES: Record<string, string> = {
   refunded: "bg-green-500/10 text-green-400",
   refund_failed: "bg-red-500/10 text-red-400",
 };
+
+function newRefundIdempotencyKey() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random()}`;
+}
 
 function DisputeBadge({ status }: { status: string }) {
   return (
@@ -56,6 +66,21 @@ export default function AdminRefundsClient() {
   const [loadingDisputes, setLoadingDisputes] = useState(true);
   const [disputesError, setDisputesError] = useState(false);
   const [busyDisputeId, setBusyDisputeId] = useState<string | null>(null);
+  const [unassignedRefunds, setUnassignedRefunds] = useState<
+    UnassignedDashboardRefund[]
+  >([]);
+  const [loadingUnassignedRefunds, setLoadingUnassignedRefunds] =
+    useState(true);
+  const [unassignedRefundsError, setUnassignedRefundsError] = useState(false);
+  const [refundTargets, setRefundTargets] = useState<
+    Record<string, { target: "booking" | "line" | "platform"; lineId: string }>
+  >({});
+  const [confirmingAssignmentId, setConfirmingAssignmentId] = useState<
+    string | null
+  >(null);
+  const [assigningRefundId, setAssigningRefundId] = useState<string | null>(
+    null,
+  );
 
   const [form, setForm] = useState({
     transactionId: "",
@@ -64,6 +89,22 @@ export default function AdminRefundsClient() {
     reason: "",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [itemizedRefundKey, setItemizedRefundKey] = useState<string | null>(
+    null,
+  );
+  const [reviewingBookingRefund, setReviewingBookingRefund] = useState(false);
+  const [bookingRefundKey, setBookingRefundKey] = useState<string | null>(null);
+  const [bookingRefundForm, setBookingRefundForm] = useState({
+    bookingId: "",
+    amount: "",
+    reason: "",
+    target: "booking" as "booking" | "line" | "platform",
+    lineId: "",
+  });
+  const [bookingRefundResult, setBookingRefundResult] = useState<{
+    sent: number;
+    failed: number;
+  } | null>(null);
   const [lastResult, setLastResult] = useState<{
     id: string;
     status: string;
@@ -92,6 +133,21 @@ export default function AdminRefundsClient() {
   useEffect(() => {
     loadDisputes();
   }, [loadDisputes]);
+
+  const loadUnassignedRefunds = useCallback(async () => {
+    setUnassignedRefundsError(false);
+    try {
+      setUnassignedRefunds(await fetchUnassignedDashboardRefunds());
+    } catch {
+      setUnassignedRefundsError(true);
+    } finally {
+      setLoadingUnassignedRefunds(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUnassignedRefunds();
+  }, [loadUnassignedRefunds]);
 
   // The dispute whose Reject is open, and the reason typed for it (app#630).
   const [rejecting, setRejecting] = useState<{
@@ -138,13 +194,19 @@ export default function AdminRefundsClient() {
     }
 
     setSubmitting(true);
+    const idempotencyKey = itemizedRefundKey ?? newRefundIdempotencyKey();
+    setItemizedRefundKey(idempotencyKey);
     setLastResult(null);
     try {
-      const refund = await issueItemizedRefund(form.transactionId.trim(), {
-        kind: form.kind,
-        amount,
-        reason: form.reason.trim(),
-      });
+      const refund = await issueItemizedRefund(
+        form.transactionId.trim(),
+        {
+          kind: form.kind,
+          amount,
+          reason: form.reason.trim(),
+        },
+        idempotencyKey,
+      );
       setLastResult({
         id: refund.id,
         status: refund.status,
@@ -152,6 +214,7 @@ export default function AdminRefundsClient() {
       });
       toast.success(`Refund ${refund.status}`);
       setForm({ transactionId: "", kind: "asset", amount: "", reason: "" });
+      setItemizedRefundKey(null);
     } catch (error: unknown) {
       const message =
         (error as { response?: { data?: { message?: string } } })?.response
@@ -159,6 +222,76 @@ export default function AdminRefundsClient() {
       toast.error(message);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleBookingRefund = async () => {
+    const amount = Number(bookingRefundForm.amount);
+    const bookingId = bookingRefundForm.bookingId.trim();
+    const reason = bookingRefundForm.reason.trim();
+    const lineId = bookingRefundForm.lineId.trim();
+    if (!bookingId || !amount || amount <= 0 || !reason) return;
+    if (bookingRefundForm.target === "line" && !lineId) return;
+
+    setSubmitting(true);
+    const idempotencyKey = bookingRefundKey ?? newRefundIdempotencyKey();
+    setBookingRefundKey(idempotencyKey);
+    setBookingRefundResult(null);
+    try {
+      const result = await issueBookingRefund(
+        bookingId,
+        {
+          amount,
+          reason,
+          for: bookingRefundForm.target,
+          ...(bookingRefundForm.target === "line" ? { lineId } : {}),
+        },
+        idempotencyKey,
+      );
+      setBookingRefundResult({ sent: result.sent, failed: result.failed });
+      toast.success("Booking refund submitted to Stripe");
+      setBookingRefundForm({
+        bookingId: "",
+        amount: "",
+        reason: "",
+        target: "booking",
+        lineId: "",
+      });
+      setBookingRefundKey(null);
+      setReviewingBookingRefund(false);
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? "Could not issue this booking refund";
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAssignDashboardRefund = async (refundId: string) => {
+    const selection = refundTargets[refundId];
+    if (!selection || (selection.target === "line" && !selection.lineId)) {
+      return;
+    }
+    setAssigningRefundId(refundId);
+    try {
+      await assignDashboardRefund(
+        refundId,
+        selection.target === "line"
+          ? { for: "line", lineId: selection.lineId }
+          : { for: selection.target },
+      );
+      toast.success("Dashboard refund assigned");
+      setConfirmingAssignmentId(null);
+      await loadUnassignedRefunds();
+    } catch (error: unknown) {
+      const message =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message ?? "Could not assign this dashboard refund";
+      toast.error(message);
+    } finally {
+      setAssigningRefundId(null);
     }
   };
 
@@ -194,25 +327,37 @@ export default function AdminRefundsClient() {
 
           <div className="grid sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="text-xs text-white/50 block mb-1">
+              <label
+                htmlFor="itemized-refund-transaction"
+                className="text-xs text-white/50 block mb-1"
+              >
                 Transaction ID
               </label>
               <input
+                id="itemized-refund-transaction"
                 value={form.transactionId}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, transactionId: e.target.value }))
-                }
+                onChange={(e) => {
+                  setItemizedRefundKey(null);
+                  setForm((f) => ({ ...f, transactionId: e.target.value }));
+                }}
                 className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
                 placeholder="event-asset or event-service transaction id"
               />
             </div>
             <div>
-              <label className="text-xs text-white/50 block mb-1">Kind</label>
+              <label
+                htmlFor="itemized-refund-kind"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Kind
+              </label>
               <StyledSelect
+                id="itemized-refund-kind"
                 value={form.kind}
-                onChange={(v) =>
-                  setForm((f) => ({ ...f, kind: v as "asset" | "service" }))
-                }
+                onChange={(v) => {
+                  setItemizedRefundKey(null);
+                  setForm((f) => ({ ...f, kind: v as "asset" | "service" }));
+                }}
                 options={[
                   { value: "asset", label: "Asset (gear)" },
                   { value: "service", label: "Service (talent)" },
@@ -221,27 +366,39 @@ export default function AdminRefundsClient() {
               />
             </div>
             <div>
-              <label className="text-xs text-white/50 block mb-1">
+              <label
+                htmlFor="itemized-refund-amount"
+                className="text-xs text-white/50 block mb-1"
+              >
                 Amount ({currencySymbol()})
               </label>
               <input
+                id="itemized-refund-amount"
                 type="number"
                 min={0}
                 value={form.amount}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, amount: e.target.value }))
-                }
+                onChange={(e) => {
+                  setItemizedRefundKey(null);
+                  setForm((f) => ({ ...f, amount: e.target.value }));
+                }}
                 className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
                 placeholder="0.00"
               />
             </div>
             <div>
-              <label className="text-xs text-white/50 block mb-1">Reason</label>
+              <label
+                htmlFor="itemized-refund-reason"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Reason
+              </label>
               <input
+                id="itemized-refund-reason"
                 value={form.reason}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, reason: e.target.value }))
-                }
+                onChange={(e) => {
+                  setItemizedRefundKey(null);
+                  setForm((f) => ({ ...f, reason: e.target.value }));
+                }}
                 className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
                 placeholder="Recorded permanently on the refund"
               />
@@ -279,6 +436,382 @@ export default function AdminRefundsClient() {
                 </p>
               )}
             </div>
+          )}
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold mb-1">
+            Dashboard refunds to assign
+          </h2>
+          <p className="text-xs text-white/40 mb-5">
+            These refunds already went through in Stripe. Assigning one records
+            who bears the payout deduction; it does not send another refund.
+          </p>
+          {loadingUnassignedRefunds ? (
+            <div className="h-16 rounded-xl bg-white/5 animate-pulse" />
+          ) : unassignedRefundsError ? (
+            <div className="text-sm text-red-400 flex items-center gap-3">
+              Failed to load dashboard refunds.
+              <button
+                onClick={loadUnassignedRefunds}
+                className="underline hover:text-white"
+              >
+                Retry
+              </button>
+            </div>
+          ) : unassignedRefunds.length === 0 ? (
+            <p className="text-sm text-white/40">
+              No dashboard refunds need assignment.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {unassignedRefunds.map((refund) => {
+                const selection = refundTargets[refund.refundId] ?? {
+                  target: "booking" as const,
+                  lineId: "",
+                };
+                const confirming = confirmingAssignmentId === refund.refundId;
+                const busy = assigningRefundId === refund.refundId;
+                return (
+                  <div
+                    key={refund.refundId}
+                    className="bg-white/5 rounded-xl p-4 border border-white/10 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-bold">
+                          {refund.currency} {refund.amount.toFixed(2)}
+                        </p>
+                        <p className="text-xs text-white/40">
+                          Stripe refund{" "}
+                          {refund.stripeRefundId ?? refund.refundId} ·{" "}
+                          {new Date(refund.refundedAt).toLocaleString()}
+                        </p>
+                        <p className="text-xs text-white/40">
+                          Booking IDs:{" "}
+                          {refund.bookingIds.join(", ") || "Sponsorship"}
+                        </p>
+                      </div>
+                      <span className="text-[10px] uppercase tracking-wider text-yellow-300">
+                        Already refunded in Stripe
+                      </span>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor={`refund-target-${refund.refundId}`}
+                          className="text-xs text-white/50 block mb-1"
+                        >
+                          Who bears the payout deduction?
+                        </label>
+                        <StyledSelect
+                          id={`refund-target-${refund.refundId}`}
+                          value={selection.target}
+                          onChange={(value) => {
+                            setConfirmingAssignmentId(null);
+                            setRefundTargets((current) => ({
+                              ...current,
+                              [refund.refundId]: {
+                                ...selection,
+                                target: value as
+                                  "booking" | "line" | "platform",
+                                lineId:
+                                  value === "line" ? selection.lineId : "",
+                              },
+                            }));
+                          }}
+                          options={[
+                            { value: "booking", label: "Booking participants" },
+                            { value: "line", label: "One booking item" },
+                            { value: "platform", label: "FoxPassport" },
+                          ]}
+                          className="py-2"
+                        />
+                      </div>
+                      {selection.target === "line" && (
+                        <div>
+                          <label
+                            htmlFor={`refund-line-${refund.refundId}`}
+                            className="text-xs text-white/50 block mb-1"
+                          >
+                            Booking item
+                          </label>
+                          <StyledSelect
+                            id={`refund-line-${refund.refundId}`}
+                            value={selection.lineId}
+                            onChange={(lineId) => {
+                              setConfirmingAssignmentId(null);
+                              setRefundTargets((current) => ({
+                                ...current,
+                                [refund.refundId]: { ...selection, lineId },
+                              }));
+                            }}
+                            placeholder="Choose an item"
+                            options={refund.items.map((item) => ({
+                              value: item.id,
+                              label: `${item.name ?? item.id} · ${refund.currency} ${item.paid.toFixed(2)}`,
+                            }))}
+                            className="py-2"
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {confirming ? (
+                      <div
+                        className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 p-3 space-y-2"
+                        role="alert"
+                      >
+                        <p className="text-xs">
+                          Confirm attribution of this existing Stripe refund to{" "}
+                          {selection.target === "line"
+                            ? (refund.items.find(
+                                (item) => item.id === selection.lineId,
+                              )?.name ?? "the selected booking item")
+                            : selection.target === "platform"
+                              ? "FoxPassport"
+                              : "the booking participants"}
+                          ?
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingAssignmentId(null)}
+                            className="h-8 px-3 rounded-full bg-white/10 text-white/70 text-xs font-bold"
+                          >
+                            Back
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              handleAssignDashboardRefund(refund.refundId)
+                            }
+                            className="h-8 px-3 rounded-full bg-accent text-black text-xs font-bold disabled:opacity-50"
+                          >
+                            {busy ? "Saving…" : "Confirm assignment"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={
+                          selection.target === "line" &&
+                          (!selection.lineId || refund.items.length === 0)
+                        }
+                        onClick={() =>
+                          setConfirmingAssignmentId(refund.refundId)
+                        }
+                        className="h-8 px-3 rounded-full bg-accent text-black text-xs font-bold disabled:opacity-50"
+                      >
+                        Review assignment
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Whole booking refund, event/venue flow (api#939). */}
+        <section className="bg-white/5 border border-white/10 rounded-2xl p-6">
+          <h2 className="text-lg font-bold mb-1">
+            Event or venue booking refund
+          </h2>
+          <p className="text-xs text-white/40 mb-5">
+            Sends the amount through Stripe. The API checks the booking&apos;s
+            remaining refundable payments and records the reason for audit.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label
+                htmlFor="booking-refund-id"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Booking ID
+              </label>
+              <input
+                id="booking-refund-id"
+                value={bookingRefundForm.bookingId}
+                onChange={(e) => {
+                  setReviewingBookingRefund(false);
+                  setBookingRefundKey(null);
+                  setBookingRefundResult(null);
+                  setBookingRefundForm((f) => ({
+                    ...f,
+                    bookingId: e.target.value,
+                  }));
+                }}
+                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="booking-refund-amount"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Amount (₱)
+              </label>
+              <input
+                id="booking-refund-amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={bookingRefundForm.amount}
+                onChange={(e) => {
+                  setReviewingBookingRefund(false);
+                  setBookingRefundKey(null);
+                  setBookingRefundResult(null);
+                  setBookingRefundForm((f) => ({
+                    ...f,
+                    amount: e.target.value,
+                  }));
+                }}
+                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="booking-refund-target"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Who bears this refund?
+              </label>
+              <StyledSelect
+                id="booking-refund-target"
+                value={bookingRefundForm.target}
+                onChange={(v) => {
+                  setReviewingBookingRefund(false);
+                  setBookingRefundKey(null);
+                  setBookingRefundResult(null);
+                  setBookingRefundForm((f) => ({
+                    ...f,
+                    target: v as "booking" | "line" | "platform",
+                  }));
+                }}
+                options={[
+                  { value: "booking", label: "Booking participants" },
+                  { value: "line", label: "One booking item" },
+                  { value: "platform", label: "FoxPassport" },
+                ]}
+                className="py-2"
+              />
+            </div>
+            {bookingRefundForm.target === "line" && (
+              <div>
+                <label
+                  htmlFor="booking-refund-line"
+                  className="text-xs text-white/50 block mb-1"
+                >
+                  Booking item transaction ID
+                </label>
+                <input
+                  id="booking-refund-line"
+                  value={bookingRefundForm.lineId}
+                  onChange={(e) => {
+                    setReviewingBookingRefund(false);
+                    setBookingRefundKey(null);
+                    setBookingRefundResult(null);
+                    setBookingRefundForm((f) => ({
+                      ...f,
+                      lineId: e.target.value,
+                    }));
+                  }}
+                  className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
+                />
+              </div>
+            )}
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="booking-refund-reason"
+                className="text-xs text-white/50 block mb-1"
+              >
+                Reason
+              </label>
+              <textarea
+                id="booking-refund-reason"
+                maxLength={500}
+                value={bookingRefundForm.reason}
+                onChange={(e) => {
+                  setReviewingBookingRefund(false);
+                  setBookingRefundKey(null);
+                  setBookingRefundResult(null);
+                  setBookingRefundForm((f) => ({
+                    ...f,
+                    reason: e.target.value,
+                  }));
+                }}
+                rows={3}
+                className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+          {reviewingBookingRefund ? (
+            <div
+              className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-4 space-y-3"
+              role="alert"
+            >
+              <p className="text-sm">
+                Confirm sending ₱{Number(bookingRefundForm.amount).toFixed(2)}{" "}
+                through Stripe for booking{" "}
+                <span className="font-mono">
+                  {bookingRefundForm.bookingId.trim()}
+                </span>
+                ?
+              </p>
+              <p className="text-xs text-white/50">
+                This action creates a financial transaction and cannot be undone
+                here.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewingBookingRefund(false)}
+                  className="h-9 px-4 rounded-full bg-white/10 text-white/70 text-sm"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBookingRefund}
+                  disabled={submitting}
+                  className="h-9 px-4 rounded-full bg-accent text-black text-sm font-bold disabled:opacity-50"
+                >
+                  {submitting ? "Sending…" : "Confirm and send refund"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const amount = Number(bookingRefundForm.amount);
+                if (
+                  !bookingRefundForm.bookingId.trim() ||
+                  !amount ||
+                  amount <= 0 ||
+                  !bookingRefundForm.reason.trim() ||
+                  (bookingRefundForm.target === "line" &&
+                    !bookingRefundForm.lineId.trim())
+                ) {
+                  toast.error(
+                    "Complete the booking, amount, target and reason fields",
+                  );
+                  return;
+                }
+                setReviewingBookingRefund(true);
+              }}
+              className="h-9 px-5 rounded-full bg-accent text-black text-sm font-bold hover:bg-accent-hover transition-colors"
+            >
+              Review booking refund
+            </button>
+          )}
+          {bookingRefundResult && (
+            <p className="mt-3 text-xs text-white/70" role="status">
+              Stripe accepted ₱{bookingRefundResult.sent.toFixed(2)}; failed
+              amount ₱{bookingRefundResult.failed.toFixed(2)}.
+            </p>
           )}
         </section>
 
@@ -338,7 +871,7 @@ export default function AdminRefundsClient() {
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <DisputeBadge status={d.status} />
-                        {d.status === "pending" && (
+                        {d.status === "refund_failed" && (
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleResolve(d.id, "approve")}

@@ -824,6 +824,7 @@ export async function retryRefund(refundId: string): Promise<RefundRecord> {
 export async function issueItemizedRefund(
   transactionId: string,
   payload: { kind: "asset" | "service"; amount: number; reason: string },
+  idempotencyKey: string,
 ): Promise<
   RefundRecord & {
     assetTransactionId?: string;
@@ -831,15 +832,63 @@ export async function issueItemizedRefund(
     alreadyPaidOutWarning?: boolean;
   }
 > {
-  const idempotencyKey =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random()}`;
-
   const resp = await api.post(
     `/admin/transactions/${transactionId}/refund`,
     payload,
     { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+/** Refund an event or venue booking through Stripe (api#939). */
+export async function issueBookingRefund(
+  bookingId: string,
+  payload: {
+    amount: number;
+    reason: string;
+    for: "booking" | "line" | "platform";
+    lineId?: string;
+  },
+  idempotencyKey: string,
+): Promise<{
+  sent: number;
+  failed: number;
+  refunds: RefundRecord[];
+}> {
+  const resp = await api.post(
+    `/admin/bookings/${encodeURIComponent(bookingId)}/refund`,
+    payload,
+    { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+export interface UnassignedDashboardRefund {
+  refundId: string;
+  amount: number;
+  currency: string;
+  refundedAt: string;
+  stripeRefundId: string | null;
+  bookingIds: string[];
+  sponsorshipId: string | null;
+  items: Array<{ id: string; name: string | null; paid: number }>;
+}
+
+/** Dashboard refunds whose payout deduction still needs an admin attribution. */
+export async function fetchUnassignedDashboardRefunds(): Promise<
+  UnassignedDashboardRefund[]
+> {
+  const resp = await api.get("/admin/refunds/unassigned");
+  return resp.data?.data ?? [];
+}
+
+export async function assignDashboardRefund(
+  refundId: string,
+  payload: { for: "line"; lineId: string } | { for: "booking" | "platform" },
+): Promise<RefundRecord> {
+  const resp = await api.post(
+    `/admin/refunds/${encodeURIComponent(refundId)}/assign`,
+    payload,
   );
   return resp.data?.data;
 }
