@@ -127,8 +127,10 @@ export function useEventDetail(
   const estimated = template?.estimatedTotal ?? 0;
   const price: number = estimated > 0 ? estimated : 0;
   // The share of `price` that is the platform fee, when the API told us.
+  // A per-event price has its fees inside, known once there are dates (api#858).
+  const isEventPrice = template?.billing === "per_event";
   const platformFee: number | null =
-    price > 0 && template?.platformFeeAmount != null
+    price > 0 && !isEventPrice && template?.platformFeeAmount != null
       ? Number(template.platformFeeAmount)
       : null;
 

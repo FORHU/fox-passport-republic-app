@@ -10,6 +10,7 @@ import { signUpThen } from "@/shared/auth/returnTo";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFavorites } from "@/shared/hooks/useFavorites";
 import { useBookingOpening } from "@/features/event/hooks/useBookingOpening";
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 
 interface MobileEventDetailProps {
   event?: any;
@@ -311,7 +312,17 @@ export default function MobileEventDetail({
                 margin: "2px 0 0",
               }}
             >
-              {price ? <Money amount={price} /> : "Price on request"}
+              {price ? (
+                <>
+                  <Money amount={price} />
+                  <span style={{ fontSize: 12, fontWeight: 500 }}>
+                    {" "}
+                    {packageBillingLabel(event?.billing)}
+                  </span>
+                </>
+              ) : (
+                "Price on request"
+              )}
             </p>
             {!isPreview && openingNotice && (
               <p

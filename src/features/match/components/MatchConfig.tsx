@@ -1,5 +1,6 @@
 "use client";
 
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -1125,7 +1126,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                       {!!templateDetail.estimatedTotal && (
                         <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-accent/10 text-accent border border-accent/20">
                           ~<Money amount={templateDetail.estimatedTotal} />{" "}
-                          estimated
+                          {packageBillingLabel(templateDetail.billing)}
                         </span>
                       )}
                     </div>

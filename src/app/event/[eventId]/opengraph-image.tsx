@@ -1,3 +1,4 @@
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import { getPublicEventTemplateById } from "@/shared/lib/server/data";
 import { heldVenue } from "./_hooks/packageContents";
 import {
@@ -31,7 +32,12 @@ export default async function Image({
   return renderShareImage({
     kicker: "Event",
     title: template.name || "Event",
-    subtitle: [place, price && `From ${price}`].filter(Boolean).join(" · "),
+    subtitle: [
+      place,
+      price && `${price} ${packageBillingLabel(template.billing)}`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     photo,
   });
 }

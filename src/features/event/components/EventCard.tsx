@@ -7,6 +7,7 @@ import { Heart, MapPin } from "lucide-react";
 import type { EventTemplate } from "@/shared/api/event-templates";
 import { useFavorites } from "@/shared/hooks/useFavorites";
 import { Money } from "@/shared/components/ui/Money";
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80";
@@ -91,7 +92,10 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
             <span className="font-semibold">
               <Money amount={price} />
             </span>
-            <span className="text-gray-400 text-sm"> est.</span>
+            <span className="text-gray-400 text-sm">
+              {" "}
+              {packageBillingLabel(event.billing)} · est.
+            </span>
           </p>
         )}
       </div>
