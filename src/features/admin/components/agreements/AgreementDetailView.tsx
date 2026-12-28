@@ -24,7 +24,7 @@ import {
   eventLabel,
   isWaiting,
   roleName,
-} from "./agreementLabels";
+} from "@/shared/components/agreements/agreementLabels";
 import { ClauseText, TermsList } from "./AgreementText";
 import {
   Card,

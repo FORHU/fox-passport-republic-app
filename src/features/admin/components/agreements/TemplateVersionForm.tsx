@@ -12,7 +12,7 @@ import { useConfirm } from "@/shared/components/ui/ConfirmDialog";
 import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { TextField } from "@/shared/components/ui/TextField";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
-import { TERM_TYPE_LABEL } from "./agreementLabels";
+import { TERM_TYPE_LABEL } from "@/shared/components/agreements/agreementLabels";
 import { Card, DANGER, FIELD, LABEL, PRIMARY, SECONDARY } from "./AgreementUi";
 
 /** `rowId` keeps React's rows apart while their keys are being typed. */

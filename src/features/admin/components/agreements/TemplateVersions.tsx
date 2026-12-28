@@ -16,7 +16,11 @@ import {
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { InlineAlert } from "@/shared/components/ui/InlineAlert";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
-import { AGREEMENTS_KEY, dateLabel, roleName } from "./agreementLabels";
+import {
+  AGREEMENTS_KEY,
+  dateLabel,
+  roleName,
+} from "@/shared/components/agreements/agreementLabels";
 import { ClauseText, TermsList } from "./AgreementText";
 import {
   Badge,
