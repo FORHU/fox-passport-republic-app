@@ -43,7 +43,7 @@ describe("FoxerAgreementDetail", () => {
   });
 
   it("allows declining after acceptance while the company countersignature is pending", async () => {
-    vi.mocked(fetchMyAgreement).mockResolvedValue({ ...detail, status: "awaiting_countersignature" } as never);
+    vi.mocked(fetchMyAgreement).mockResolvedValue({ ...detail, status: "awaiting_countersignature", signBy: "2027-01-15T00:00:00Z" } as never);
     render(<FoxerAgreementDetail id="a1" />, { wrapper });
     expect(await screen.findByText(/Please respond by/)).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
