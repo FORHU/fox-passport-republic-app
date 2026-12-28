@@ -11,7 +11,6 @@ export const CREATOR_ROLE_TYPES: readonly RoleType[] = [
   // Their payouts and Stripe onboarding live on the creator dashboard.
   "providerFoxer",
   // Invitations and the teams they help run live on the dashboard.
-  "organizer",
   // Partnerships, investments and payouts live on the dashboard too —
   // `requireHost()` already admits them; this link just never sent them.
   "investor",

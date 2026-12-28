@@ -19,7 +19,6 @@ export const ROLE_TYPES = [
   "eventFoxer",
   "providerFoxer",
   "investor",
-  "organizer",
 ] as const;
 export type RoleType = (typeof ROLE_TYPES)[number];
 
@@ -67,7 +66,6 @@ export const ROLE_BADGE: Record<RoleType, { label: string; color: string }> = {
   eventFoxer: { label: "Event Foxer", color: "#A9AFBB" },
   providerFoxer: { label: "Provider Foxer", color: "#A9AFBB" },
   investor: { label: "Partner Foxer", color: "#A9AFBB" },
-  organizer: { label: "Event Coordinator", color: "#A9AFBB" },
 };
 
 /**

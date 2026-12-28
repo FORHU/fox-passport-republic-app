@@ -770,6 +770,6 @@ export const ROLES: RoleInfo[] = [
 ];
 
 export const roleName = (roleType: string) =>
-  roleType === "organizer"
+  roleType === "eventCoordinator" || roleType === "organizer"
     ? "Event Coordinator"
     : (ROLES.find((r) => r.roleType === roleType)?.name ?? roleType);

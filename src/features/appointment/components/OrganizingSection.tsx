@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 import { useMyAppointments } from "../hooks/useAppointments";
 import type { MyAppointment } from "../api/appointments";
 
@@ -58,9 +59,7 @@ function targetOf(a: MyAppointment) {
 export function OrganizingSection() {
   const { mine, accept, decline, leave, withdraw } = useMyAppointments();
   const [confirmLeave, setConfirmLeave] = useState<string | null>(null);
-  const isOrganizer = useAuthStore((s) =>
-    (s.user?.roleType ?? []).includes("organizer"),
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
 
   const rows = mine.data ?? [];
   const invitations = rows.filter((a) => a.state === "invited");

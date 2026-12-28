@@ -7,7 +7,7 @@ export type SystemRole = "user" | "admin_secretary" | "admin";
 
 /** Mirrors the API's `RoleType` Prisma enum. */
 export type RoleType =
-  "venueFoxer" | "eventFoxer" | "providerFoxer" | "investor" | "organizer";
+  "venueFoxer" | "eventFoxer" | "providerFoxer" | "investor";
 
 export interface User {
   id: string;
@@ -23,8 +23,7 @@ export interface User {
   isEventFoxer?: boolean;
   /**
    * A Provider with the event_coordinators specialty (api#527), from
-   * /profile. Read through isEventCoordinator(), which falls back to the
-   * legacy organizer role until it arrives.
+   * /profile. Event Coordinator status is not an account RoleType.
    */
   isEventCoordinator?: boolean;
   mobileNumber?: string;

@@ -36,14 +36,10 @@ const ROLE_TYPE_LABEL: Record<RoleType, string> = {
   eventFoxer: "Event Foxer",
   providerFoxer: "Provider Foxer",
   investor: "Investor",
-  organizer: "Event Coordinator",
 };
 
-// Event Coordinator (`organizer`) is a Provider who runs an event when its
-// Event Foxer is absent, granted only by approving that application; the API
-// refuses it here (api#463). Not offered, but someone who already holds it
-// keeps it: `roleTypes` below still carries it through every save.
-const ASSIGNABLE_ROLE_TYPES = ROLE_TYPES.filter((r) => r !== "organizer");
+// Event Coordinators are Providers with an approved specialty application.
+const ASSIGNABLE_ROLE_TYPES = ROLE_TYPES;
 
 /**
  * Changing what a person is.
