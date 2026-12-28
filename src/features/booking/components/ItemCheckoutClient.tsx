@@ -17,6 +17,7 @@ import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
@@ -48,6 +49,7 @@ export default function ItemCheckoutClient() {
     providerName,
     totalAmount,
     scheduledDate,
+    sessions,
     location,
     bookingId,
     clientSecret,
@@ -297,6 +299,10 @@ export default function ItemCheckoutClient() {
                           {formattedDate}
                         </p>
                       )}
+                      <ServiceSessionsList
+                        sessions={sessions}
+                        className="mt-2"
+                      />
                       {location && (
                         <p className="text-text-muted text-xs mt-1 flex items-center gap-1 line-clamp-1">
                           <span className="material-symbols-outlined text-[12px]">

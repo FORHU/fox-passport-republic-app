@@ -9,6 +9,7 @@ import {
 } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 export default function ItemSuccessClient() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function ItemSuccessClient() {
     providerName,
     totalAmount,
     scheduledDate,
+    sessions,
     location,
     bookingId,
     reset,
@@ -139,6 +141,7 @@ export default function ItemSuccessClient() {
                       </span>
                       {formattedDate}
                     </p>
+                    <ServiceSessionsList sessions={sessions} className="mt-3" />
                   </div>
                   <div>
                     <p className="text-text-muted text-xs uppercase tracking-wider mb-1">

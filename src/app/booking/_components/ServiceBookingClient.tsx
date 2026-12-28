@@ -28,6 +28,11 @@ import { useScheduleConflicts } from "@/shared/hooks/useScheduleConflicts";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { ServiceListingSummaryCard } from "@/features/service/components/ServiceListingSummaryCard";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
+import {
+  sessionsFor,
+  sessionsProblem,
+} from "@/features/booking/lib/serviceSessions";
 
 export default function ServiceBookingClient({
   serviceId,
@@ -102,28 +107,26 @@ export default function ServiceBookingClient({
     sortedBookingDates[sortedBookingDates.length - 1] ?? "",
   );
 
-  // One booking is one stretch of time, from the first day's call time until
-  // the hours needed on the last day. Until a booking can hold separate
-  // sessions (api#857), it's refused when that stretch would charge for time
-  // nobody asked for (app#621): an hourly service is one day, and several
-  // days must follow each other.
-  const firstDate = sortedBookingDates[0];
-  const lastDate = sortedBookingDates[sortedBookingDates.length - 1];
-  const sessionProblem = oneSessionProblem(
-    sortedBookingDates,
-    service?.billingRate,
+  // Each chosen day is its own session, from its call time for the hours
+  // needed (api#857): the provider is paid for those, not for the days in
+  // between, and stays free on them (app#634). One day books as it always has.
+  const sessions = useMemo(
+    () =>
+      callTime ? sessionsFor(sortedBookingDates, callTime, durationHours) : [],
+    // sortedBookingDates is rebuilt each render; its contents are the key.
+    [sortedBookingDates.join(","), callTime, durationHours],
   );
+  const sessionProblem = sessionsProblem(sessions);
   const price = usePriceQuote(
     "service",
-    service && firstDate && lastDate && callTime && !sessionProblem
-      ? {
-          serviceId: service.id,
-          scheduledDate: new Date(`${firstDate}T${callTime}:00`).toISOString(),
-          endDate: new Date(
-            new Date(`${lastDate}T${callTime}:00`).getTime() +
-              durationHours * 3600000,
-          ).toISOString(),
-        }
+    service && sessions.length > 0 && !sessionProblem
+      ? sessions.length === 1
+        ? {
+            serviceId: service.id,
+            scheduledDate: sessions[0].startAt,
+            endDate: sessions[0].endAt,
+          }
+        : { serviceId: service.id, sessions }
       : null,
     previewServiceBookingPrice,
   );
@@ -169,10 +172,13 @@ export default function ServiceBookingClient({
 
     setIsSubmitting(true);
     try {
+      // Several sessions are booked as the quote listed them.
+      const several = (quote.sessions?.length ?? 0) > 1;
       const booking = await bookService({
         serviceId: service.id,
-        scheduledDate: quote.startAt,
-        endDate: quote.endAt,
+        ...(several
+          ? { sessions: quote.sessions }
+          : { scheduledDate: quote.startAt, endDate: quote.endAt }),
         guestCount,
         location: eventLocation.trim(),
         notes: projectNotes.trim() || undefined,
@@ -192,6 +198,7 @@ export default function ServiceBookingClient({
         pricePerUnit: quote.unitPrice,
         totalAmount: Number(booking.totalAmount),
         scheduledDate: quote.startAt,
+        sessions: several ? quote.sessions : null,
         location: eventLocation.trim(),
       });
       setBookingId(booking.id);
@@ -435,8 +442,9 @@ export default function ServiceBookingClient({
                   ) : (
                     bookingDates.length > 1 && (
                       <InlineAlert tone="info" className="mt-3">
-                        These days are booked as one stretch, from the first
-                        day&apos;s call time to the end of the last day.
+                        Each day is its own session, from the call time for the
+                        hours needed. You pay for the sessions, not the days in
+                        between.
                       </InlineAlert>
                     )
                   )}
@@ -660,6 +668,7 @@ export default function ServiceBookingClient({
                     <span className="text-text-muted">Guests</span>
                     <span className="text-white font-medium">{guestCount}</span>
                   </div>
+                  <ServiceSessionsList sessions={price.quote?.sessions} />
                   <PriceSummary
                     price={price}
                     priceLabel="Service price"
@@ -747,27 +756,4 @@ export default function ServiceBookingClient({
       </footer>
     </div>
   );
-}
-
-const DAY_MS = 86_400_000;
-
-/**
- * Why these days can't be one booking of a service at this rate, or null
- * (app#621). Dates are `YYYY-MM-DD`, sorted.
- */
-export function oneSessionProblem(
-  dates: readonly string[],
-  billingRate?: string | null,
-): string | null {
-  if (dates.length < 2) return null;
-  if (billingRate === "hourly") {
-    return "An hourly service is booked for one day at a time. For another day, make another booking.";
-  }
-  const inARow = dates.every(
-    (d, i) =>
-      i === 0 || Date.parse(`${d}T00:00:00Z`) - Date.parse(`${dates[i - 1]}T00:00:00Z`) === DAY_MS,
-  );
-  return inARow
-    ? null
-    : "Days with a gap between them can't be one booking yet. Choose days in a row, or make a booking for each.";
 }

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { onAccountChange } from "@/shared/auth/useAuthStore";
+import type { ServiceSession } from "@/features/booking/lib/serviceSessions";
 
 export type ItemBookingType = "service" | "asset";
 
@@ -16,6 +17,8 @@ interface ItemBookingState {
   bookingId: string | null;
   clientSecret: string | null;
   scheduledDate: string | null;
+  /** A service's separate sessions, when it has more than one (api#857). */
+  sessions: ServiceSession[] | null;
   location: string | null;
 
   setBookingDetails: (details: {
@@ -28,6 +31,7 @@ interface ItemBookingState {
     pricePerUnit: number;
     totalAmount: number;
     scheduledDate?: string;
+    sessions?: ServiceSession[] | null;
     location?: string;
   }) => void;
   setBookingId: (id: string) => void;
@@ -49,6 +53,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
       bookingId: null,
       clientSecret: null,
       scheduledDate: null,
+      sessions: null,
       location: null,
 
       setBookingDetails: (details) =>
@@ -62,6 +67,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
           pricePerUnit: details.pricePerUnit,
           totalAmount: details.totalAmount,
           scheduledDate: details.scheduledDate ?? null,
+          sessions: details.sessions ?? null,
           location: details.location ?? null,
           bookingId: null,
           clientSecret: null,
@@ -83,6 +89,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
           bookingId: null,
           clientSecret: null,
           scheduledDate: null,
+          sessions: null,
           location: null,
         }),
     }),

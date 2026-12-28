@@ -23,6 +23,7 @@ import type {
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 type BookingType = "service" | "asset";
 
@@ -255,6 +256,12 @@ export default function FulfillmentPassClient({
                 <p className="text-white/40 text-xs">
                   {formattedTime} (Call Time)
                 </p>
+                {isService && (
+                  <ServiceSessionsList
+                    sessions={booking.sessions}
+                    className="mt-3"
+                  />
+                )}
               </div>
               <div>
                 <p className="text-text-muted text-[10px] uppercase tracking-wider mb-1">
