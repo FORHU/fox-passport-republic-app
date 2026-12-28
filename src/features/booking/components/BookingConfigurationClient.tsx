@@ -632,8 +632,9 @@ export default function BookingConfigurationClient({
                         </h3>
                       </div>
                       <p className="text-xs text-white/40 mb-6">
-                        Uncheck any item you don&apos;t need. The price will
-                        update automatically.
+                        Uncheck any item you don&apos;t need.
+                        {!isEventPrice &&
+                          " The price will update automatically."}
                       </p>
                       <div className="space-y-3">
                         {allOptionalItems.map((item) => {
@@ -821,6 +822,7 @@ export default function BookingConfigurationClient({
                     <PriceSummary
                       price={price}
                       priceLabel="Package price"
+                      feesIncluded={isEventPrice}
                       waitingFor="Pick your dates to see the total."
                     />
                   </div>

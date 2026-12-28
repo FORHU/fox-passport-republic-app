@@ -27,6 +27,7 @@ export function PriceSummary({
   waitingFor,
   priceLabel,
   vouchers = false,
+  feesIncluded = false,
   children,
 }: {
   price: Pick<
@@ -38,6 +39,8 @@ export function PriceSummary({
   /** Names the amount above the fee, e.g. "Package price". */
   priceLabel: string;
   vouchers?: boolean;
+  /** The price above has the fees inside, as a per-event package's (api#858). */
+  feesIncluded?: boolean;
   /** More lines from the same quote, under the price. */
   children?: ReactNode;
 }) {
@@ -68,7 +71,9 @@ export function PriceSummary({
               <span>-{format(quote.discountAmount)}</span>
             </div>
           )}
-          <Row label="Service fee">{format(quote.platformFeeAmount)}</Row>
+          <Row label="Service fee">
+            {feesIncluded ? "Included" : format(quote.platformFeeAmount)}
+          </Row>
         </>
       )}
 

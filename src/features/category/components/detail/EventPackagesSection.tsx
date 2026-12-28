@@ -1,5 +1,6 @@
 "use client";
 
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -111,7 +112,8 @@ export const EventPackagesSection: React.FC<EventPackagesSectionProps> = ({
                   )}
                   {template.estimatedTotal > 0 && (
                     <span className="text-white/70 font-bold text-sm">
-                      <Money amount={template.estimatedTotal} /> est.
+                      <Money amount={template.estimatedTotal} />{" "}
+                      {packageBillingLabel(template.billing)} · est.
                     </span>
                   )}
                 </div>

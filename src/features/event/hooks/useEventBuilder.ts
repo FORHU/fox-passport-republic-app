@@ -93,7 +93,7 @@ export function listingDetails(raw: {
 }
 
 export interface BlueprintHealthItem {
-  id: "title" | "category" | "venue" | "gallery" | "description";
+  id: "title" | "category" | "venue" | "price" | "gallery" | "description";
   label: string;
   met: boolean;
   required: boolean;
@@ -473,6 +473,20 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
         met: hasVenue,
         required: true,
       },
+      ...(store.billing === "per_event"
+        ? [
+            {
+              id: "price" as const,
+              label: "Price for the whole event",
+              met:
+                eventPriceError({
+                  billing: store.billing,
+                  eventPrice: store.eventPrice,
+                }) === null,
+              required: true,
+            },
+          ]
+        : []),
       {
         id: "gallery",
         label: "5+ gallery images",
@@ -498,6 +512,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     store.category,
     store.baseItems,
     store.placeId,
+    store.billing,
+    store.eventPrice,
     store.gallery.length,
     store.description,
   ]);
@@ -621,16 +637,19 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
   }, [router]);
 
   const handleSaveDraft = useCallback(
-    async (opts?: { silent?: boolean; syncInclusions?: boolean }) => {
+    async (opts?: {
+      silent?: boolean;
+      syncInclusions?: boolean;
+    }): Promise<boolean> => {
       // Read and claim the in-flight flag off live store state, not the render
       // snapshot: two calls in the same tick both see a stale `false` otherwise,
       // and the read-then-write inclusion sync below double-attaches resources.
-      if (useEventBuilderStore.getState().isSubmitting) return;
+      if (useEventBuilderStore.getState().isSubmitting) return false;
       useEventBuilderStore.getState().setIsSubmitting(true);
       if (!store.eventTitle) {
         useEventBuilderStore.getState().setIsSubmitting(false);
         if (!opts?.silent) toast.error("Add an event title before saving");
-        return;
+        return false;
       }
       const draftLimitMsg = firstLimitError({
         name: store.eventTitle,
@@ -641,7 +660,7 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
       if (draftLimitMsg) {
         useEventBuilderStore.getState().setIsSubmitting(false);
         if (!opts?.silent) toast.error(draftLimitMsg);
-        return;
+        return false;
       }
 
       // An auto-save leaves an unfinished price out; a save the host asked
@@ -650,7 +669,7 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
       if (pricingMsg) {
         useEventBuilderStore.getState().setIsSubmitting(false);
         toast.error(pricingMsg);
-        return;
+        return false;
       }
 
       const safeEventTypeMapping: Record<string, string> = {
@@ -904,12 +923,14 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
 
         store.setSaveStatus("saved");
         if (!opts?.silent) toast.success("Draft saved");
+        return true;
       } catch (error: unknown) {
         store.setSaveStatus("error");
         const errMsg =
           (error as { response?: { data?: { message?: string } } })?.response
             ?.data?.message || "Failed to save draft";
         if (!opts?.silent) toast.error(errMsg);
+        return false;
       } finally {
         store.setIsSubmitting(false);
       }

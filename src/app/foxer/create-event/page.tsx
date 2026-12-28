@@ -104,7 +104,8 @@ export default function EventCreationBuilder() {
 
   const handlePreview = async () => {
     // Save with inclusions sync so the preview reflects the full Core Package
-    await handleSaveDraft({ syncInclusions: true });
+    // A save that failed already said why; the preview would show old details.
+    if (!(await handleSaveDraft({ syncInclusions: true }))) return;
     const id = useEventBuilderStore.getState().draftId;
     if (id) {
       router.push(`/event/${id}?preview=1`);
