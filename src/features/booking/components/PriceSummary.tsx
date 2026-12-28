@@ -51,7 +51,10 @@ export function PriceSummary({
           <Row label="Charged for">
             {format(quote.unitPrice)} ×{" "}
             {chargedPeriods(quote.periods, quote.billingRate)}
-            {quote.quantity > 1 && ` × ${quote.quantity}`}
+            {/* Flat-rate gear is one price whatever the quantity (api#859). */}
+            {quote.quantity > 1 &&
+              quote.billingRate !== "flat" &&
+              ` × ${quote.quantity}`}
           </Row>
           <Row label={priceLabel}>{format(quote.subtotalAmount)}</Row>
           {children}
