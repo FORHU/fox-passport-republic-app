@@ -9,6 +9,7 @@ import { fetchFoxerBookings } from "@/features/booking/api/bookings";
 import ProviderBookingRowActions from "@/features/booking/components/ProviderBookingRowActions";
 import {
   PAYOUT_SOURCE_LABEL,
+  keptAmount,
   type Payout,
 } from "@/features/dashboard/api/payouts";
 import { useMyPayouts } from "@/features/dashboard/hooks/useMyPayouts";
@@ -365,7 +366,7 @@ export default function FoxerEarningsClient() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-white font-bold font-display">
-                    {formatCurrency(payout.payoutAmount)}
+                    {formatCurrency(keptAmount(payout))}
                   </span>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${

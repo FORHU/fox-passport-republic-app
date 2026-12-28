@@ -18,7 +18,10 @@ export interface Payout {
   allocationAmount: number;
   platformFeeAmount: number;
   gatewayFeeAmount: number;
+  /** Lowered by refunds until it is sent. */
   payoutAmount: number;
+  /** Taken back from it by refunds after it was sent. */
+  reversedAmount?: number | string | null;
   status: PayoutStatus;
   providerReference: string | null;
   paidAt: string | null;
@@ -39,6 +42,11 @@ export interface MyPayoutsResponse {
     pending: number;
   };
 }
+
+/** What the person keeps of a payout (api#928), as the totals count it. */
+export const keptAmount = (
+  p: Pick<Payout, "payoutAmount" | "reversedAmount">,
+): number => Number(p.payoutAmount) - Number(p.reversedAmount ?? 0);
 
 export async function fetchMyPayouts(
   page = 1,
