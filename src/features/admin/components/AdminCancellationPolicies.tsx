@@ -61,6 +61,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: from hours before the start`}
             value={rule.fromHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -99,6 +100,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: to hours before the start`}
             value={rule.toHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -121,6 +123,7 @@ function RuleRow({
             <input
               type="text"
               inputMode="numeric"
+              aria-label={`Rule ${index + 1}: refund percent`}
               value={rule.refundPercent ?? ""}
               onChange={(e) => {
                 const num = Number(e.target.value);

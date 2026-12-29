@@ -102,16 +102,18 @@ function IconField({
   /** Shown under the field, which is then marked invalid. */
   error?: string | null;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const errorId = `${useId()}-error`;
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
   return (
     <div className="space-y-2">
-      <label className={LABEL}>{label}</label>
+      <label htmlFor={inputId} className={LABEL}>{label}</label>
       {hint && <p className="mb-1 text-xs text-white/40">{hint}</p>}
       <FieldControl invalid={!!error}>
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-white/40">
           {icon}
         </div>
         <input
+          id={inputId}
           {...input}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}

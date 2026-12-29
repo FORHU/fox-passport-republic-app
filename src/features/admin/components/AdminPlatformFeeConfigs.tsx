@@ -225,13 +225,13 @@ function FeeRuleModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label htmlFor={`${fieldId}-subcategory`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
               Subcategory{" "}
               <span className="normal-case font-normal text-white/25">
                 — not yet read by any pricing calculation, reserved for later
               </span>
             </label>
-            <input
+            <input id={`${fieldId}-subcategory`}
               type="text"
               value={subcategory}
               onChange={(e) => setSubcategory(e.target.value)}
@@ -282,13 +282,13 @@ function FeeRuleModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label htmlFor={`${fieldId}-effective-until`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
               Effective Until{" "}
               <span className="normal-case font-normal text-white/25">
                 — optional, leave blank for open-ended
               </span>
             </label>
-            <input
+            <input id={`${fieldId}-effective-until`}
               type="date"
               value={effectiveUntil}
               onChange={(e) => setEffectiveUntil(e.target.value)}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CancellationPolicy,
@@ -47,6 +47,7 @@ export default function CancellationPolicyPicker({
     (p) =>
       p.name.toLowerCase() !== "moderate" && p.name.toLowerCase() !== "strict",
   );
+  const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [triggerRect, setTriggerRect] = useState<DOMRect | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -187,12 +188,18 @@ export default function CancellationPolicyPicker({
 
   return (
     <div className="relative">
-      <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+      <p
+        id={`${fieldId}-label`}
+        className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+      >
         {label}
-      </label>
+      </p>
       <button
         ref={triggerRef}
         type="button"
+        id={`${fieldId}-trigger`}
+        aria-labelledby={`${fieldId}-label ${fieldId}-trigger`}
+        aria-expanded={open}
         onClick={handleToggle}
         disabled={loading}
         className="w-full flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70 hover:border-white/20 focus:border-accent/40 outline-none transition-all disabled:opacity-40 text-left"

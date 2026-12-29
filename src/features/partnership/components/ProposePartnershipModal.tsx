@@ -179,10 +179,10 @@ export default function ProposePartnershipModal({
 
           {showAmountField && (
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label htmlFor={`${fieldId}-amount`} className="block text-sm font-medium text-white mb-1">
                 Amount (PHP) {requireAmountField ? "*" : "(Optional)"}
               </label>
-              <input
+              <input id={`${fieldId}-amount`}
                 {...register("proposedAmount", {
                   required: requireAmountField
                     ? "Amount is required for investments"

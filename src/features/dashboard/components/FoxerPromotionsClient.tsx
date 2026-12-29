@@ -193,12 +193,18 @@ function PromotionModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label
-              htmlFor={`${fieldId}-listing`}
-              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
-            >
-              Listing
-            </label>
+            {promo ? (
+              <p className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+                Listing
+              </p>
+            ) : (
+              <label
+                htmlFor={`${fieldId}-listing`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
+                Listing
+              </label>
+            )}
             {promo ? (
               <div className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/60">
                 {listingOptions.find(
@@ -251,13 +257,13 @@ function PromotionModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label htmlFor={`${fieldId}-description`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
               Description{" "}
               <span className="normal-case font-normal text-white/25">
                 — internal note, not shown to citizens
               </span>
             </label>
-            <input
+            <input id={`${fieldId}-description`}
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -290,12 +296,12 @@ function PromotionModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-discount-value`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 {discountType === "percentage"
                   ? "Percent Off"
                   : `Amount Off (${currencySymbol()})`}
               </label>
-              <input
+              <input id={`${fieldId}-discount-value`}
                 type="text"
                 inputMode="decimal"
                 value={discountValue}
@@ -310,10 +316,10 @@ function PromotionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-min-spend`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Min Spend ({currencySymbol()})
               </label>
-              <input
+              <input id={`${fieldId}-min-spend`}
                 type="text"
                 inputMode="decimal"
                 value={minSubtotal}
@@ -323,10 +329,10 @@ function PromotionModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-max-discount`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Max Discount ({currencySymbol()})
               </label>
-              <input
+              <input id={`${fieldId}-max-discount`}
                 type="text"
                 inputMode="decimal"
                 value={maxDiscount}

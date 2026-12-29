@@ -227,7 +227,12 @@ export function ListingSidebar({
                 {priceMsg}
               </p>
             )}
+            <span id={`${fieldId}-unit-label`} className="sr-only">
+              Price unit
+            </span>
             <StyledSelect
+              id={`${fieldId}-unit`}
+              labelledBy={`${fieldId}-unit-label`}
               value={unit}
               onChange={onUnitChange}
               options={units as readonly string[] as string[]}

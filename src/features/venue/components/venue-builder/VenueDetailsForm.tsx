@@ -337,12 +337,16 @@ export function VenueDetailsForm({
             {/* Barangay in the Philippines - required, from the official
                 PSGC list for the chosen city. District elsewhere, optional. */}
             <div>
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+              <label
+                id={`${fieldId}-district-label`}
+                htmlFor={`${fieldId}-district`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
                 {isPhilippines ? "Barangay *" : "District"}
               </label>
               {isPhilippines ? (
                 <StyledSelect
                   key={`${state}-${city}`}
+                  id={`${fieldId}-district`}
+                  labelledBy={`${fieldId}-district-label`}
                   value={district}
                   options={barangays.data ?? []}
                   onChange={(brgy) => {
@@ -361,6 +365,7 @@ export function VenueDetailsForm({
               ) : (
                 <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5">
                   <input
+                    id={`${fieldId}-district`}
                     value={district}
                     onChange={(e) => onDistrictChange(e.target.value)}
                     placeholder="Optional"

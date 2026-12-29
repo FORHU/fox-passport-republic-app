@@ -197,10 +197,10 @@ export function VenueResourcePalette({
 
                   {activeCategory !== "rules" && (
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase text-white/40 font-bold ml-1">
+                      <label htmlFor={`${fieldId}-item-value`} className="text-[9px] uppercase text-white/40 font-bold ml-1">
                         Value ({currencySymbol()})
                       </label>
-                      <input
+                      <input id={`${fieldId}-item-value`}
                         type="number"
                         placeholder="0"
                         value={newItem.value}

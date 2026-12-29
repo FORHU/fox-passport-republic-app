@@ -51,10 +51,10 @@ export function RevenueProjector({
             Base Pricing
           </h4>
           <div className="mb-4">
-            <label className="text-[10px] text-text-muted block mb-2">
+            <label htmlFor={`${fieldId}-nightly-rate`} className="text-[10px] text-text-muted block mb-2">
               Nightly Rate ({currencySymbol()})
             </label>
-            <input
+            <input id={`${fieldId}-nightly-rate`}
               type="number"
               min={0}
               value={baseRate || ""}
@@ -102,10 +102,10 @@ export function RevenueProjector({
             </span>
             Over-Capacity Requests
           </h4>
-          <label className="text-[10px] text-text-muted block mb-2">
+          <label htmlFor={`${fieldId}-extra-guest-rate`} className="text-[10px] text-text-muted block mb-2">
             Extra Guest Rate ({currencySymbol()}, optional)
           </label>
-          <input
+          <input id={`${fieldId}-extra-guest-rate`}
             type="number"
             min={0}
             value={extraGuestRate || ""}

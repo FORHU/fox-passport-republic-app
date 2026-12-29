@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import {
   isVenueItem,
   ResourceItem,
@@ -30,6 +30,7 @@ export function CorePackageDropZone({
   onRemoveItem,
   onUpdateItem,
 }: CorePackageDropZoneProps) {
+  const fieldId = useId();
   return (
     <div
       onDragOver={onDragOver}
@@ -110,10 +111,10 @@ export function CorePackageDropZone({
               {/* Bottom row: agreed price + optional toggle */}
               <div className="flex items-center gap-3 pt-2 border-t border-white/5">
                 <div className="flex-1">
-                  <label className="text-[10px] text-white/40 uppercase tracking-widest block mb-1">
+                  <label htmlFor={`${fieldId}-agreed-price-${item.id}`} className="text-[10px] text-white/40 uppercase tracking-widest block mb-1">
                     Agreed Price ({currencySymbol()})
                   </label>
-                  <input
+                  <input id={`${fieldId}-agreed-price-${item.id}`}
                     type="number"
                     min={0}
                     placeholder={String(item.cost)}
