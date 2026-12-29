@@ -547,24 +547,6 @@ export default function VenueCheckoutClient() {
                       )}
                   </div>
                 </div>
-
-                <div className="bg-surface-highlight/30 rounded-3xl p-6 border border-white/5 flex items-start gap-4">
-                  <div className="h-10 w-10 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-primary-glow">
-                    <span className="material-symbols-outlined">
-                      verified_user
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-white font-bold font-display text-sm mb-1">
-                      FoxPassport Guarantee
-                    </h4>
-                    <p className="text-xs text-text-muted leading-relaxed">
-                      Your booking is protected. If the vibe isn&apos;t as
-                      described, we&apos;ve got your back with a full refund
-                      within 24 hours of the event.
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
