@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { Sparkles } from "lucide-react";
 
 interface Option {
@@ -27,6 +27,7 @@ export default function SpecializationPicker({
   max = 3,
   required = false,
 }: SpecializationPickerProps) {
+  const labelId = useId();
   const capped = Number.isFinite(max);
   const toggle = (opt: string) => {
     if (value.includes(opt)) {
@@ -39,7 +40,10 @@ export default function SpecializationPicker({
   return (
     <div className="space-y-3">
       <div>
-        <label className="text-sm font-bold text-white/80 uppercase tracking-wider flex items-center gap-2">
+        <p
+          id={labelId}
+          className="text-sm font-bold text-white/80 uppercase tracking-wider flex items-center gap-2"
+        >
           <Sparkles size={14} style={{ color: accentColor }} />
           Specializations
           <span className="text-white/30 normal-case font-normal tracking-normal text-xs">
@@ -49,13 +53,17 @@ export default function SpecializationPicker({
                 : "(pick at least one)"
               : `(optional${capped ? `, pick up to ${max}` : ""})`}
           </span>
-        </label>
+        </p>
         <p className="text-xs text-white/40 mt-1">
           These declared specializations help clients find you. You can earn
           more through your track record.
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        className="flex flex-wrap gap-2"
+      >
         {options.map((opt) => {
           const selected = value.includes(opt.value);
           const disabled = !selected && value.length >= max;

@@ -141,10 +141,17 @@ export default function RequestBookingEditModal({
 
         <div className="space-y-4">
           <div>
-            <label className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block">
+            <p
+              id={`${fieldId}-count`}
+              className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block"
+            >
               {isAssetQuantity ? "Quantity" : "Guest Count"}
-            </label>
-            <div className="flex items-center gap-3">
+            </p>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-count`}
+              className="flex items-center gap-3"
+            >
               <button
                 type="button"
                 aria-label={isAssetQuantity ? "One less" : "One guest less"}
@@ -155,7 +162,10 @@ export default function RequestBookingEditModal({
               >
                 −
               </button>
-              <span className="text-white font-bold w-8 text-center">
+              <span
+                aria-live="polite"
+                className="text-white font-bold w-8 text-center"
+              >
                 {quantityOrGuests}
               </span>
               <button

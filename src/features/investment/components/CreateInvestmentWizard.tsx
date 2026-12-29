@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -115,6 +115,7 @@ const INITIAL_FORM_STATE: WizardFormState = {
 export default function CreateInvestmentWizard({
   editId,
 }: { editId?: string } = {}) {
+  const fieldId = useId();
   const router = useRouter();
   const [step, setStep] = useState<number>(1);
   // Edit mode: the steps wait for the saved hub, so nothing typed into an
@@ -955,12 +956,12 @@ export default function CreateInvestmentWizard({
 
             {/* Category Picker */}
             <div className="space-y-2">
-              <label
+              <span
                 id="inv-category-label"
                 className="text-xs font-bold text-zinc-300 uppercase tracking-wider block"
               >
                 Tool / Inventory Category *
-              </label>
+              </span>
               <div
                 role="radiogroup"
                 aria-labelledby="inv-category-label"
@@ -1031,10 +1032,16 @@ export default function CreateInvestmentWizard({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider block">
+                <label
+                  id={`${fieldId}-item-condition-label`}
+                  htmlFor={`${fieldId}-item-condition`}
+                  className="text-xs font-bold text-zinc-300 uppercase tracking-wider block"
+                >
                   Item Condition
                 </label>
                 <StyledSelect
+                  id={`${fieldId}-item-condition`}
+                  labelledBy={`${fieldId}-item-condition-label`}
                   value={form.itemCondition}
                   onChange={(v) => setForm({ ...form, itemCondition: v })}
                   options={[
@@ -1069,10 +1076,16 @@ export default function CreateInvestmentWizard({
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider block">
+                <label
+                  id={`${fieldId}-dispatch-delivery-policy-label`}
+                  htmlFor={`${fieldId}-dispatch-delivery-policy`}
+                  className="text-xs font-bold text-zinc-300 uppercase tracking-wider block"
+                >
                   Dispatch & Delivery Policy
                 </label>
                 <StyledSelect
+                  id={`${fieldId}-dispatch-delivery-policy`}
+                  labelledBy={`${fieldId}-dispatch-delivery-policy-label`}
                   value={form.transportPolicy}
                   onChange={(v) =>
                     setForm({ ...form, transportPolicy: v as any })

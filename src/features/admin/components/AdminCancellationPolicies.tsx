@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useId } from "react";
 import {
   CancellationPolicy,
   CancellationRule,
@@ -61,6 +61,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: from hours before the start`}
             value={rule.fromHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -99,6 +100,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: to hours before the start`}
             value={rule.toHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -121,6 +123,7 @@ function RuleRow({
             <input
               type="text"
               inputMode="numeric"
+              aria-label={`Rule ${index + 1}: refund percent`}
               value={rule.refundPercent ?? ""}
               onChange={(e) => {
                 const num = Number(e.target.value);
@@ -172,6 +175,7 @@ function PolicyModal({
   }) => void;
   saving: boolean;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState(policy?.name ?? "");
   const [description, setDescription] = useState(policy?.description ?? "");
   const [rules, setRules] = useState<Partial<CancellationRule>[]>(
@@ -254,10 +258,14 @@ function PolicyModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-policy-name`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Policy Name
             </label>
             <input
+              id={`${fieldId}-policy-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -267,10 +275,14 @@ function PolicyModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Description
             </label>
             <textarea
+              id={`${fieldId}-description`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Full refund within 48h. 75% refund up to 7 days before. 50% refund up to 3 days before. 25% refund up to 24h before. No refund within 24h."
@@ -280,9 +292,12 @@ function PolicyModal({
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <span
+                id={`${fieldId}-refund-rules-label`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Refund Rules
-              </label>
+              </span>
               <button
                 type="button"
                 onClick={handleAddRule}
@@ -292,7 +307,11 @@ function PolicyModal({
                 Add Rule
               </button>
             </div>
-            <div className="space-y-2">
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-refund-rules-label`}
+              className="space-y-2"
+            >
               {rules.map((rule, i) => (
                 <RuleRow
                   key={i}

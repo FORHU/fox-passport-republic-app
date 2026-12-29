@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useRef, useId } from "react";
 import { ListingType } from "@/features/asset/data/listingBuilderData";
 import { LISTING_LABELS, type ListingLabels } from "./listingLabels";
 import { toast } from "sonner";
@@ -46,6 +46,7 @@ export function ListingPreviewCard({
   onImageUpload,
   children,
 }: ListingPreviewCardProps) {
+  const fieldId = useId();
   const labels = labelsProp ?? LISTING_LABELS[activeType];
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -107,10 +108,10 @@ export function ListingPreviewCard({
         {/* Title & Description Inputs */}
         <div className="rounded-[2rem] overflow-hidden border border-white/10 bg-surface p-5 sm:p-8 space-y-6 sm:space-y-8 w-full">
           <div>
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+            <label htmlFor={`${fieldId}-title`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
               {labels.noun} Title
             </label>
-            <input
+            <input id={`${fieldId}-title`}
               type="text"
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
@@ -129,10 +130,14 @@ export function ListingPreviewCard({
             )}
           </div>
           <div>
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+            >
               Description
             </label>
             <textarea
+              id={`${fieldId}-description`}
               value={description}
               onChange={(e) => onDescriptionChange(e.target.value)}
               placeholder={labels.descriptionPlaceholder}

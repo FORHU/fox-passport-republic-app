@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import {
   RESOURCE_CATEGORIES,
   ResourceItem,
@@ -63,6 +63,7 @@ export function VenueResourcePalette({
   onAddTo,
   onAddPolicy,
 }: VenueResourcePaletteProps) {
+  const fieldId = useId();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
@@ -170,10 +171,14 @@ export function VenueResourcePalette({
 
                 <div className="flex-1 space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-white/40 font-bold ml-1">
+                    <label
+                      htmlFor={`${fieldId}-name`}
+                      className="text-[9px] uppercase text-white/40 font-bold ml-1"
+                    >
                       Name
                     </label>
                     <input
+                      id={`${fieldId}-name`}
                       type="text"
                       placeholder={
                         activeCategory === "staff"
@@ -192,10 +197,10 @@ export function VenueResourcePalette({
 
                   {activeCategory !== "rules" && (
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase text-white/40 font-bold ml-1">
+                      <label htmlFor={`${fieldId}-item-value`} className="text-[9px] uppercase text-white/40 font-bold ml-1">
                         Value ({currencySymbol()})
                       </label>
-                      <input
+                      <input id={`${fieldId}-item-value`}
                         type="number"
                         placeholder="0"
                         value={newItem.value}

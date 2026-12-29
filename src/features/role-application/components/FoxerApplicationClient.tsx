@@ -102,16 +102,18 @@ function IconField({
   /** Shown under the field, which is then marked invalid. */
   error?: string | null;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const errorId = `${useId()}-error`;
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
   return (
     <div className="space-y-2">
-      <label className={LABEL}>{label}</label>
+      <label htmlFor={inputId} className={LABEL}>{label}</label>
       {hint && <p className="mb-1 text-xs text-white/40">{hint}</p>}
       <FieldControl invalid={!!error}>
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-white/40">
           {icon}
         </div>
         <input
+          id={inputId}
           {...input}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
@@ -144,6 +146,7 @@ export default function FoxerApplicationClient({
 }: {
   initialType?: ProviderType;
 }) {
+  const fieldId = useId();
   const { mutate: applyRole, isPending } = useApplyRole();
   // Event Coordinator is a Provider specialty (api#527): a Provider asks for it
   // with the Event Coordinator application; anyone else applies as a Provider
@@ -685,8 +688,8 @@ export default function FoxerApplicationClient({
             }
           >
             <div className="space-y-2">
-              <label className={LABEL}>About You *</label>
-              <textarea
+              <label htmlFor={`${fieldId}-about-you`} className={LABEL}>About You *</label>
+              <textarea id={`${fieldId}-about-you`}
                 required
                 name="bio"
                 rows={4}
@@ -732,10 +735,11 @@ export default function FoxerApplicationClient({
             )}
 
             <div className="space-y-2">
-              <label className={`${LABEL} flex items-center gap-2`}>
+              <span id={`${fieldId}-where-you-usually-label`} className={`${LABEL} flex items-center gap-2`}>
                 <MapPin size={16} className="text-white/40" />
                 Where you usually work *
-              </label>
+              </span>
+              <div role="group" aria-labelledby={`${fieldId}-where-you-usually-label`}>
               <CascadingLocationFields
                 value={organizerPlace}
                 onChange={(next) => {
@@ -747,7 +751,7 @@ export default function FoxerApplicationClient({
                       .join(", "),
                   }));
                 }}
-              />
+              /></div>
             </div>
 
             <SpecializationPicker

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   GalleryItem,
@@ -113,6 +113,7 @@ export function VenueDetailsForm({
   onRemoveImage,
   onCloseGuide,
 }: VenueDetailsFormProps) {
+  const fieldId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isPhilippines = /^philippines$/i.test(country.trim());
   const nameMsg = nameError(venueName);
@@ -206,7 +207,10 @@ export function VenueDetailsForm({
           <div className="space-y-6">
             {/* Venue Name */}
             <div>
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+              <label
+                htmlFor={`${fieldId}-venue-name`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+              >
                 Venue Name
               </label>
               <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5">
@@ -214,6 +218,7 @@ export function VenueDetailsForm({
                   badge
                 </span>
                 <input
+                  id={`${fieldId}-venue-name`}
                   type="text"
                   value={venueName}
                   onChange={(e) => onNameChange(e.target.value)}
@@ -232,10 +237,16 @@ export function VenueDetailsForm({
             {/* Type & Capacity */}
             <div className="flex gap-4">
               <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+                <label
+                  id={`${fieldId}-type-label`}
+                  htmlFor={`${fieldId}-type`}
+                  className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+                >
                   Type
                 </label>
                 <StyledSelect
+                  id={`${fieldId}-type`}
+                  labelledBy={`${fieldId}-type-label`}
                   value={venueType}
                   onChange={onTypeChange}
                   options={VENUE_TYPES}
@@ -243,7 +254,10 @@ export function VenueDetailsForm({
                 />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+                <label
+                  htmlFor={`${fieldId}-capacity`}
+                  className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+                >
                   Capacity
                 </label>
                 <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5">
@@ -251,6 +265,7 @@ export function VenueDetailsForm({
                     groups
                   </span>
                   <input
+                    id={`${fieldId}-capacity`}
                     value={capacity}
                     onChange={(e) => onCapacityChange(e.target.value)}
                     placeholder="e.g. 200"
@@ -269,7 +284,10 @@ export function VenueDetailsForm({
 
             {/* Address */}
             <div>
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+              <label
+                htmlFor={`${fieldId}-address`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+              >
                 Address
               </label>
               <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5">
@@ -277,6 +295,7 @@ export function VenueDetailsForm({
                   location_on
                 </span>
                 <input
+                  id={`${fieldId}-address`}
                   value={location}
                   onChange={(e) => onLocationChange(e.target.value)}
                   placeholder="Full address..."
@@ -318,12 +337,16 @@ export function VenueDetailsForm({
             {/* Barangay in the Philippines - required, from the official
                 PSGC list for the chosen city. District elsewhere, optional. */}
             <div>
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+              <label
+                id={`${fieldId}-district-label`}
+                htmlFor={`${fieldId}-district`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
                 {isPhilippines ? "Barangay *" : "District"}
               </label>
               {isPhilippines ? (
                 <StyledSelect
                   key={`${state}-${city}`}
+                  id={`${fieldId}-district`}
+                  labelledBy={`${fieldId}-district-label`}
                   value={district}
                   options={barangays.data ?? []}
                   onChange={(brgy) => {
@@ -342,6 +365,7 @@ export function VenueDetailsForm({
               ) : (
                 <div className="flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5">
                   <input
+                    id={`${fieldId}-district`}
                     value={district}
                     onChange={(e) => onDistrictChange(e.target.value)}
                     placeholder="Optional"
@@ -354,9 +378,9 @@ export function VenueDetailsForm({
             {/* Location Preview */}
             {lat != null && lng != null && (
               <div>
-                <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+                <span className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
                   Location Preview
-                </label>
+                </span>
                 <LocationMap
                   lat={lat}
                   lng={lng}
@@ -388,10 +412,14 @@ export function VenueDetailsForm({
 
             {/* Description */}
             <div>
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block">
+              <label
+                htmlFor={`${fieldId}-description`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-2 block"
+              >
                 Description
               </label>
               <textarea
+                id={`${fieldId}-description`}
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
                 placeholder="Describe the venue..."
@@ -418,9 +446,9 @@ export function VenueDetailsForm({
 
               <div className="flex justify-between items-end mb-4">
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-1 block">
+                  <span className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-1 block">
                     Gallery
-                  </label>
+                  </span>
                   <p className="text-[10px] text-text-muted">
                     Upload unique photos of your venue
                   </p>

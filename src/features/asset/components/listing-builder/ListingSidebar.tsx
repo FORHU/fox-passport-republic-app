@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import {
   CategoryItem,
   CONDITIONS,
@@ -73,6 +73,7 @@ export function ListingSidebar({
   onLatLngChange = () => {},
   onCancellationPolicyChange,
 }: ListingSidebarProps) {
+  const fieldId = useId();
   const labels = labelsProp ?? LISTING_LABELS[activeType];
   const units = activeType === "inventory" ? INVENTORY_UNITS : SERVICE_UNITS;
   const priceMsg = priceError(price);
@@ -92,10 +93,17 @@ export function ListingSidebar({
       <div className="lg:flex-1 lg:overflow-y-auto p-4 sm:p-6 space-y-6 custom-scrollbar">
         {/* Category Selection */}
         <div>
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block">
+          <span
+            id={`${fieldId}-category-label`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block"
+          >
             Category
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-category-label`}
+            className="grid grid-cols-2 gap-2"
+          >
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -115,10 +123,14 @@ export function ListingSidebar({
           </div>
           {category === "other" && (
             <div className="mt-3">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-1.5 block">
+              <label
+                htmlFor={`${fieldId}-specify-category`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-1.5 block"
+              >
                 Specify Category
               </label>
               <input
+                id={`${fieldId}-specify-category`}
                 type="text"
                 value={customCategory}
                 onChange={(e) => onCustomCategoryChange(e.target.value)}
@@ -137,10 +149,17 @@ export function ListingSidebar({
         {/* Condition (Inventory only) */}
         {activeType === "inventory" && (
           <div>
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block">
+            <span
+              id={`${fieldId}-condition-label`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block"
+            >
               Condition
-            </label>
-            <div className="flex flex-wrap gap-2">
+            </span>
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-condition-label`}
+              className="flex flex-wrap gap-2"
+            >
               {CONDITIONS.map((cond) => (
                 <button
                   key={cond}
@@ -159,7 +178,10 @@ export function ListingSidebar({
         )}
         {/* Pricing */}
         <div>
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block">
+          <label
+            htmlFor={`${fieldId}-base-pricing`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block"
+          >
             Base Pricing
           </label>
           <div className="space-y-3">
@@ -168,6 +190,7 @@ export function ListingSidebar({
                 {currencySymbol()}
               </span>
               <input
+                id={`${fieldId}-base-pricing`}
                 type="number"
                 value={price || ""}
                 onChange={(e) => onPriceChange(parseFloat(e.target.value) || 0)}
@@ -204,7 +227,12 @@ export function ListingSidebar({
                 {priceMsg}
               </p>
             )}
+            <span id={`${fieldId}-unit-label`} className="sr-only">
+              Price unit
+            </span>
             <StyledSelect
+              id={`${fieldId}-unit`}
+              labelledBy={`${fieldId}-unit-label`}
               value={unit}
               onChange={onUnitChange}
               options={units as readonly string[] as string[]}
@@ -243,10 +271,17 @@ export function ListingSidebar({
 
         {/* Status */}
         <div>
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block">
+          <span
+            id={`${fieldId}-initial-status-label`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest mb-3 block"
+          >
             Initial Status
-          </label>
-          <div className="space-y-2">
+          </span>
+          <div
+            role="group"
+            aria-labelledby={`${fieldId}-initial-status-label`}
+            className="space-y-2"
+          >
             {currentStatuses.map((s) => (
               <label
                 key={s}

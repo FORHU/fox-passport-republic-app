@@ -32,7 +32,7 @@ if (reactHooksConfig) {
 
 // jsx-a11y's recommended options: inputs and textareas are covered by
 // label-has-associated-control, so only buttons, links, cells and the like are
-// checked here. Depth 3 reaches text inside a button's nested spans.
+// checked here. Depth 4 reaches text nested inside a button or a table cell.
 const a11yControlLabel = {
   ignoreElements: [
     "audio",
@@ -56,7 +56,7 @@ const a11yControlLabel = {
     "treegrid",
   ],
   includeRoles: ["alert", "dialog"],
-  depth: 3,
+  depth: 4,
 };
 
 const eslintConfig = defineConfig([
@@ -90,29 +90,14 @@ const eslintConfig = defineConfig([
       "jsx-a11y/img-redundant-alt": "error",
     },
   },
-  // Form labels and control names (screen readers). A ratchet: errors, which
-  // fail CI, in the folders already fixed; warnings everywhere else until the
-  // remaining admin/dashboard forms are fixed too.
+  // Form labels and control names (screen readers): errors, which fail CI.
   {
     files: ["src/**/*.{jsx,tsx}"],
     rules: {
-      "jsx-a11y/label-has-associated-control": "warn",
-      "jsx-a11y/control-has-associated-label": ["warn", a11yControlLabel],
-    },
-  },
-  {
-    files: [
-      "src/features/auth/**/*.{jsx,tsx}",
-      "src/app/auth/**/*.{jsx,tsx}",
-      "src/features/booking/**/*.{jsx,tsx}",
-      "src/app/booking/**/*.{jsx,tsx}",
-      "src/app/checkout/**/*.{jsx,tsx}",
-      "src/features/landing/**/*.{jsx,tsx}",
-      "src/app/search/**/*.{jsx,tsx}",
-      "src/shared/components/ui/**/*.{jsx,tsx}",
-    ],
-    rules: {
-      "jsx-a11y/label-has-associated-control": "error",
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { controlComponents: ["button"], depth: 3 },
+      ],
       "jsx-a11y/control-has-associated-label": ["error", a11yControlLabel],
     },
   },

@@ -39,9 +39,9 @@ export function EventGallery({
         className="hidden"
       />
       <div className="flex justify-between items-end mb-3">
-        <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+        <span className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
           Event Gallery (Min 5)
-        </label>
+        </span>
         <span
           className={`text-[10px] font-bold ${
             gallery.length < 5 ? "text-red-400" : "text-green-400"
