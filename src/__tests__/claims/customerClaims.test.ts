@@ -1,0 +1,43 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Things the site told people that the platform doesn't do (app#652).
+ * Payouts start when a booking is completed, never when the customer confirms
+ * arrival; payments sit in the platform's Stripe account, not in escrow; and
+ * no deadline for a refund, review or payout exists in the API.
+ */
+const UNTRUE = [
+  /held safely/i,
+  /\bour vault\b/i,
+  /pending escrow/i,
+  /to release (the held )?payment/i,
+  /release payment/i,
+  /funds are (secured|being released|releasing)/i,
+  /cannot access (it|them) yet/i,
+  /3[–-]5 business days/i,
+  /permanently purged/i,
+  /24\/7 dedicated/i,
+  /FoxPassport verified professional/i,
+];
+
+const SRC = join(process.cwd(), "src");
+
+const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+  (path) => /\.tsx?$/.test(path) && !/__tests__|\.test\./.test(path),
+);
+
+describe("customer-facing claims", () => {
+  it("doesn't bring back a claim the platform can't keep", () => {
+    expect(files.length).toBeGreaterThan(100);
+    const found = files.flatMap((path) => {
+      // Prose is wrapped across lines in JSX.
+      const text = readFileSync(join(SRC, path), "utf8").replace(/\s+/g, " ");
+      return UNTRUE.filter((claim) => claim.test(text)).map(
+        (claim) => `${path}: ${claim}`,
+      );
+    });
+    expect(found).toEqual([]);
+  });
+});

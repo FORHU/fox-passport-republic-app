@@ -658,8 +658,8 @@ export default function ServiceBookingClient({
                         <span className="material-symbols-outlined text-[12px] align-middle mr-1">
                           lock
                         </span>
-                        Secure encrypted checkout · Payment held safely until
-                        confirmed
+                        Secure encrypted checkout · The provider is paid after
+                        the booking is completed
                       </p>
                     </>
                   }
@@ -695,13 +695,13 @@ export default function ServiceBookingClient({
                       },
                       {
                         icon: "lock",
-                        title: "Payment Held Safely",
-                        desc: "Funds are secured — the provider cannot access them yet.",
+                        title: "You Pay FoxPassport",
+                        desc: "The provider is paid after the booking is completed, not at checkout.",
                       },
                       {
                         icon: "where_to_vote",
                         title: "Confirm Their Arrival",
-                        desc: "On event day, tap Confirm Arrival to release payment.",
+                        desc: "On event day, tap Confirm Arrival when they get there.",
                       },
                     ].map((step, i) => (
                       <div key={i} className="flex gap-4">

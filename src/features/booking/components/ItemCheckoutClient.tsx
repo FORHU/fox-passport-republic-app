@@ -344,11 +344,10 @@ export default function ItemCheckoutClient() {
                   </div>
                   <div>
                     <h4 className="text-white font-bold font-display text-sm mb-1">
-                      Payment Protection
+                      When the Provider Is Paid
                     </h4>
                     <p className="text-xs text-text-muted leading-relaxed">
-                      Your payment is held safely and only released to the
-                      provider after you confirm arrival or receipt.
+                      The provider is paid after the booking is completed, not at checkout.
                     </p>
                   </div>
                 </div>

@@ -203,9 +203,11 @@ describe("how it works", () => {
       ).toBeTruthy();
     }
     // The payment wording matches what the booking page tells bookers.
-    expect(screen.getAllByText(/provider can.t access it yet/)[0]).toBeTruthy();
     expect(
-      screen.getAllByText(/confirm their arrival to release payment/)[0],
+      screen.getAllByText(/paid after the booking is completed/)[0],
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(/completed when you.re checked in/)[0],
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", {

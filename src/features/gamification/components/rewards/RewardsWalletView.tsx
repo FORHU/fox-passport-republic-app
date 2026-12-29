@@ -127,7 +127,7 @@ export const RewardsWalletView: React.FC = () => {
         {/* Pending Tokens Card */}
         <div className="glass-card p-6 rounded-3xl border border-white/10 relative overflow-hidden">
           <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-white/50 mb-3">
-            <span>Pending Escrow</span>
+            <span>Pending</span>
             <span className="material-symbols-outlined text-amber-400 text-xl">
               schedule
             </span>

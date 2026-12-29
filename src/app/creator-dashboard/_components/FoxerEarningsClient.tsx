@@ -30,25 +30,25 @@ const STATUS_CFG: Record<
     tip: "Waiting for client payment confirmation.",
   },
   confirmed: {
-    label: "Payment Held",
+    label: "Client Paid",
     color: "text-accent",
     bg: "bg-accent/10 border-accent/20",
     icon: "lock",
-    tip: "Client already paid. We're holding it safely until they confirm you showed up.",
+    tip: "The client has paid. You're paid after the booking is completed.",
   },
   active: {
-    label: "Releasing",
+    label: "Arrival Confirmed",
     color: "text-blue-400",
     bg: "bg-blue-400/10 border-blue-400/20",
     icon: "send_money",
-    tip: "Client confirmed your arrival. Funds are releasing.",
+    tip: "The client confirmed. You're paid once the booking is completed.",
   },
   completed: {
-    label: "Paid Out",
+    label: "Completed",
     color: "text-green-400",
     bg: "bg-green-400/10 border-green-400/20",
     icon: "check_circle",
-    tip: "Payment has been wired to your account.",
+    tip: "This booking is completed. Your payout list shows whether it was sent.",
   },
   cancelled: {
     label: "Cancelled",
@@ -66,11 +66,11 @@ const STATUS_CFG: Record<
   },
 };
 
-// Roles whose held-payment flow runs through the asset/service booking
+// Roles whose booking-total flow runs through the asset/service booking
 // APIs `fetchFoxerBookings` reads — venueFoxer (Mayor) gets paid through
 // EventVenueTransaction and eventFoxer (Host) through the host markup,
 // neither of which is a service/asset booking, and investor never has
-// bookings at all. Showing the held-payment cards + booking list to those
+// bookings at all. Showing the booking-total cards + booking list to those
 // three would just be an empty "No bookings yet" even once they're actively
 // getting paid — their real payout record is the ledger below, which reads
 // from the role-agnostic `/payouts/me` instead.
@@ -113,18 +113,18 @@ export default function FoxerEarningsClient() {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
-  const heldTotal = allBookings
-    .filter((b) => ["pending", "confirmed"].includes(b.status))
+  const openTotal = allBookings
+    .filter((b) => ["pending", "confirmed", "active"].includes(b.status))
     .reduce((s, b) => s + Number(b.totalAmount), 0);
-  const releasedTotal = allBookings
+  const completedTotal = allBookings
     .filter((b) => b.status === "completed")
     .reduce((s, b) => s + Number(b.totalAmount), 0);
   const lifetimeTotal = allBookings
     .filter((b) => !["cancelled", "disputed"].includes(b.status))
     .reduce((s, b) => s + Number(b.totalAmount), 0);
 
-  const heldCount = allBookings.filter((b) =>
-    ["pending", "confirmed"].includes(b.status),
+  const openCount = allBookings.filter((b) =>
+    ["pending", "confirmed", "active"].includes(b.status),
   ).length;
   const completedCount = allBookings.filter(
     (b) => b.status === "completed",
@@ -160,15 +160,15 @@ export default function FoxerEarningsClient() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               {
-                label: "Payment Held",
-                amount: heldTotal,
+                label: "Not Completed Yet",
+                amount: openTotal,
                 icon: "lock",
                 color: "text-accent",
-                desc: `${heldCount} pending`,
+                desc: `${openCount} open`,
               },
               {
-                label: "Paid Out",
-                amount: releasedTotal,
+                label: "Completed Bookings",
+                amount: completedTotal,
                 icon: "check_circle",
                 color: "text-green-400",
                 desc: `${completedCount} completed`,
@@ -228,7 +228,7 @@ export default function FoxerEarningsClient() {
                   icon: "shopping_cart",
                   step: "01",
                   label: "Client Books & Pays",
-                  desc: "The client pays upfront via Stripe. We hold that payment safely — it isn't released to you yet.",
+                  desc: "The client pays upfront via Stripe. You're paid after the booking is completed, not at checkout.",
                 },
                 {
                   icon: "qr_code_scanner",
@@ -239,8 +239,8 @@ export default function FoxerEarningsClient() {
                 {
                   icon: "send_money",
                   step: "03",
-                  label: "Funds Wire to You",
-                  desc: "Once confirmed, the held payment is released and wired to your payout account within 3–5 business days.",
+                  label: "You're Paid",
+                  desc: "Once the booking is completed, your share is sent to your payout account.",
                 },
               ].map((s) => (
                 <div key={s.step} className="flex gap-4">
@@ -295,7 +295,7 @@ export default function FoxerEarningsClient() {
       </div>
 
       {/* Payout Ledger — the actual Stripe Transfer record, distinct from
-          the held-payment/lifetime cards above (which are inferred from booking
+          the booking-total/lifetime cards above (which are inferred from booking
           gross totals). This is per-transfer net amounts, including venue/
           host-markup/investor-revenue-share payouts the cards above never
           covered. */}
