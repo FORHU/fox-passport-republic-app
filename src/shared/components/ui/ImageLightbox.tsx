@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
@@ -62,7 +63,6 @@ export function ImageLightbox({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (hasMultiple && e.key === "ArrowLeft") goPrev();
       if (hasMultiple && e.key === "ArrowRight") goNext();
     };
@@ -102,7 +102,9 @@ export function ImageLightbox({
   if (!mounted) return null;
 
   return createPortal(
-    <div
+    <DialogPanel
+      label="Photo or video"
+      onEscape={onClose}
       className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -205,7 +207,7 @@ export function ImageLightbox({
           />
         </div>
       )}
-    </div>,
+    </DialogPanel>,
     document.body,
   );
 }

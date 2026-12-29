@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState, useId } from "react";
 import RequireAuth from "@/shared/auth/RequireAuth";
 import { DashboardHeader } from "@/features/dashboard/components";
@@ -164,7 +165,9 @@ function PromotionModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label={promo ? "Edit promotion" : "New promotion"}
+        onEscape={onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -257,13 +260,17 @@ function PromotionModal({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={`${fieldId}-description`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Description{" "}
               <span className="normal-case font-normal text-white/25">
                 — internal note, not shown to citizens
               </span>
             </label>
-            <input id={`${fieldId}-description`}
+            <input
+              id={`${fieldId}-description`}
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -296,12 +303,16 @@ function PromotionModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-discount-value`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-discount-value`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 {discountType === "percentage"
                   ? "Percent Off"
                   : `Amount Off (${currencySymbol()})`}
               </label>
-              <input id={`${fieldId}-discount-value`}
+              <input
+                id={`${fieldId}-discount-value`}
                 type="text"
                 inputMode="decimal"
                 value={discountValue}
@@ -316,10 +327,14 @@ function PromotionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-min-spend`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-min-spend`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Min Spend ({currencySymbol()})
               </label>
-              <input id={`${fieldId}-min-spend`}
+              <input
+                id={`${fieldId}-min-spend`}
                 type="text"
                 inputMode="decimal"
                 value={minSubtotal}
@@ -329,10 +344,14 @@ function PromotionModal({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-max-discount`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-max-discount`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Max Discount ({currencySymbol()})
               </label>
-              <input id={`${fieldId}-max-discount`}
+              <input
+                id={`${fieldId}-max-discount`}
                 type="text"
                 inputMode="decimal"
                 value={maxDiscount}
@@ -456,7 +475,7 @@ function PromotionModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

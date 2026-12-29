@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import {
   useCallback,
   useEffect,
@@ -251,8 +252,7 @@ export function ProductTour({
     if (!active) return;
     nextRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-      else if (e.key === "ArrowRight")
+      if (e.key === "ArrowRight")
         setIndex((i) => Math.min(i + 1, active.length - 1));
       else if (e.key === "ArrowLeft") setIndex((i) => Math.max(i - 1, 0));
     };
@@ -306,10 +306,9 @@ export function ProductTour({
   // In the body, not where the component sits: a page can mount it inside a
   // layout that is hidden at this screen size, which would hide the tour too.
   return createPortal(
-    <div
+    <DialogPanel
+      onEscape={close}
       className="fixed inset-0 z-[200]"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby={titleId}
     >
       {/* Click-catcher: the page underneath is not interactive mid-tour. */}
@@ -418,7 +417,7 @@ export function ProductTour({
           </span>
         </button>
       </div>
-    </div>,
+    </DialogPanel>,
     document.body,
   );
 }

@@ -1,3 +1,4 @@
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState, useId } from "react";
 import { submitBid } from "@/shared/api/bidding";
 import { toast } from "sonner";
@@ -64,15 +65,16 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 overflow-y-auto"
-      role="dialog"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 overflow-y-auto">
       <div
         className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
       ></div>
-      <div className="glass-card relative rounded-2xl border border-white/10 p-6 w-full max-w-md z-10 animate-in fade-in zoom-in-95">
+      <DialogPanel
+        label="Apply for event slot"
+        onEscape={isSubmitting ? undefined : onClose}
+        className="glass-card relative rounded-2xl border border-white/10 p-6 w-full max-w-md z-10 animate-in fade-in zoom-in-95"
+      >
         <h2 className="text-xl font-bold mb-4">Apply for Event Slot</h2>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -140,7 +142,7 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
             Submit Application
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import {
   checkCancelEligibility,
@@ -88,7 +89,11 @@ export default function CancelBookingModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-surface border border-white/10 rounded-2xl p-8 max-w-lg w-full mx-4 space-y-5 relative max-h-[90vh] overflow-y-auto">
+      <DialogPanel
+        label="Cancel booking"
+        onEscape={state.phase === "confirming" ? undefined : onClose}
+        className="bg-surface border border-white/10 rounded-2xl p-8 max-w-lg w-full mx-4 space-y-5 relative max-h-[90vh] overflow-y-auto"
+      >
         <button
           onClick={onClose}
           aria-label="Close"
@@ -353,7 +358,7 @@ export default function CancelBookingModal({
             </button>
           </div>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

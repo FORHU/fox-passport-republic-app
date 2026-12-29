@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -267,7 +268,10 @@ export function CalendarView() {
                 aria-pressed={!off}
                 onClick={() => toggleRole(role)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-opacity cursor-pointer ${off ? "opacity-40" : ""}`}
-                style={{ borderColor: `color-mix(in srgb, ${meta.color} 33%, transparent)`, color: meta.color }}
+                style={{
+                  borderColor: `color-mix(in srgb, ${meta.color} 33%, transparent)`,
+                  color: meta.color,
+                }}
               >
                 <span
                   className="h-2 w-2 rounded-full"
@@ -636,7 +640,10 @@ function Agenda({
 
   if (loading && groups.length === 0) {
     return (
-      <SkeletonGroup label="Loading bookings" className="divide-y divide-white/5">
+      <SkeletonGroup
+        label="Loading bookings"
+        className="divide-y divide-white/5"
+      >
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex gap-4 px-4 py-3">
             <Skeleton className="h-4 w-24 shrink-0" />
@@ -704,21 +711,15 @@ function EntryDetails({
   onClose: () => void;
 }) {
   const meta = ROLE_META[roleOf(booking)];
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="calendar-entry-title"
+      <DialogPanel
+        onEscape={onClose}
+        label={booking.title}
         className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -762,7 +763,7 @@ function EntryDetails({
             Open
           </Link>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

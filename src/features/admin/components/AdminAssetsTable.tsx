@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/shared/lib/axios";
@@ -136,7 +137,9 @@ export const AdminAssetsTable: React.FC<AssetsTableProps> = ({
           className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={closeRejectDialog}
         >
-          <div
+          <DialogPanel
+            label={`Reject ${rejectingAsset.name}`}
+            onEscape={closeRejectDialog}
             className="bg-surface border border-white/10 rounded-2xl p-8 max-w-sm w-full mx-4 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -186,10 +189,9 @@ export const AdminAssetsTable: React.FC<AssetsTableProps> = ({
                 Cancel
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
-
       <div className="glass-panel rounded-[2rem] overflow-hidden border border-white/5 shadow-2xl">
         <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/2">
           <h3 className="text-xl font-display font-bold text-white flex items-center gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -75,18 +76,13 @@ export function ServicePreviewModal({
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     backRef.current?.focus();
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -103,9 +99,8 @@ export function ServicePreviewModal({
   const statusLabel = STATUS_LABELS[status];
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <DialogPanel
+      onEscape={onClose}
       aria-label={`Preview of ${name}`}
       className="fixed inset-0 z-300 overflow-y-auto bg-background bg-gradient-dark text-text-main font-body animate-in fade-in duration-150"
     >
@@ -258,7 +253,7 @@ export function ServicePreviewModal({
           </div>
         </div>
       </main>
-    </div>,
+    </DialogPanel>,
     document.body,
   );
 }

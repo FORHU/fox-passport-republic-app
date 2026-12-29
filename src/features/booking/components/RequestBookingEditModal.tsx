@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState, useId } from "react";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
 import { formatCurrency } from "@/shared/lib/currency";
@@ -124,7 +125,11 @@ export default function RequestBookingEditModal({
 
   return (
     <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-      <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-4 duration-300">
+      <DialogPanel
+        label="Request a change"
+        onEscape={submitting ? undefined : onClose}
+        className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full max-h-[90dvh] overflow-y-auto animate-in slide-in-from-bottom-4 duration-300"
+      >
         <div className="mb-6">
           <span className="material-symbols-outlined text-accent text-4xl block mb-3">
             edit_calendar
@@ -133,9 +138,10 @@ export default function RequestBookingEditModal({
             Request a Change
           </h3>
           <p className="text-sm text-text-muted leading-relaxed">
-            Ask for {isAssetQuantity ? "another quantity" : "another guest count"}{" "}
-            or new dates. What you already booked keeps its price: you only pay
-            for what you add. Nothing changes until the provider approves it.
+            Ask for{" "}
+            {isAssetQuantity ? "another quantity" : "another guest count"} or
+            new dates. What you already booked keeps its price: you only pay for
+            what you add. Nothing changes until the provider approves it.
           </p>
         </div>
 
@@ -155,9 +161,7 @@ export default function RequestBookingEditModal({
               <button
                 type="button"
                 aria-label={isAssetQuantity ? "One less" : "One guest less"}
-                onClick={() =>
-                  setQuantityOrGuests((q) => Math.max(1, q - 1))
-                }
+                onClick={() => setQuantityOrGuests((q) => Math.max(1, q - 1))}
                 className="h-9 w-9 rounded-xl border border-white/10 text-white flex items-center justify-center hover:bg-white/5"
               >
                 −
@@ -181,10 +185,14 @@ export default function RequestBookingEditModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor={`${fieldId}-start`} className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block">
+              <label
+                htmlFor={`${fieldId}-start`}
+                className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block"
+              >
                 {showEndDate ? "Start Date" : "Date"}
               </label>
-              <input id={`${fieldId}-start`}
+              <input
+                id={`${fieldId}-start`}
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -193,10 +201,14 @@ export default function RequestBookingEditModal({
             </div>
             {showEndDate && (
               <div>
-                <label htmlFor={`${fieldId}-end`} className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block">
+                <label
+                  htmlFor={`${fieldId}-end`}
+                  className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block"
+                >
                   End Date
                 </label>
-                <input id={`${fieldId}-end`}
+                <input
+                  id={`${fieldId}-end`}
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
@@ -207,10 +219,14 @@ export default function RequestBookingEditModal({
           </div>
 
           <div>
-            <label htmlFor={`${fieldId}-reason`} className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block">
+            <label
+              htmlFor={`${fieldId}-reason`}
+              className="text-[10px] text-white/40 uppercase tracking-wider font-bold mb-1.5 block"
+            >
               Reason (optional)
             </label>
-            <textarea id={`${fieldId}-reason`}
+            <textarea
+              id={`${fieldId}-reason`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={2}
@@ -227,8 +243,8 @@ export default function RequestBookingEditModal({
             {price.changedFrom !== null && quote && (
               <InlineAlert tone="warning">
                 The price difference changed from {signed(price.changedFrom)} to{" "}
-                {signed(quote.priceDelta)}. Nothing was sent. Check it, then send
-                again.
+                {signed(quote.priceDelta)}. Nothing was sent. Check it, then
+                send again.
               </InlineAlert>
             )}
             {quote ? (
@@ -251,8 +267,8 @@ export default function RequestBookingEditModal({
                   : needsDates
                     ? "Choose a date."
                     : endsBeforeStart
-                    ? "The end date must be on or after the start date."
-                    : "Change something to see what it costs."}
+                      ? "The end date must be on or after the start date."
+                      : "Change something to see what it costs."}
               </p>
             )}
           </div>
@@ -282,7 +298,7 @@ export default function RequestBookingEditModal({
             {submitting ? "Submitting..." : "Send Request"}
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import { GalleryItem } from "@/features/venue/data/venueBuilderData";
 import { Money } from "@/shared/components/ui/Money";
@@ -60,14 +61,6 @@ export function VenuePreviewModal({
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const coverImage = gallery[0]?.url || assetUrl("herobackground.jpg");
@@ -79,7 +72,11 @@ export function VenuePreviewModal({
   const displayCapacity = capacity ? `${capacity} guests` : "—";
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-canvas text-white overflow-hidden">
+    <DialogPanel
+      label={`Preview of ${displayName}`}
+      onEscape={onClose}
+      className="fixed inset-0 z-[200] flex flex-col bg-canvas text-white overflow-hidden"
+    >
       {/* Preview header bar */}
       <div className="shrink-0 h-12 bg-accent flex items-center justify-between px-6 z-10">
         <div className="flex items-center gap-2 text-black text-xs font-bold">
@@ -440,6 +437,6 @@ export function VenuePreviewModal({
           </div>
         </div>
       </div>
-    </div>
+    </DialogPanel>
   );
 }

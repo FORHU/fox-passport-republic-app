@@ -1,15 +1,20 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import { useCreateVenueModal } from "@/features/venue/hooks/useCreateVenueModal";
 import { X } from "lucide-react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 
 export default function CreateVenueWizard() {
   const { closeModal } = useCreateVenueModal();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="relative bg-surface-raised rounded-2xl shadow-2xl border border-white/10 w-full max-w-2xl mx-4 p-8">
+      <DialogPanel
+        label="Create new venue"
+        onEscape={closeModal}
+        className="relative bg-surface-raised rounded-2xl shadow-2xl border border-white/10 w-full max-w-2xl mx-4 p-8"
+      >
         {/* Close Button */}
         <button
           onClick={closeModal}
@@ -44,7 +49,7 @@ export default function CreateVenueWizard() {
             Cancel
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

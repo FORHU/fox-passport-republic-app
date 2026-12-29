@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import {
@@ -36,14 +36,6 @@ export function VoiceShopModal({ onClose }: { onClose: () => void }) {
   const purchases = useVoicePurchases();
   const buy = useBuyVoice();
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
   const tokens = balance.data
     ? balance.data.tokens.earned + balance.data.tokens.bought
     : 0;
@@ -55,10 +47,9 @@ export function VoiceShopModal({ onClose }: { onClose: () => void }) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Voice messages"
+      <DialogPanel
+        onEscape={onClose}
+        label="Voice messages"
         className="flex max-h-[85vh] w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3">
@@ -186,7 +177,7 @@ export function VoiceShopModal({ onClose }: { onClose: () => void }) {
             </section>
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>,
     document.body,
   );

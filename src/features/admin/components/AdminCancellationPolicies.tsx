@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState, useId } from "react";
 import {
   CancellationPolicy,
@@ -227,7 +228,9 @@ function PolicyModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label={policy ? "Edit policy" : "Create policy"}
+        onEscape={onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -255,7 +258,6 @@ function PolicyModal({
             <X size={16} />
           </button>
         </div>
-
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
             <label
@@ -357,7 +359,7 @@ function PolicyModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -590,7 +591,13 @@ export default function FulfillmentPassClient({
       {/* Dispute Confirmation Modal */}
       {showDisputeModal && (
         <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-          <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300">
+          <DialogPanel
+            label="Report no-show"
+            onEscape={
+              actionLoading ? undefined : () => setShowDisputeModal(false)
+            }
+            className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300"
+          >
             <div className="text-center mb-6">
               <span className="material-symbols-outlined text-red-400 text-5xl block mb-3">
                 warning
@@ -618,14 +625,20 @@ export default function FulfillmentPassClient({
                 {actionLoading ? "Reporting..." : "Yes, Report"}
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
 
       {/* Cancel Booking Confirmation Modal */}
       {showCancelModal && (
         <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-          <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300">
+          <DialogPanel
+            label="Cancel this booking"
+            onEscape={
+              actionLoading ? undefined : () => setShowCancelModal(false)
+            }
+            className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300"
+          >
             <div className="text-center mb-6">
               <span className="material-symbols-outlined text-white/60 text-5xl block mb-3">
                 cancel
@@ -654,7 +667,7 @@ export default function FulfillmentPassClient({
                 {actionLoading ? "Cancelling..." : "Yes, Cancel"}
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
     </div>
