@@ -257,7 +257,7 @@ describe("ways on", () => {
       }),
     ];
     render(<Faq />);
-    expect(screen.getByText(/launching worldwide.*Lisbon/)).toBeTruthy();
+    expect(screen.getByText(/Right now you.ll find packages in .*Lisbon/)).toBeTruthy();
   });
 });
 
