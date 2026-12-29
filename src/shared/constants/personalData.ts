@@ -36,6 +36,6 @@ export const PERSONAL_DATA_COLLECTED = [
   },
   {
     label: "Device & Activity",
-    text: "Your IP address and browser or device type when you sign in, and when you were last active.",
+    text: "Your IP address and browser or device type when you sign in, and when you were last active. Google Fonts and Unsplash, which deliver our fonts and some photos, also receive your IP address.",
   },
 ] as const;
