@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import FileUploader from "../FileUploader";
 
@@ -68,9 +68,11 @@ describe("FileUploader preview", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Uploading file");
 
     finish({ fileId: "file-1" });
-    expect(
-      await screen.findByRole("button", { name: "Preview id.png" }),
-    ).toHaveFocus();
+    const preview = await screen.findByRole("button", {
+      name: "Preview id.png",
+    });
+    // The focus moves in an effect, just after the button appears.
+    await waitFor(() => expect(preview).toHaveFocus());
     expect(screen.getByRole("status")).toHaveTextContent("File uploaded");
   });
 
