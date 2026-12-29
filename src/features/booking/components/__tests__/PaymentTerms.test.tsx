@@ -1,14 +1,14 @@
 import "@testing-library/jest-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 /** app#642: the policy is shown, and agreed to, before paying. */
 
-const h = vi.hoisted(() => ({ event: vi.fn(), confirmPayment: vi.fn() }));
+const h = vi.hoisted(() => ({ event: vi.fn(), asset: vi.fn(), confirmPayment: vi.fn() }));
 vi.mock("@/features/booking/api/bookings", () => ({
   fetchBookingById: h.event,
   fetchServiceBooking: vi.fn(),
-  fetchAssetBooking: vi.fn(),
+  fetchAssetBooking: h.asset,
 }));
 vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => ({ confirmPayment: h.confirmPayment }),
@@ -19,11 +19,14 @@ vi.mock("@stripe/react-stripe-js", () => ({
 import PaymentTerms from "../PaymentTerms";
 import StripePaymentForm from "../StripePaymentForm";
 
-const show = (onAgreedChange = vi.fn()) => {
+const show = (
+  onAgreedChange = vi.fn(),
+  kind: "event" | "asset" = "event",
+) => {
   render(
     <PaymentTerms
       bookingId="bk-1"
-      kind="event"
+      kind={kind}
       agreed={false}
       onAgreedChange={onAgreedChange}
     />,
@@ -72,15 +75,46 @@ describe("PaymentTerms", () => {
     expect(screen.getByRole("checkbox")).toBeEnabled();
   });
 
-  it("points to the listing when the booking carries no policy", async () => {
+  it("waits for an event's policy instead of agreeing to one it can't show", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.event.mockResolvedValueOnce({}).mockResolvedValueOnce({
+      cancellationPolicySnapshot: { name: "Strict", rules: [] },
+    });
+    show();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.getByText(/: Strict/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox")).toBeEnabled();
+    vi.useRealTimers();
+  });
+
+  it("offers a retry when an event's policy never comes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     h.event.mockResolvedValue({});
     show();
+    await act(() => vi.advanceTimersByTimeAsync(40_000));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    vi.useRealTimers();
+  });
+
+  it("points to the listing for an old gear booking without a saved policy", async () => {
+    h.asset.mockResolvedValue({});
+    show(vi.fn(), "asset");
     expect(
       await screen.findByText(
         "The cancellation policy shown on the listing applies.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeEnabled();
+  });
+
+  it("clears an earlier tick when the policy loads again", () => {
+    h.event.mockResolvedValue({});
+    expect(show()).toHaveBeenCalledWith(false);
   });
 });
 

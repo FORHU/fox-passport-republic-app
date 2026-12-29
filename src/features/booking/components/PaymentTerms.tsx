@@ -18,6 +18,10 @@ const FETCH = {
   asset: fetchAssetBooking,
 } as const;
 
+// The API may answer a booking from its 30-second cache.
+const POLICY_WAIT_MS = 5_000;
+const POLICY_TRIES = 8;
+
 type State =
   | { phase: "loading" }
   | { phase: "error" }
@@ -27,6 +31,7 @@ interface PaymentTermsProps {
   bookingId: string;
   kind: keyof typeof FETCH;
   agreed: boolean;
+  /** Keep it stable (a state setter): a new one reloads the policy. */
   onAgreedChange: (agreed: boolean) => void;
 }
 
@@ -47,17 +52,31 @@ export default function PaymentTerms({
 
   useEffect(() => {
     let alive = true;
-    FETCH[kind](bookingId)
-      .then((booking: unknown) => {
-        if (alive) setState({ phase: "ready", policy: agreedPolicyOf(booking) });
-      })
-      .catch(() => {
-        if (alive) setState({ phase: "error" });
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let left = POLICY_TRIES;
+    // What was ticked before belongs to a policy no longer on the screen.
+    onAgreedChange(false);
+    const load = () =>
+      FETCH[kind](bookingId)
+        .then((booking: unknown) => {
+          if (!alive) return;
+          const policy = agreedPolicyOf(booking);
+          // Starting the payment always saves an event's or venue's policy, so
+          // none means the API answered from before that: ask again, never
+          // let someone agree to a policy we can't show.
+          if (policy || kind !== "event") setState({ phase: "ready", policy });
+          else if (--left > 0) timer = setTimeout(load, POLICY_WAIT_MS);
+          else setState({ phase: "error" });
+        })
+        .catch(() => {
+          if (alive) setState({ phase: "error" });
+        });
+    void load();
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
-  }, [bookingId, kind, attempt]);
+  }, [bookingId, kind, attempt, onAgreedChange]);
 
   const retry = useCallback(() => {
     setState({ phase: "loading" });

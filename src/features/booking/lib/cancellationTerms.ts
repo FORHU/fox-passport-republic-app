@@ -42,7 +42,7 @@ export function cancellationLines(policy: AgreedPolicy): string[] {
       : `${refundText(rule.refundPercent)} if you cancel at least ${hoursText(rule.hoursBeforeEvent)} before the start.`,
   );
   const last = rules[rules.length - 1];
-  if (last.hoursBeforeEvent > 0 && last.refundPercent > 0) {
+  if (last.hoursBeforeEvent > 0) {
     lines.push("No refund if you cancel later than that.");
   }
   // A single rule from the start has nothing "later" to compare with.
