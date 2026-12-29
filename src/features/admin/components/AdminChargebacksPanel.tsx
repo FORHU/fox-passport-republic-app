@@ -6,6 +6,7 @@ import api from "@/shared/lib/axios";
 import { pollWhileVisible } from "@/shared/lib/realtime";
 import { formatCurrency } from "@/shared/lib/currency";
 import { AdminListPager } from "./AdminListPager";
+import ChargebackResponsibility from "./ChargebackResponsibility";
 
 /**
  * Stripe chargebacks (`charge.dispute.*`), recorded by the API's webhook
@@ -248,6 +249,7 @@ export default function AdminChargebacksPanel() {
                   <p className="text-[11px] text-white/30">
                     Opened {dateLabel(c.createdAt)} · {c.stripeDisputeId}
                   </p>
+                  <ChargebackResponsibility chargebackId={c.id} />
                 </div>
                 <a
                   href={stripeDisputeUrl(c.stripeDisputeId)}
