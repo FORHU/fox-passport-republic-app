@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X, Check } from "lucide-react";
+import { PERSONAL_DATA_COLLECTED } from "@/shared/constants/personalData";
 
 type Tab = "terms" | "privacy";
 
@@ -388,12 +389,19 @@ function PrivacyContent() {
       <Clause num={1} title="What We Collect">
         <p>
           Account details you provide (name, username, email, mobile
-          number), profile content, booking and messaging activity,
-          Passport progress, and device/usage data. When you search
+          number), profile content, booking activity and Passport
+          progress. When you search
           venues near you, we collect the location you share for that
           search only &mdash; it is not stored against your account unless
           you save it as a default.
         </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          {PERSONAL_DATA_COLLECTED.map(({ label, text }) => (
+            <li key={label}>
+              <strong className="text-white">{label}:</strong> {text}
+            </li>
+          ))}
+        </ul>
       </Clause>
 
       <Clause num={2} title="How We Use It">
@@ -446,8 +454,10 @@ function PrivacyContent() {
 
       <Clause num={7} title="Retention & Deletion">
         <p>
-          Deleting your account removes your profile, feed posts, and
-          messages from view immediately. Records we&rsquo;re legally
+          Deleting your account removes your sign-in, profile details, and
+          identity documents, and archives your listings. Your posts,
+          reviews, and messages stay under the name &ldquo;Deleted
+          User&rdquo;. Records we&rsquo;re legally
           required to keep &mdash; invoices, payouts, and dispute
           history &mdash; are retained on the schedule described in §4
           and are not restored to any account afterward.
@@ -458,7 +468,7 @@ function PrivacyContent() {
         <p>
           You can request a copy of your data, ask us to correct it, or
           ask us to delete what isn&rsquo;t under a legal retention
-          requirement, by contacting support from your account settings.
+          requirement, by emailing support@foxpassport.com.
           We aim to respond within 30 days.
         </p>
       </Clause>
