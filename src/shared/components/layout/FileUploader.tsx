@@ -23,6 +23,14 @@ import {
   isWordFile,
 } from "@/shared/lib/uploadRules";
 
+/** Read out by a screen reader as the upload moves on. */
+const STATUS_TEXT = {
+  idle: "",
+  uploading: "Uploading file",
+  success: "File uploaded",
+  error: "File not uploaded",
+};
+
 interface FileUploaderProps {
   label: string;
   onUploadComplete: (fileId: string) => void;
@@ -63,6 +71,7 @@ export default function FileUploader({
     "idle" | "uploading" | "success" | "error"
   >("idle");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
   // The preview reads the picked file from memory: no request, and it works
   // for private identity documents, which have no public URL.
@@ -132,6 +141,10 @@ export default function FileUploader({
     setStatus("uploading");
     onFileSelected?.(file);
 
+    // The input is off while it uploads, which would drop the keyboard focus
+    // to the top of the page: the slot holds it until there is a button.
+    if (document.activeElement === e.target) slotRef.current?.focus();
+
     const result = isPrivate
       ? await uploadPrivateFile(file, purpose)
       : await uploadFile(file);
@@ -154,6 +167,13 @@ export default function FileUploader({
     onFileCleared?.();
   };
 
+  // The buttons are there now; take the focus on from the slot.
+  useEffect(() => {
+    if (document.activeElement !== slotRef.current) return;
+    if (status === "success" || status === "error")
+      slotRef.current?.querySelector<HTMLElement>("button:enabled")?.focus();
+  }, [status]);
+
   const isImage = fileName?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
   // A browser can't show a Word file, so it has no preview.
   const canPreview = !!file && !isWordFile(file);
@@ -168,7 +188,9 @@ export default function FileUploader({
       </label>
 
       <div
-        className={`relative group h-32 rounded-2xl border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center p-4 overflow-hidden
+        ref={slotRef}
+        tabIndex={-1}
+        className={`relative group h-32 rounded-2xl border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center p-4 overflow-hidden focus:outline-2 focus:outline-offset-2 focus:outline-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent
           ${status === "idle" ? "border-white/10 hover:border-accent/40 bg-white/5" : ""}
           ${status === "uploading" ? "border-accent/50 bg-accent/5" : ""}
           ${status === "success" ? "border-green-500/50 bg-green-500/5" : ""}
@@ -204,6 +226,10 @@ export default function FileUploader({
             </p>
           </>
         )}
+
+        <p role="status" className="sr-only">
+          {STATUS_TEXT[status]}
+        </p>
 
         {status === "uploading" && (
           <>
