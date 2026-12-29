@@ -16,6 +16,15 @@ const TARGET_ADMIN_TAB: Record<Report["targetType"], AdminSectionId | null> = {
   venue: "venues",
   user: "citizens",
   post: null, // no moderation surface exists for feed posts yet
+  // A chat message is moderated through its sender's account.
+  message: "citizens",
+};
+
+const MODERATE_LABEL: Record<Report["targetType"], string> = {
+  venue: "Moderate venue listing",
+  user: "Moderate account",
+  post: "Moderate post",
+  message: "Moderate sender",
 };
 
 type ReportStatus = "open" | "dismissed" | "actioned";
@@ -26,21 +35,40 @@ const STATUS_STYLE: Record<ReportStatus, { label: string; color: string }> = {
   actioned: { label: "Actioned", color: "bg-green-500/10 text-green-300 border-green-500/20" },
 };
 
-type Report = {
+/** What a reported chat message was when it was reported (API keeps it). */
+export type ReportedMessage = {
+  content: string;
+  attachmentUrls: string[];
+  voiceDurationMs: number | null;
+  sentAt: string;
+  sender: { id: string; name: string };
+  conversation: {
+    id: string;
+    name: string | null;
+    isGroup: boolean;
+    kind: "event" | "group" | "direct";
+  };
+  /** The message has since been deleted from the chat. */
+  deleted: boolean;
+};
+
+export type Report = {
   id: string;
-  targetType: "post" | "user" | "venue";
+  targetType: "post" | "user" | "venue" | "message";
   targetId: string;
   reason: string;
   details?: string | null;
   createdAt: string;
   reporter: { name: string; email: string };
-  target: {
-    name?: string;
-    email?: string;
-    content?: string;
-    status?: string;
-    author?: { name: string };
-  } | null;
+  target:
+    | ({
+        name?: string;
+        email?: string;
+        content?: string;
+        status?: string;
+        author?: { name: string };
+      } & Partial<ReportedMessage>)
+    | null;
   status: ReportStatus;
   resolvedBy: { id: string; name: string } | null;
   resolvedAt: string | null;
@@ -54,8 +82,10 @@ type ReportResponse = {
     total: number;
     totalPages: number;
   };
-  counts: { post: number; user: number; venue: number };
+  counts: { post: number; user: number; venue: number; message: number };
 };
+
+const NO_COUNTS = { post: 0, user: 0, venue: 0, message: 0 };
 
 type CategoryFilter = "all" | Report["targetType"];
 
@@ -63,7 +93,20 @@ const targetLabels = {
   post: "Post",
   user: "Account",
   venue: "Venue listing",
+  message: "Chat message",
 };
+
+const CHAT_KIND = {
+  event: "Event group chat",
+  group: "Group chat",
+  direct: "Direct chat",
+};
+
+const isVoice = (url: string) => /\.(m4a|aac|mp3|ogg|webm)(\?|$)/i.test(url);
+
+function seconds(ms: number | null | undefined) {
+  return ms ? `${Math.max(1, Math.round(ms / 1000))}s` : "";
+}
 
 function dateLabel(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -76,6 +119,13 @@ function targetSummary(report: Report) {
   if (!report.target) return "Target no longer exists";
   if (report.targetType === "post") {
     return report.target.content || "Post with no text";
+  }
+  if (report.targetType === "message") {
+    if (report.target.content) return report.target.content;
+    if (report.target.attachmentUrls?.some(isVoice)) {
+      return `Voice note ${seconds(report.target.voiceDurationMs)}`.trim();
+    }
+    return "Message with no text";
   }
   return report.target.name || report.target.email || "Unnamed target";
 }
@@ -110,7 +160,7 @@ export default function AdminReportsPanel() {
         .then((response) => ({
           data: response.data.data ?? [],
           pagination: response.data.pagination,
-          counts: response.data.counts ?? { post: 0, user: 0, venue: 0 },
+          counts: { ...NO_COUNTS, ...response.data.counts },
         })),
     refetchInterval: pollWhileVisible,
     placeholderData: keepPreviousData,
@@ -144,8 +194,8 @@ export default function AdminReportsPanel() {
 
   const reports = data?.data ?? [];
   const pagination = data?.pagination;
-  const counts = data?.counts ?? { post: 0, user: 0, venue: 0 };
-  const allCount = counts.post + counts.user + counts.venue;
+  const counts = data?.counts ?? NO_COUNTS;
+  const allCount = counts.post + counts.user + counts.venue + counts.message;
 
   const changeCategory = (next: CategoryFilter) => {
     setCategory(next);
@@ -157,6 +207,7 @@ export default function AdminReportsPanel() {
     { value: "venue", label: "Venue listings", count: counts.venue },
     { value: "user", label: "Accounts", count: counts.user },
     { value: "post", label: "Posts", count: counts.post },
+    { value: "message", label: "Chat messages", count: counts.message },
   ];
 
   return (
@@ -236,6 +287,9 @@ export default function AdminReportsPanel() {
                   <p className="text-sm text-white/60 break-words line-clamp-3">
                     {targetSummary(report)}
                   </p>
+                  {report.targetType === "message" && report.target && (
+                    <MessageDetails message={report.target} />
+                  )}
                   {report.details && (
                     <p className="text-xs text-white/40 break-words">
                       Details: {report.details}
@@ -349,7 +403,7 @@ export default function AdminReportsPanel() {
                       }
                       className="mt-3 flex items-center gap-1.5 ml-auto px-3 py-1.5 rounded-full bg-accent/10 border border-accent/30 text-accent text-[11px] font-bold hover:bg-accent/20 transition-all"
                     >
-                      Moderate {targetLabels[report.targetType].toLowerCase()}
+                      {MODERATE_LABEL[report.targetType]}
                       <span className="material-symbols-outlined text-[14px]">
                         arrow_forward
                       </span>
@@ -392,5 +446,52 @@ export default function AdminReportsPanel() {
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Who sent a reported chat message, in which chat and when, with its voice
+ * note to play or its files to open. It shows what was kept at the time of
+ * the report, also when the message has since been deleted.
+ */
+function MessageDetails({ message }: { message: Partial<ReportedMessage> }) {
+  const urls = message.attachmentUrls ?? [];
+  const kind = message.conversation ? CHAT_KIND[message.conversation.kind] : null;
+  const chat = message.conversation?.name ? `${message.conversation.name} (${kind})` : kind;
+  return (
+    <div className="mt-1 space-y-2 text-xs text-white/50">
+      <p>
+        Sent by <span className="font-bold text-white/70">{message.sender?.name}</span>
+        {chat && ` in ${chat}`}
+        {message.sentAt && ` · ${dateLabel(message.sentAt)}`}
+      </p>
+      {message.deleted && (
+        <p className="text-yellow-300/80">
+          Deleted from the chat since. This is what it said when reported.
+        </p>
+      )}
+      {urls.map((url) =>
+        isVoice(url) ? (
+          <audio
+            key={url}
+            controls
+            preload="none"
+            src={url}
+            aria-label="Reported voice note"
+            className="w-full max-w-sm"
+          />
+        ) : (
+          <a
+            key={url}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-accent hover:underline break-all"
+          >
+            Open attachment
+          </a>
+        ),
+      )}
+    </div>
   );
 }
