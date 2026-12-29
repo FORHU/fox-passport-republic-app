@@ -331,7 +331,7 @@ export function ApplicationWizard({
                 type="button"
                 onClick={onReview ? submit : next}
                 disabled={isPending}
-                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold text-black transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold text-[#000] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ backgroundColor: accent }}
               >
                 {onReview

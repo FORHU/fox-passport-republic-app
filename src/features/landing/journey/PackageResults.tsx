@@ -199,6 +199,7 @@ export default function PackageResults() {
       {isPending && (
         <div
           className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          role="status"
           aria-busy="true"
           aria-label="Loading packages"
         >

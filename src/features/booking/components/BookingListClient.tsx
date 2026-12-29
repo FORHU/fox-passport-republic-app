@@ -363,7 +363,7 @@ export default function BookingListClient({
                   }
                 />
                 {upcomingLoading ? (
-                  <div aria-busy="true" aria-label="Loading upcoming bookings">
+                  <div role="status" aria-busy="true" aria-label="Loading upcoming bookings">
                     {[0, 1].map((i) => (
                       <div
                         key={i}
@@ -476,7 +476,7 @@ function Notice({
 /** The strip and the first agenda rows, drawn in outline while the first page loads. */
 function SkeletonPages() {
   return (
-    <div className="mt-10" aria-busy="true" aria-label="Loading bookings">
+    <div className="mt-10" role="status" aria-busy="true" aria-label="Loading bookings">
       <div className="mb-3 h-8 w-48 animate-pulse rounded bg-white/6 motion-reduce:animate-none" />
       <div className="h-20 animate-pulse border-y border-white/15 bg-white/3 motion-reduce:animate-none" />
       <div className="mt-14 mb-5 h-8 w-56 animate-pulse rounded bg-white/6 motion-reduce:animate-none" />

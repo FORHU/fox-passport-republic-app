@@ -14,6 +14,7 @@ import {
 import { VerifiedBadge } from "@/shared/components/ui/VerifiedBadge";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 import { checkUploadFile, UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
+import { roleTextColor } from "@/shared/constants/roles";
 
 const ACCEPT = UPLOAD_ACCEPT.document;
 
@@ -106,7 +107,7 @@ export function IdentitySection() {
     ? { label: "Verified", color: "var(--periwinkle)", icon: "verified" }
     : pending
       ? { label: "Under review", color: "var(--warning)", icon: "hourglass_top" }
-      : { label: "Optional", color: "#A9AFBB", icon: "badge" };
+      : { label: "Optional", color: roleTextColor("#A9AFBB"), icon: "badge" };
 
   return (
     <section className="rounded-[1.5rem] border border-white/10 bg-surface p-6">

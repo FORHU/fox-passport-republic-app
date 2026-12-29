@@ -1499,7 +1499,7 @@ body {
  * same readable dark lime as plain text-accent, at the same strength. */
 .light [class~="text-accent/80"],
 .light [class~="hover:text-accent/80"]:hover {
-  color: color-mix(in srgb, #4A6B10 80%, transparent);
+  color: #4A6B10;
 }
 .light [class~="text-accent/70"] {
   color: color-mix(in srgb, #4A6B10 70%, transparent);
@@ -1557,6 +1557,49 @@ body {
     [class*="hover:text-"]:hover
   ):not([class*="group-hover:text-"]:is(.group:hover *)) {
   color: color-mix(in srgb, var(--color-white) 80%, transparent);
+}
+
+/* The same lift for the dark theme (app#650): on the dark surfaces white/20 to
+ * /40 is only 1.7 to 3.8:1, and gray-500 about 4:1. Text needs 4.5:1.
+ * White cards keep their own ink. */
+.dark
+  :is(
+    [class~="text-white/20"],
+    [class~="text-white/25"],
+    [class~="text-white/30"],
+    [class~="text-white/35"]
+  ):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not([class~="bg-white"] *) {
+  color: color-mix(in srgb, var(--color-white) 50%, transparent);
+}
+.dark
+  :is([class~="text-white/40"], [class~="text-white/45"]):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not([class~="bg-white"] *) {
+  color: color-mix(in srgb, var(--color-white) 55%, transparent);
+}
+.dark
+  :is(
+    [class~="text-gray-500"],
+    [class~="text-gray-600"],
+    [class~="text-zinc-500"],
+    [class~="text-zinc-600"]
+  ):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not([class~="bg-white"] *) {
+  color: var(--color-gray-400);
+}
+.dark
+  :is(
+    [class~="placeholder:text-white/20"],
+    [class~="placeholder:text-white/25"],
+    [class~="placeholder:text-white/30"],
+    [class~="placeholder:text-white/40"],
+    [class~="placeholder:text-zinc-500"],
+    [class~="placeholder:text-zinc-600"]
+  )::placeholder {
+  color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
 /* Hover colours in the same range, lifted the same way so a hover still
@@ -1632,7 +1675,7 @@ body {
   --hue-ink-mix: 0%;
 }
 .light {
-  --hue-ink-mix: 45%;
+  --hue-ink-mix: 50%;
 }
 
 /* Gradient fills built from those pale shades (the lime avatar, the amber

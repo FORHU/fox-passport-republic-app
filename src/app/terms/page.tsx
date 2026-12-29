@@ -101,7 +101,7 @@ export default function TermsOfServicePage() {
             <span>&bull;</span>
             <span>Last updated: {LAST_UPDATED}</span>
             <span>&bull;</span>
-            <Link href="/privacy" className="text-accent hover:underline">
+            <Link href="/privacy" className="text-accent underline">
               Privacy Policy &rarr;
             </Link>
           </div>
