@@ -17,6 +17,7 @@ import {
 } from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentTerms from "./PaymentTerms";
 import PaymentIntentError from "./PaymentIntentError";
 import api from "@/shared/lib/axios";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
@@ -45,6 +46,7 @@ export default function VenueCheckoutClient() {
   const confirmed = useRef(false);
 
   const fieldId = useId();
+  const [agreed, setAgreed] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const {
     start: fetchPaymentIntent,
@@ -278,6 +280,7 @@ export default function VenueCheckoutClient() {
                         returnUrl={returnUrl}
                         onSuccess={onPaymentSuccess}
                         hideButton
+                        payDisabled={!agreed}
                       />
                     )}
 
@@ -327,7 +330,8 @@ export default function VenueCheckoutClient() {
                   {!paymentSuccess && !intentError && (() => {
                     const missingEmail = !email.trim();
                     const missingPhone = !mobileNumber.trim();
-                    const notReady = loadingIntent || missingEmail || missingPhone;
+                    const notReady =
+                      loadingIntent || missingEmail || missingPhone || !agreed;
                     const hint = loadingIntent
                       ? "Initialising payment…"
                       : missingEmail && missingPhone
@@ -336,9 +340,17 @@ export default function VenueCheckoutClient() {
                           ? "Enter your email to continue"
                           : missingPhone
                             ? "Enter your mobile number to continue"
-                            : null;
+                            : !agreed
+                              ? "Agree to the terms to continue"
+                              : null;
                     return (
-                      <div className="space-y-2">
+                      <div className="space-y-4">
+                        <PaymentTerms
+                          bookingId={bookingId}
+                          kind="event"
+                          agreed={agreed}
+                          onAgreedChange={setAgreed}
+                        />
                         <button
                           type="button"
                           disabled={notReady}

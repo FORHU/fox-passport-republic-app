@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "October 1, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 function Section({
   id,
@@ -304,6 +304,18 @@ export default function PrivacyPolicyPage() {
               <strong className="text-white">Cloud Infrastructure:</strong> We
               utilize secure cloud infrastructure providers (such as AWS) for
               database hosting, asset storage, and server operations.
+            </li>
+            <li>
+              <strong className="text-white">Maps:</strong> Mapbox provides our
+              maps and address search, with CARTO as a backup for maps. They
+              receive the map area you view and technical data such as your IP
+              address. Mapbox also receives the places and addresses you search
+              for.
+            </li>
+            <li>
+              <strong className="text-white">Email Delivery:</strong> Email
+              providers (such as Resend) send our emails for us. They receive
+              your email address and the content of the message.
             </li>
             <li>
               <strong className="text-white">Legal Obligations:</strong> We may

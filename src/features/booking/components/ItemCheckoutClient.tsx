@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useId } from "react";
+import React, { useEffect, useMemo, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
@@ -11,6 +11,7 @@ import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentTerms from "./PaymentTerms";
 import PaymentIntentError from "./PaymentIntentError";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
@@ -59,6 +60,7 @@ export default function ItemCheckoutClient() {
   const theme = useThemeStore((s) => s.theme);
 
   const fieldId = useId();
+  const [agreed, setAgreed] = useState(false);
   const typeConfig = itemType ? TYPE_CONFIG[itemType] : TYPE_CONFIG.service;
   const {
     start: fetchPaymentIntent,
@@ -194,6 +196,17 @@ export default function ItemCheckoutClient() {
                         totalAmount={amountToPay}
                         currency={due?.currency}
                         returnUrl={successUrl}
+                        payDisabled={!agreed}
+                        beforePay={
+                          bookingId && (
+                            <PaymentTerms
+                              bookingId={bookingId}
+                              kind={itemType ?? "service"}
+                              agreed={agreed}
+                              onAgreedChange={setAgreed}
+                            />
+                          )
+                        }
                       />
                     </Elements>
                   )}

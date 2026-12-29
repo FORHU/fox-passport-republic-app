@@ -296,7 +296,7 @@ function TermsContent() {
           &ldquo;us&rdquo;) operates a marketplace and social platform
           connecting Citizens booking venues, gear, and services with
           Foxers &mdash; independent hosts registered under one or more
-          roles: Venue Foxer, Event Foxer, Provider, Organizer, or Investor. By creating an account you agree to these Terms,
+          roles: Venue Foxer, Event Foxer, Provider, or Investor. By creating an account you agree to these Terms,
           regardless of which role you hold.
         </p>
       </Clause>
@@ -414,6 +414,11 @@ function PrivacyContent() {
           owner it targets. We do not sell this information to anyone
           outside that transaction.
         </p>
+        <p>
+          Service providers handle some data for us: Stripe for payments, AWS
+          for hosting, Mapbox (and CARTO as a backup) for maps, Mapbox for address search,
+          and email providers (such as Resend) for the emails we send.
+        </p>
       </Clause>
 
       <Clause num={4} title="Payment Data">
@@ -437,10 +442,10 @@ function PrivacyContent() {
 
       <Clause num={6} title="Cookies & Sessions">
         <p>
-          We set two httpOnly session cookies to keep you signed in and to
-          rotate your access token &mdash; neither is readable by
-          JavaScript, and neither is a third-party advertising or
-          tracking cookie. We run no ad-network trackers on the Republic.
+          We set one httpOnly session cookie to keep you signed in; page
+          scripts can&rsquo;t read it. Stripe sets its own fraud-prevention
+          cookies when you pay or set up payouts. We run no ad-network
+          trackers on the Republic.
         </p>
       </Clause>
 

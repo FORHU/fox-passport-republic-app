@@ -23,13 +23,26 @@ interface StripePaymentFormProps {
   onLoadError?: (message: string) => void;
   returnUrl?: string;
   hideButton?: boolean;
+  /** Shown between the card form and the pay button. */
+  beforePay?: React.ReactNode;
+  /** Holds the pay button, for example until the terms are agreed to. */
+  payDisabled?: boolean;
 }
 
 const StripePaymentForm = forwardRef<
   { submit: () => Promise<void> },
   StripePaymentFormProps
 >(function StripePaymentForm(
-  { totalAmount, currency, onSuccess, onLoadError, returnUrl, hideButton },
+  {
+    totalAmount,
+    currency,
+    onSuccess,
+    onLoadError,
+    returnUrl,
+    hideButton,
+    beforePay,
+    payDisabled = false,
+  },
   ref,
 ) {
   const stripe = useStripe();
@@ -42,7 +55,7 @@ const StripePaymentForm = forwardRef<
   const handleSubmit = useCallback(
     async (e?: React.FormEvent) => {
       e?.preventDefault();
-      if (!stripe || !elements) return;
+      if (!stripe || !elements || payDisabled) return;
 
       if (!confirmationApproved.current) {
         setShowConfirmation(true);
@@ -88,7 +101,7 @@ const StripePaymentForm = forwardRef<
         setShowConfirmation(false);
       }
     },
-    [stripe, elements, returnUrl, onSuccess],
+    [stripe, elements, returnUrl, onSuccess, payDisabled],
   );
 
   useImperativeHandle(ref, () => ({ submit: handleSubmit }), [handleSubmit]);
@@ -117,11 +130,13 @@ const StripePaymentForm = forwardRef<
         </div>
       )}
 
+      {beforePay}
+
       {!hideButton && (
         <>
           <button
             type="button"
-            disabled={!stripe || !elements || isProcessing}
+            disabled={!stripe || !elements || isProcessing || payDisabled}
             onClick={handleSubmit}
             className="w-full rounded-2xl bg-accent py-4 px-6 text-black font-bold text-lg transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-none"
           >
