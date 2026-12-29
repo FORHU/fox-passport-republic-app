@@ -29,6 +29,7 @@ import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFoxerUnavailableDates } from "@/shared/hooks/useAvailability";
 import { rateUnit } from "@/shared/lib/rateUnit";
+import { initialsAvatar } from "@/shared/lib/initialsAvatar";
 
 type StyleKind = "package" | "venue" | "gear" | "service";
 
@@ -81,7 +82,7 @@ function getRoleLabel(roleType: string[]): string {
 function foxerAvatarUrl(imgId: string | null | undefined, name: string) {
   return imgId
     ? `https://fox-passport-republic-assets.s3.ap-southeast-1.amazonaws.com/${imgId}`
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ccff00&color=000`;
+    : initialsAvatar(name);
 }
 
 interface MatchConfigProps {

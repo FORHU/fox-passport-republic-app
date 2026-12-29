@@ -14,6 +14,7 @@ import { requireAuth } from "./auth";
 import { joinPlace } from "../place";
 import { venueCategoryParams } from "../venueCategory";
 import { assetUrl } from "@/shared/lib/assets";
+import { initialsAvatar } from "@/shared/lib/initialsAvatar";
 
 async function getAuthToken(): Promise<string | null> {
   const cookieStore = await cookies();
@@ -220,7 +221,7 @@ function normalizeVenue(v: any) {
           name: mayor.name || "Venue Owner",
           avatar:
             mayor.imgId ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(mayor.name || "Owner")}&background=ccff00&color=000`,
+            initialsAvatar(mayor.name || "Owner"),
           bio: typeof mayor.bio === "string" ? mayor.bio.trim() : "",
           email: mayor.email,
         }
