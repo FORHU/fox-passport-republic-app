@@ -6,6 +6,7 @@ import { CompanyDetailsLines } from "@/shared/components/legal/CompanyDetailsLin
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
 import { Shield, Lock, Eye, FileText, Trash2 } from "lucide-react";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { PERSONAL_DATA_COLLECTED } from "@/shared/constants/personalData";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "October 1, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 function Section({
   id,
@@ -195,6 +196,11 @@ export default function PrivacyPolicyPage() {
               payment processors (such as Stripe). FoxPassport never stores your
               full credit or debit card numbers on our servers.
             </li>
+            {PERSONAL_DATA_COLLECTED.map(({ label, text }) => (
+              <li key={label}>
+                <strong className="text-white">{label}:</strong> {text}
+              </li>
+            ))}
           </ul>
         </Section>
 
