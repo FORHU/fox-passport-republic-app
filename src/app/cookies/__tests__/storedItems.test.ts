@@ -18,7 +18,8 @@ function sources(dir: string): string[] {
 it("lists every file that stores something in the browser", () => {
   const writing = sources(join(root, "src"))
     .filter((path) =>
-      /(local|session)Storage\.setItem\(|createJSONStorage\(/.test(
+      // Html5QrcodeScanner stores its camera choice itself.
+      /(local|session)Storage\.setItem\(|createJSONStorage\(|new Html5QrcodeScanner\(/.test(
         readFileSync(path, "utf8"),
       ),
     )

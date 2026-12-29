@@ -99,6 +99,13 @@ export const STORAGE: StoredItem[] = [
     writtenBy: ["src/features/investment/components/CreateInvestmentWizard.tsx"],
   },
   {
+    name: "HTML5_QRCODE_DATA",
+    where: "Local storage",
+    purpose:
+      "Used only on the check-in scanner: whether you allowed the camera, and which one you used last. Written by the scanner library.",
+    writtenBy: ["src/app/creator-dashboard/_components/scanner/useQRScanner.ts"],
+  },
+  {
     name: "fox_return_to, fox_pending_favorite",
     where: "Session storage",
     purpose:
