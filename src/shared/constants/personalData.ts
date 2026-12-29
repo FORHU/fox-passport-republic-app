@@ -12,7 +12,7 @@ export const PERSONAL_DATA_COLLECTED = [
   },
   {
     label: "Identity Documents",
-    text: "When you verify your identity or apply for a role, we collect a government ID and a selfie. Depending on the role, we also collect an NBI or background clearance.",
+    text: "When you verify your identity or apply to be a Foxer, we collect a government ID and a selfie. Depending on the role, we also collect an NBI clearance and its number, or a background clearance.",
   },
   {
     label: "Role Applications",
@@ -20,7 +20,7 @@ export const PERSONAL_DATA_COLLECTED = [
   },
   {
     label: "Partnerships & Investments",
-    text: "Your company name, planned investment range and proof of funds when you apply as an investor, and the terms of the partnerships and investments you make.",
+    text: "Your company name, planned investment range and proof of funds when you apply as an investor, your partner profile (business name, description, industry, location and interests), and the terms of the partnerships and investments you make.",
   },
   {
     label: "Messages & Posts",
@@ -31,11 +31,15 @@ export const PERSONAL_DATA_COLLECTED = [
     text: "The name of each guest you add to a booking, and their email address and phone number if you give them.",
   },
   {
+    label: "Booking Details",
+    text: "The delivery address for gear, the place where a service is needed, and any notes you add to a booking.",
+  },
+  {
     label: "Signed Agreements",
     text: "If you sign an agreement with us, your name, the date and time, your IP address and your browser or device type.",
   },
   {
     label: "Device & Activity",
-    text: "Your IP address and browser or device type when you sign in, and when you were last active. Google Fonts and Unsplash, which deliver our fonts and some photos, also receive your IP address.",
+    text: "Your IP address and browser or device type when you sign in, when you were last active, and which posts you viewed. Google Fonts, Unsplash and NASA, which deliver our fonts, some photos and the home page globe, also receive your IP address.",
   },
 ] as const;

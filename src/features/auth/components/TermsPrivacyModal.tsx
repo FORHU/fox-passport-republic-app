@@ -454,10 +454,8 @@ function PrivacyContent() {
 
       <Clause num={7} title="Retention & Deletion">
         <p>
-          Deleting your account removes your sign-in, profile details, and
-          identity documents, and archives your listings. Your posts,
-          reviews, and messages stay under the name &ldquo;Deleted
-          User&rdquo;. Records we&rsquo;re legally
+          Deleting your account removes your profile, feed posts, and
+          messages from view immediately. Records we&rsquo;re legally
           required to keep &mdash; invoices, payouts, and dispute
           history &mdash; are retained on the schedule described in §4
           and are not restored to any account afterward.

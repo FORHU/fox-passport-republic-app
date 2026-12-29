@@ -52,17 +52,4 @@ describe("personal data we collect (app#660)", () => {
     ])
       expect(all).toMatch(kind);
   });
-
-  it("says posts and messages stay after an account is deleted", () => {
-    render(
-      <TermsPrivacyModal
-        initialTab="privacy"
-        onClose={vi.fn()}
-        onAccept={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/Deleted User/)).toHaveTextContent(
-      /posts, reviews, and messages stay/,
-    );
-  });
 });
