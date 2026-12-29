@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import api from "@/shared/lib/axios";
+import { initialsAvatar } from "@/shared/lib/initialsAvatar";
 
 // --- Types matching what ExperienceBuilder renders ----------------------------
 
@@ -121,7 +122,7 @@ async function fetchFoxers(): Promise<LiveFoxer[]> {
       rating: 0,
       avatar:
         u.imgId ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || "Foxer")}&background=ccff00&color=000`,
+        initialsAvatar(u.name || "Foxer"),
       description: u.bio || "Available for custom event curation.",
     };
   });

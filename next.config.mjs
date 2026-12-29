@@ -52,7 +52,6 @@ const nextConfig = {
       { protocol: "https", hostname: "plus.unsplash.com" },
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "i.pravatar.cc" },
-      { protocol: "https", hostname: "ui-avatars.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "d1bdogktone6hj.cloudfront.net" },
       { protocol: "https", hostname: "*.cloudfront.net" },

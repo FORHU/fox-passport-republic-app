@@ -3,8 +3,9 @@ import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
-import { Cookie, Database, LogIn, Settings, Shield } from "lucide-react";
+import { Cookie, Database, Globe, LogIn, Settings, Shield } from "lucide-react";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { STORAGE } from "./storedItems";
 
 export const metadata: Metadata = {
   title: "Cookie Policy",
@@ -20,11 +21,11 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "November 6, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 // Only what the site actually sets. Keep in step with the code: the session
 // cookie names live in `shared/auth/session-cookies.ts`, the storage keys in
-// the persisted stores. No analytics or advertising cookies are used.
+// `storedItems.ts`. No analytics or advertising cookies are used.
 const COOKIES = [
   {
     name: "__Secure-better-auth.session_token",
@@ -41,36 +42,6 @@ const COOKIES = [
       "Fraud prevention while you pay or set up payouts. Only on checkout and payout pages.",
     lifetime: "1 year (__stripe_mid), 30 minutes (__stripe_sid)",
     type: "Strictly necessary",
-  },
-] as const;
-
-const STORAGE = [
-  {
-    name: "fox_user",
-    where: "Local storage",
-    purpose:
-      "Your profile details for display, so the site shows who is signed in. It is not your session and cannot sign you in.",
-  },
-  {
-    name: "fp_new_user",
-    where: "Local storage",
-    purpose:
-      "Sends you to onboarding once after you create an account, then is removed.",
-  },
-  {
-    name: "map-theme",
-    where: "Local storage",
-    purpose: "Remembers the map style you picked.",
-  },
-  {
-    name: "fp-event-builder:<account>",
-    where: "Local storage",
-    purpose: "Saves your unfinished event draft on this device.",
-  },
-  {
-    name: "foxpassport-checkout, foxpassport-item-booking",
-    where: "Session storage",
-    purpose: "Keeps your booking in progress if you reload. Cleared when you close the tab.",
   },
 ] as const;
 
@@ -152,7 +123,12 @@ export default function CookiePolicyPage() {
             <strong className="text-white">In short:</strong> we only use
             cookies that the site needs to work: one to keep you signed in, and
             Stripe&rsquo;s fraud-prevention cookies when you pay. We do not use
-            analytics, advertising or cross-site tracking cookies.
+            analytics, advertising or cross-site tracking cookies. Our
+              maps come from Mapbox, which does collect usage data; see{" "}
+              <a href="#outside-services" className="text-accent underline">
+                section 4
+              </a>
+              .
           </p>
         </div>
 
@@ -226,7 +202,34 @@ export default function CookiePolicyPage() {
           </p>
         </Section>
 
-        <Section id="sign-in-providers" title="4. Google & Facebook Sign-In" icon={LogIn}>
+        <Section id="outside-services" title="4. Maps & Other Outside Services" icon={Globe}>
+          <p>
+            Some parts of a page come straight from other companies. Your
+            browser contacts them, so they receive technical data such as your
+            IP address.
+          </p>
+          <ul className="list-disc pl-5 space-y-2">
+            <li>
+              <strong className="text-white">Mapbox</strong> draws our maps,
+              including the one on the home page. Its map software also sends
+              usage events to Mapbox and keeps a random ID in local storage (
+              <code className={NAME}>mapbox.eventData.uuid:&hellip;</code>). The
+              ID stays until you clear your browser data.
+            </li>
+            <li>
+              <strong className="text-white">CARTO</strong> and{" "}
+              <strong className="text-white">NASA</strong> provide some map
+              images.
+            </li>
+            <li>
+              <strong className="text-white">Google Fonts</strong> provides our
+              fonts and icons, and{" "}
+              <strong className="text-white">Unsplash</strong> some photos.
+            </li>
+          </ul>
+        </Section>
+
+        <Section id="sign-in-providers" title="5. Google & Facebook Sign-In" icon={LogIn}>
           <p>
             If you sign in with Google or Facebook, you are sent to their site
             to confirm it is you. Any cookies they use are set on their own
@@ -234,7 +237,7 @@ export default function CookiePolicyPage() {
           </p>
         </Section>
 
-        <Section id="manage-cookies" title="5. Managing or Blocking Cookies" icon={Settings}>
+        <Section id="manage-cookies" title="6. Managing or Blocking Cookies" icon={Settings}>
           <p>
             You can see, delete or block cookies and site data in your browser
             settings, usually under <em>Privacy</em> or <em>Site settings</em>.
@@ -256,14 +259,14 @@ export default function CookiePolicyPage() {
           </ul>
         </Section>
 
-        <Section id="changes" title="6. Changes to This Policy">
+        <Section id="changes" title="7. Changes to This Policy">
           <p>
             If we add or change a cookie, we will update this page and the
             &ldquo;Last updated&rdquo; date above.
           </p>
         </Section>
 
-        <Section id="contact-us" title="7. Contact Us">
+        <Section id="contact-us" title="8. Contact Us">
           <p>Questions about cookies or your data? Contact us:</p>
           <div className="rounded-xl border border-white/10 bg-white/3 p-5 mt-4">
             <p className="font-semibold text-white">Fox Passport Republic, Inc.</p>
