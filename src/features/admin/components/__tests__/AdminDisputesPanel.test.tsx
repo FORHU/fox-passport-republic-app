@@ -9,11 +9,11 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/shared/lib/axios", () => ({ default: api }));
 vi.mock("@/shared/lib/realtime", () => ({ pollWhileVisible: false }));
-vi.mock("react-hot-toast", () => ({
-  default: { success: vi.fn(), error: vi.fn() },
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { AdminDisputesPanel } from "../AdminDisputesPanel";
 
 function renderPanel() {
