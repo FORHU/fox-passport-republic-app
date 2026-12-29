@@ -8,6 +8,7 @@ import {
   confirmAssetBooking,
 } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import PaymentNotComplete, {
   unfinishedPayment,
@@ -90,7 +91,7 @@ export default function ItemSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              {isService ? "Service Booked!" : "Equipment Reserved!"}
+              <FocusOnMount>{isService ? "Service Booked!" : "Equipment Reserved!"}</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               Your request for{" "}

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 /** Stripe's `redirect_status`, when it says the payment isn't done. */
@@ -45,9 +46,9 @@ export default function PaymentNotComplete({
       <LandingHeader />
       <main className="mx-auto max-w-xl px-4 pt-32 pb-28 text-center">
         <h1 className="mb-4 font-display text-3xl font-bold text-white">
-          {status === "processing"
+          <FocusOnMount>{status === "processing"
             ? "Payment is being processed"
-            : "Payment not completed"}
+            : "Payment not completed"}</FocusOnMount>
         </h1>
         {status === "processing" ? (
           <PaymentProcessingNotice />

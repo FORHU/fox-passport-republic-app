@@ -8,7 +8,8 @@ import { Money } from "@/shared/components/ui/Money";
 interface KPIStats {
   totalRevenue?: number;
   totalBookings?: number;
-  rating?: number;
+  /** Null while there are no reviews (api#985). */
+  rating?: number | null;
 }
 
 interface KPICardsProps {
@@ -39,8 +40,8 @@ export function KPICards({ stats, isLoading }: KPICardsProps = {}) {
     if (kpi.id === "rating" && stats?.rating !== undefined) {
       return {
         ...kpi,
-        value: isLoading ? "…" : stats.rating.toFixed(1),
-        isRating: stats.rating === 0,
+        value: isLoading ? "…" : stats.rating ? stats.rating.toFixed(1) : "—",
+        isRating: !stats.rating,
       };
     }
     return kpi;

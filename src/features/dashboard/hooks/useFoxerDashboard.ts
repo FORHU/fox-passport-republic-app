@@ -9,7 +9,7 @@ export const useFoxerDashboard = () => {
   useScrollReveal();
   // In the future this will manage tabs and data fetching
   const {
-    data: stats = { totalBookings: 0, totalRevenue: 0, rating: 5.0 },
+    data: stats = { totalBookings: 0, totalRevenue: 0, rating: null },
     isLoading,
     error,
   } = useQuery({

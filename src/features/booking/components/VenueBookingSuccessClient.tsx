@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 
@@ -55,7 +56,7 @@ export default function VenueBookingSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              Venue Booking Confirmed!
+              <FocusOnMount>Venue Booking Confirmed!</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               Your venue reservation is confirmed. We&apos;ve sent the receipt
