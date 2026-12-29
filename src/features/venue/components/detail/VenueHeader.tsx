@@ -304,10 +304,16 @@ export function LightboxGallery({
       <div className="flex justify-between items-center px-6 py-4 border-b border-white/10 bg-black/50">
         <h3 className="font-display font-bold text-white">{title}</h3>
         <button
+          aria-label="Close photos"
           onClick={onClose}
           className="p-2 hover:bg-white/10 rounded-full transition-colors"
         >
-          <span className="material-symbols-outlined text-white">close</span>
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-white"
+          >
+            close
+          </span>
         </button>
       </div>
       <div className="flex-1 relative flex items-center justify-center p-4">
@@ -317,16 +323,22 @@ export function LightboxGallery({
           className="max-h-[80vh] max-w-full object-contain shadow-2xl rounded-lg"
         />
         <button
+          aria-label="Previous photo"
           onClick={onPrev}
           className="absolute left-4 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white border border-white/10 transition-all"
         >
-          <span className="material-symbols-outlined">chevron_left</span>
+          <span aria-hidden="true" className="material-symbols-outlined">
+            chevron_left
+          </span>
         </button>
         <button
+          aria-label="Next photo"
           onClick={onNext}
           className="absolute right-4 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white border border-white/10 transition-all"
         >
-          <span className="material-symbols-outlined">chevron_right</span>
+          <span aria-hidden="true" className="material-symbols-outlined">
+            chevron_right
+          </span>
         </button>
       </div>
     </DialogPanel>
