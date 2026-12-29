@@ -7,6 +7,7 @@ import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 
 export default function VenueBookingSuccessClient() {
   const searchParams = useSearchParams();
@@ -35,6 +36,9 @@ export default function VenueBookingSuccessClient() {
       );
     }
   }, []);
+
+  const unfinished = unfinishedPayment(redirectStatus);
+  if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body relative overflow-x-hidden">

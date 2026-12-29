@@ -16,6 +16,7 @@ import {
   isShortPayment,
 } from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
+import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 import StripePaymentForm from "./StripePaymentForm";
 import PaymentIntentError from "./PaymentIntentError";
 import api from "@/shared/lib/axios";
@@ -117,10 +118,11 @@ export default function VenueCheckoutClient() {
   }, []);
 
   useEffect(() => {
-    // Back from 3D Secure the payment is already made: nothing to start.
-    if (!bookingId || clientSecret || searchParams.get("payment_intent")) {
-      return;
-    }
+    // Back from 3D Secure with the payment made or on its way: nothing to
+    // start. One that failed can be tried again here (app#644).
+    const back = unfinishedPayment(searchParams.get("redirect_status"));
+    if (!bookingId || clientSecret) return;
+    if (searchParams.get("payment_intent") && back !== "failed") return;
     fetchPaymentIntent();
   }, [bookingId]);
 
@@ -151,6 +153,9 @@ export default function VenueCheckoutClient() {
         : null,
     [clientSecret, theme],
   );
+
+  if (unfinishedPayment(searchParams.get("redirect_status")) === "processing")
+    return <PaymentNotComplete status="processing" />;
 
   const successPanel = (
     <div className="text-center py-8">

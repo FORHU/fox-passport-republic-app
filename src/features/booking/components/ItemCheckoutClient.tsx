@@ -76,6 +76,11 @@ export default function ItemCheckoutClient() {
   const amountToPay = due?.amount ?? totalAmount;
   const payCurrency = due?.currency ?? DEFAULT_CURRENCY;
 
+  // The success page shows what was charged, in the charge's own currency.
+  useEffect(() => {
+    if (due) useItemBookingStore.setState({ charged: due });
+  }, [due]);
+
   const formattedDate = scheduledDate
     ? new Date(scheduledDate).toLocaleDateString(undefined, {
         year: "numeric",
@@ -89,12 +94,20 @@ export default function ItemCheckoutClient() {
       ? `${window.location.origin}/booking/item-success`
       : "/booking/item-success";
 
+  // An ordinary card is charged without leaving the page, so open the success
+  // page as Stripe's own redirect would (app#644).
+  const onPaymentSuccess = (paymentIntentId: string) =>
+    router.push(
+      `/booking/item-success?payment_intent=${paymentIntentId}&redirect_status=succeeded`,
+    );
+
   // Ask the server for the payment on arrival, a cached clientSecret too:
   // it hands back the same intent while the amount is unchanged, and this is
-  // how checkout learns what it charges.
+  // how checkout learns what it charges. The saved booking can load after the
+  // first render, so it asks again once the booking is known (app#644).
   useEffect(() => {
     fetchPaymentIntent();
-  }, []);
+  }, [bookingId]);
 
   const elementsOptions = useMemo(
     () =>
@@ -191,6 +204,7 @@ export default function ItemCheckoutClient() {
                   elementsOptions && (
                     <Elements stripe={stripePromise} options={elementsOptions}>
                       <StripePaymentForm
+                        onSuccess={onPaymentSuccess}
                         totalAmount={amountToPay}
                         currency={due?.currency}
                         returnUrl={successUrl}

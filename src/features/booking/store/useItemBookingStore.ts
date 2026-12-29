@@ -14,6 +14,8 @@ interface ItemBookingState {
   billingRate: string;
   pricePerUnit: number;
   totalAmount: number;
+  /** What the server charges, and in which currency, once it has said so. */
+  charged: { amount: number; currency: string } | null;
   bookingId: string | null;
   clientSecret: string | null;
   scheduledDate: string | null;
@@ -50,6 +52,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
       billingRate: "",
       pricePerUnit: 0,
       totalAmount: 0,
+      charged: null,
       bookingId: null,
       clientSecret: null,
       scheduledDate: null,
@@ -66,6 +69,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
           billingRate: details.billingRate,
           pricePerUnit: details.pricePerUnit,
           totalAmount: details.totalAmount,
+          charged: null,
           scheduledDate: details.scheduledDate ?? null,
           sessions: details.sessions ?? null,
           location: details.location ?? null,
@@ -86,6 +90,7 @@ export const useItemBookingStore = create<ItemBookingState>()(
           billingRate: "",
           pricePerUnit: 0,
           totalAmount: 0,
+          charged: null,
           bookingId: null,
           clientSecret: null,
           scheduledDate: null,
