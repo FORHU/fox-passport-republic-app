@@ -61,8 +61,7 @@ function AdminVenueListCard({
 }) {
   return (
     <div
-      onClick={onSelect}
-      className={`group cursor-pointer rounded-2xl border transition-all overflow-hidden bg-white/5 hover:bg-white/10 ${
+      className={`group relative cursor-pointer rounded-2xl border transition-all overflow-hidden bg-white/5 hover:bg-white/10 ${
         selected
           ? "border-accent ring-1 ring-accent"
           : "border-white/10 hover:border-white/20"
@@ -79,8 +78,16 @@ function AdminVenueListCard({
           />
         </div>
         <div className="flex-1 min-w-0 flex flex-col">
-          <h3 className="text-sm font-bold text-white truncate">
-            {venue.name}
+          <h3 className="text-sm font-bold text-white">
+            {/* Covers the whole card, so a click anywhere still selects it. */}
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={onSelect}
+              className="block w-full truncate text-left focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
+            >
+              {venue.name}
+            </button>
           </h3>
           {venue.location && (
             <p className="text-xs text-white/40 truncate mt-0.5">
@@ -106,9 +113,8 @@ function AdminVenueListCard({
             </p>
             <Link
               href={`/venues/${venue.id}`}
-              onClick={(e) => e.stopPropagation()}
               target="_blank"
-              className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors shrink-0"
+              className="relative z-10 text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-accent text-black hover:bg-accent-hover transition-colors shrink-0"
             >
               View Listing
             </Link>

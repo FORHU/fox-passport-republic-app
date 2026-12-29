@@ -25,6 +25,7 @@ import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 const stripePromise = loadStripe(
@@ -144,9 +145,11 @@ export default function VenueCheckoutClient() {
     return () => observer.disconnect();
   }, []);
 
+  // The page is also rendered on the server, where there is no `window`.
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
   const returnUrl = bookingId
-    ? `${window.location.origin}/booking/venue/checkout?bookingId=${bookingId}&total=${totalAmount}`
-    : `${window.location.origin}/checkout/success`;
+    ? `${origin}/booking/venue/checkout?bookingId=${bookingId}&total=${totalAmount}`
+    : `${origin}/checkout/success`;
 
   const elementsOptions = useMemo(
     () =>
@@ -167,7 +170,7 @@ export default function VenueCheckoutClient() {
         </span>
       </div>
       <h3 className="text-2xl font-display font-bold text-white mb-2">
-        Payment Confirmed!
+        <FocusOnMount>Payment Confirmed!</FocusOnMount>
       </h3>
       <p className="text-text-muted text-sm">
         Your venue booking is all set. We&apos;ve sent the receipt to your

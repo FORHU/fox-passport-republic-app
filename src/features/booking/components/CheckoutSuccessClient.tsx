@@ -8,6 +8,7 @@ import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { isShortPayment } from "@/features/booking/lib/payment";
 import { formatCurrency } from "@/shared/lib/currency";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
 
@@ -70,7 +71,7 @@ export default function CheckoutSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              Booking Confirmed!
+              <FocusOnMount>Booking Confirmed!</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               You&apos;re all set for{" "}

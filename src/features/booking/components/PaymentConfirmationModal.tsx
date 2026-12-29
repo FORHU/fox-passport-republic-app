@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useDialogFocus } from "@/shared/hooks/useDialogFocus";
 import { formatCurrency } from "@/shared/lib/currency";
 
 interface PaymentConfirmationModalProps {
@@ -21,6 +22,8 @@ export default function PaymentConfirmationModal({
   onConfirm,
 }: PaymentConfirmationModalProps) {
   const [mounted, setMounted] = useState(false);
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(dialogRef, mounted);
 
   useEffect(() => {
     setMounted(true);
@@ -43,9 +46,11 @@ export default function PaymentConfirmationModal({
       role="presentation"
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         aria-labelledby="payment-confirmation-title"
         aria-modal="true"
-        className="relative w-full max-w-2xl overflow-hidden rounded-[2.5rem] border border-white/15 bg-surface p-10 animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300"
+        className="relative w-full max-w-2xl overflow-hidden rounded-[2.5rem] border border-white/15 bg-surface p-10 animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300 focus:outline-none"
         role="dialog"
       >
         <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-accent/15 blur-3xl" />
