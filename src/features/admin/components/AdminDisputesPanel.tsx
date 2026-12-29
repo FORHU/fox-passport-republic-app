@@ -8,7 +8,7 @@ import {
   keepPreviousData,
 } from "@tanstack/react-query";
 import api from "@/shared/lib/axios";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { pollWhileVisible } from "@/shared/lib/realtime";
 import { formatCurrency } from "@/shared/lib/currency";
 

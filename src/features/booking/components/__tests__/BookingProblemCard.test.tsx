@@ -50,12 +50,27 @@ describe("BookingProblemCard", () => {
     fireEvent.click(send);
 
     expect(await screen.findByText("Being reviewed")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Problem with this booking?" }),
+    ).toHaveFocus();
     expect(api.post).toHaveBeenCalledWith("/bookings/b1/problems", {
       details: "The hall was locked.",
     });
     expect(
       screen.queryByRole("button", { name: "Report a problem" }),
     ).toBeNull();
+  });
+
+  it("keeps keyboard focus in the card after 'Not now'", async () => {
+    answer([]);
+    show();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report a problem" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(
+      screen.getByRole("heading", { name: "Problem with this booking?" }),
+    ).toHaveFocus();
   });
 
   it("says why the API refused, and keeps what was written", async () => {

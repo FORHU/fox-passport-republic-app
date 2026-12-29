@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchBookingProblems,
@@ -35,6 +35,12 @@ export default function BookingProblemCard({
   const queryClient = useQueryClient();
   const [writing, setWriting] = useState(false);
   const [details, setDetails] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  // The focused button goes away with the form, so focus moves to the heading.
+  const closeForm = () => {
+    setWriting(false);
+    title.current?.focus();
+  };
   // Under `user-bookings`, which the `bookings` topic refreshes.
   const queryKey = ["user-bookings", "problems", bookingId];
   const {
@@ -50,7 +56,7 @@ export default function BookingProblemCard({
   const report = useMutation({
     mutationFn: () => reportBookingProblem(bookingId, details.trim()),
     onSuccess: () => {
-      setWriting(false);
+      closeForm();
       setDetails("");
       return queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
     },
@@ -80,7 +86,9 @@ export default function BookingProblemCard({
     >
       <h2
         id={`${id}-title`}
-        className="text-xl font-display font-bold text-white"
+        ref={title}
+        tabIndex={-1}
+        className="text-xl font-display font-bold text-white outline-none"
       >
         Problem with this booking?
       </h2>
@@ -188,7 +196,7 @@ export default function BookingProblemCard({
             <button
               type="button"
               onClick={() => {
-                setWriting(false);
+                closeForm();
                 report.reset();
               }}
               disabled={report.isPending}
