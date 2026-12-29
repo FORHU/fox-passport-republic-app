@@ -69,6 +69,13 @@ describe("NotificationListClient tabs", () => {
     expect(screen.getByText("Title 3")).toBeInTheDocument();
   });
 
+  it("keeps the list a list inside the tab panel", async () => {
+    h.list = items;
+    render(<NotificationListClient />);
+    const list = within(await screen.findByRole("tabpanel")).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(items.length);
+  });
+
   it("a tab shows only its own kind", async () => {
     h.list = items;
     render(<NotificationListClient />);

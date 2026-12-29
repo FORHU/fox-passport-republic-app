@@ -79,6 +79,10 @@ function VenueCarousel({ images, name }: { images: string[]; name: string }) {
     <div className="relative">
       <div
         ref={scrollRef}
+        role="group"
+        aria-label={`${name}'s venue photos`}
+        // Lets arrow keys scroll the strip; not every browser does it unasked.
+        tabIndex={0}
         className="flex gap-3 overflow-x-auto snap-x snap-mandatory hide-scrollbar motion-safe:scroll-smooth"
       >
         {images.map((img, idx) => (
