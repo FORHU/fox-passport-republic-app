@@ -44,6 +44,22 @@ const COOKIES = [
     lifetime: "1 year (__stripe_mid), 30 minutes (__stripe_sid)",
     type: "Strictly necessary",
   },
+  {
+    name: "m",
+    setBy: "Stripe, on m.stripe.com",
+    purpose:
+      "Fraud prevention, set by Stripe's payment form on its own domain. We cannot read it.",
+    lifetime: "Over a year",
+    type: "Strictly necessary",
+  },
+  {
+    name: "__cf_bm",
+    setBy: "hCaptcha, on hcaptcha.com",
+    purpose:
+      "Tells people from bots. Stripe's payment form uses hCaptcha; we cannot read this cookie.",
+    lifetime: "30 minutes",
+    type: "Strictly necessary",
+  },
 ] as const;
 
 function Section({
