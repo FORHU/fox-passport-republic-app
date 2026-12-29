@@ -44,7 +44,7 @@ describe("renderShareImage", () => {
 
   it("draws a photo card with a long title and a price", async () => {
     const jpeg = await readFile(
-      join(process.cwd(), "public", "destinations", "manila-1.jpg"),
+      join(process.cwd(), "public", "features", "gear.jpg"),
     );
     const bytes = await renderToBytes({
       kicker: "Event",
