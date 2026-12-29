@@ -72,16 +72,22 @@ export function VenueCalendar({
           <span className="font-bold text-white">{monthLabel}</span>
           <div className="flex gap-2">
             <button
+              aria-label="Previous month"
               onClick={prevMonth}
               className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-white/10 text-white"
             >
-              <span className="material-symbols-outlined">chevron_left</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_left
+              </span>
             </button>
             <button
+              aria-label="Next month"
               onClick={nextMonth}
               className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-white/10 text-white"
             >
-              <span className="material-symbols-outlined">chevron_right</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_right
+              </span>
             </button>
           </div>
         </div>

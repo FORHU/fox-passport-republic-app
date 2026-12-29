@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "@/shared/hooks/useDialogFocus";
 
 export function diffDays(start: string, end: string): number {
   if (!start || !end) return 1;
@@ -157,29 +158,55 @@ function CompactDatePicker({
     if (!startValue) onActiveFieldChange("start");
   };
 
+  // Focus moves in, Tab stays in, and it goes back to the field on closing.
+  const panel = useRef<HTMLDivElement>(null);
+  useDialogFocus(panel, true, onDone);
+
   const isSelected = (ds: string) => ds === startValue || ds === endValue;
   const isInRange = (ds: string) =>
     startValue && endValue && ds > startValue && ds < endValue;
 
   return (
-    <div className="bg-surface border border-white/10 rounded-2xl shadow-xl p-4 w-[280px]">
+    <div
+      ref={panel}
+      role="dialog"
+      aria-modal="true"
+      aria-label={
+        activeField === "start" ? "Choose a start date" : "Choose an end date"
+      }
+      tabIndex={-1}
+      className="bg-surface border border-white/10 rounded-2xl shadow-xl p-4 w-[280px] outline-none"
+    >
       <div className="flex items-center justify-between mb-3">
         <button
+          type="button"
+          aria-label="Previous month"
           onClick={prevMonth}
           className="h-7 w-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/40 hover:text-accent active:scale-90 transition-all duration-200 group"
         >
-          <span className="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform duration-200">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[16px] group-hover:-translate-x-0.5 transition-transform duration-200"
+          >
             chevron_left
           </span>
         </button>
-        <p className="text-xs font-bold text-accent tracking-wide select-none">
+        <p
+          aria-live="polite"
+          className="text-xs font-bold text-accent tracking-wide select-none"
+        >
           {MONTHS[viewMonth]} {viewYear}
         </p>
         <button
+          type="button"
+          aria-label="Next month"
           onClick={nextMonth}
           className="h-7 w-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/40 hover:text-accent active:scale-90 transition-all duration-200 group"
         >
-          <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform duration-200">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform duration-200"
+          >
             chevron_right
           </span>
         </button>
@@ -225,6 +252,9 @@ function CompactDatePicker({
           return (
             <button
               key={ds}
+              type="button"
+              aria-label={formatDate(ds)}
+              aria-pressed={sel}
               onClick={() => handleClick(ds)}
               disabled={loading || disabledCell}
               aria-current={ds === todayStr ? "date" : undefined}
@@ -240,9 +270,7 @@ function CompactDatePicker({
                 inRange
                   ? "bg-gradient-to-r from-accent/10 via-accent/15 to-accent/10"
                   : "",
-                sel
-                  ? "bg-accent text-black rounded-full z-10 scale-105"
-                  : "",
+                sel ? "bg-accent text-black rounded-full z-10 scale-105" : "",
                 !sel && !disabledCell
                   ? "text-white/90 hover:bg-white/10 hover:rounded-full hover:scale-105 cursor-pointer active:scale-95"
                   : "",
@@ -331,15 +359,6 @@ export default function DateRangePicker({
   useEffect(() => {
     setLocalEnd(toDisplay(endDate));
   }, [endDate]);
-
-  useEffect(() => {
-    if (!calendarOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCalendarOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [calendarOpen]);
 
   const handleCalendarStart = (d: string) => {
     onStartChange(d);
@@ -442,7 +461,8 @@ export default function DateRangePicker({
             <button
               type="button"
               onClick={openCalendar("start")}
-              aria-label="Open calendar"
+              aria-label={`Open calendar, ${startLabel}`}
+              aria-haspopup="dialog"
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 cursor-pointer"
             >
               <span
@@ -476,7 +496,8 @@ export default function DateRangePicker({
             <button
               type="button"
               onClick={openCalendar("end")}
-              aria-label="Open calendar"
+              aria-label={`Open calendar, ${endLabel}`}
+              aria-haspopup="dialog"
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 cursor-pointer"
             >
               <span

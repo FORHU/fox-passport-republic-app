@@ -20,7 +20,7 @@ function openPicker(
       {...props}
     />,
   );
-  fireEvent.click(screen.getAllByRole("button", { name: "Open calendar" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Open calendar/ })[0]);
   const today = document.querySelector('[aria-current="date"]') as HTMLElement;
   return { today };
 }
@@ -88,11 +88,11 @@ function Harness({ start = "", end = "" }: { start?: string; end?: string }) {
 }
 
 const range = () => screen.getByTestId("range").textContent;
-const day = (n: number) => screen.getByRole("button", { name: String(n) });
+const day = (n: number) => screen.getByText(String(n), { selector: "button" });
 const openStart = () =>
-  fireEvent.click(screen.getAllByRole("button", { name: "Open calendar" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Open calendar/ })[0]);
 const openEnd = () =>
-  fireEvent.click(screen.getAllByRole("button", { name: "Open calendar" })[1]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Open calendar/ })[1]);
 
 describe("DateRangePicker start and end fields (app#365)", () => {
   beforeEach(() => {
@@ -282,5 +282,44 @@ describe("DateRangePicker unavailable days", () => {
     openEnd();
     fireEvent.click(day(19));
     expect(range()).toBe("2026-11-18|2026-11-19");
+  });
+});
+
+describe("DateRangePicker by keyboard and screen reader", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const opener = () =>
+    screen.getAllByRole("button", { name: /^Open calendar/ })[0];
+  const openWithFocus = () => {
+    opener().focus();
+    fireEvent.click(opener());
+  };
+
+  it("moves focus into the calendar and back to its button on Escape", () => {
+    render(<Harness start="2026-11-20" end="2026-11-25" />);
+    openWithFocus();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener()).toHaveFocus();
+  });
+
+  it("names the month arrows, and each day by its full date", () => {
+    render(<Harness start="2026-11-20" end="2026-11-25" />);
+    openWithFocus();
+    expect(
+      screen.getByRole("button", { name: "Previous month" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Next month" })).toBeVisible();
+    expect(day(20).getAttribute("aria-label")).toMatch(/Nov.*2026|2026.*Nov/);
+    expect(day(20)).toHaveAttribute("aria-pressed", "true");
+    expect(day(27)).toHaveAttribute("aria-pressed", "false");
   });
 });
