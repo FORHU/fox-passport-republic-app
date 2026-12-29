@@ -53,7 +53,7 @@ const STEPS: { title: string; line: string; details: string[] }[] = [
     title: "The Event Foxer confirms",
     line: "The Event Foxer reviews and locks in your event details.",
     details: [
-      "Providers are paid after the booking is completed, not at checkout.",
+      "Providers aren't paid at checkout. They're paid at least 72 hours after the booking ends.",
       "Questions before the night? Keep talking to the Event Foxer in Messages.",
     ],
   },
@@ -62,7 +62,7 @@ const STEPS: { title: string; line: string; details: string[] }[] = [
     line: "Show your booking's QR code to the Event Foxer at the entrance.",
     details: [
       "The team from your package sets up and runs the night, with the Event Foxer in charge.",
-      "The booking is completed when you're checked in. Providers are paid after that.",
+      "The booking is completed when you're checked in. Providers are paid at least 72 hours after it ends.",
     ],
   },
   {
@@ -97,7 +97,7 @@ const PEOPLE = [
 const PRICES = [
   {
     title: "Estimated total",
-    line: "Every package shows its estimated total up front: the package itself plus the service fee.",
+    line: "Packages with a price show the estimated total up front: the package itself plus the service fee.",
   },
   {
     title: "It follows your choices",
@@ -120,7 +120,7 @@ const FAQ = [
   },
   {
     q: "Who gets my payment, and when?",
-    a: "You pay FoxPassport at checkout. The providers in your package are paid after the booking is completed, which happens when you're checked in on the day.",
+    a: "You pay FoxPassport at checkout. The booking is completed when you're checked in on the day. The providers in your package are paid at least 72 hours after the booking ends.",
   },
   {
     q: "Can I change what's in a package?",
