@@ -334,61 +334,62 @@ export default function NotificationListClient() {
               </Link>
             </div>
           ) : (
-            <ul
+            <div
               role="tabpanel"
               id="notif-panel"
               aria-labelledby={`notif-tab-${tab}`}
-              className="grid gap-3"
             >
-              {shown.map((n) => {
-                const meta = getMeta(n.type);
-                const { href: link, notice } = getNotificationLink(n);
-                return (
-                  <li
-                    key={n.id}
-                    onClick={() => handleItemClick(n)}
-                    className={`group flex items-start gap-4 rounded-2xl border border-white/5 p-5 transition-all ${
-                      n.isRead
-                        ? "bg-white/2 hover:bg-white/4"
-                        : "bg-white/5 hover:bg-white/[0.07] border-l-2 border-l-accent"
-                    } ${link || notice ? "cursor-pointer" : ""}`}
-                  >
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.bg}`}
+              <ul className="grid gap-3">
+                {shown.map((n) => {
+                  const meta = getMeta(n.type);
+                  const { href: link, notice } = getNotificationLink(n);
+                  return (
+                    <li
+                      key={n.id}
+                      onClick={() => handleItemClick(n)}
+                      className={`group flex items-start gap-4 rounded-2xl border border-white/5 p-5 transition-all ${
+                        n.isRead
+                          ? "bg-white/2 hover:bg-white/4"
+                          : "bg-white/5 hover:bg-white/[0.07] border-l-2 border-l-accent"
+                      } ${link || notice ? "cursor-pointer" : ""}`}
                     >
-                      <span
-                        className={`material-symbols-outlined text-[22px] ${meta.color}`}
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.bg}`}
                       >
-                        {meta.icon}
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="font-display font-bold text-white text-sm md:text-base">
-                          {n.title}
-                        </p>
-                        {!n.isRead && (
-                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
-                        )}
+                        <span
+                          className={`material-symbols-outlined text-[22px] ${meta.color}`}
+                        >
+                          {meta.icon}
+                        </span>
                       </div>
-                      {n.message && (
-                        <p className="text-sm text-text-muted mt-1 whitespace-pre-line leading-relaxed">
-                          {n.message}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="font-display font-bold text-white text-sm md:text-base">
+                            {n.title}
+                          </p>
+                          {!n.isRead && (
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
+                          )}
+                        </div>
+                        {n.message && (
+                          <p className="text-sm text-text-muted mt-1 whitespace-pre-line leading-relaxed">
+                            {n.message}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-white/30 mt-2">
+                          {new Date(n.createdAt).toLocaleString()}
                         </p>
+                      </div>
+                      {link && (
+                        <span className="material-symbols-outlined text-white/30 text-[18px] self-center group-hover:text-accent transition-colors">
+                          chevron_right
+                        </span>
                       )}
-                      <p className="text-[11px] text-white/30 mt-2">
-                        {new Date(n.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    {link && (
-                      <span className="material-symbols-outlined text-white/30 text-[18px] self-center group-hover:text-accent transition-colors">
-                        chevron_right
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         </div>
       </main>

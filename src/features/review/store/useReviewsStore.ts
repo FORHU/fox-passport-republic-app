@@ -1,19 +1,5 @@
 import { create } from "zustand";
 
-interface ReviewSelectState {
-  searchQuery: string;
-  locationQuery: string;
-  setSearchQuery: (query: string) => void;
-  setLocationQuery: (query: string) => void;
-}
-
-export const useReviewSelectStore = create<ReviewSelectState>((set) => ({
-  searchQuery: "",
-  locationQuery: "",
-  setSearchQuery: (query) => set({ searchQuery: query }),
-  setLocationQuery: (query) => set({ locationQuery: query }),
-}));
-
 interface WriteReviewState {
   rating: number;
   hoveredRating: number;
