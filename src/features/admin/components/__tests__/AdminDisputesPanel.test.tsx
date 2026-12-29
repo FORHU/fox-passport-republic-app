@@ -13,6 +13,7 @@ vi.mock("react-hot-toast", () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import toast from "react-hot-toast";
 import { AdminDisputesPanel } from "../AdminDisputesPanel";
 
 function renderPanel() {
@@ -71,6 +72,61 @@ describe("AdminDisputesPanel", () => {
           reason: "1234567890",
         },
       ),
+    );
+  });
+
+  it("lists open reported problems, and decides one only with an answer", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        data: {
+          items: [
+            {
+              id: "p1",
+              bookingId: "b1",
+              details: "The hall was locked.",
+              createdAt: "2026-12-20T00:00:00.000Z",
+              booking: {
+                endAt: "2026-12-19T00:00:00.000Z",
+                totalAmount: "5000",
+                user: { name: "Bea" },
+                event: { name: "Garden lunch" },
+              },
+            },
+          ],
+          page: 1,
+          total: 1,
+          totalPages: 1,
+        },
+      },
+    });
+    api.patch.mockRejectedValueOnce({
+      response: { data: { message: "Refund the booking first." } },
+    });
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /Reported Problems/ }));
+
+    expect(await screen.findByText("The hall was locked.")).toBeVisible();
+    expect(api.get).toHaveBeenCalledWith("/admin/booking-problems", {
+      params: { status: "open", page: 1 },
+    });
+    const uphold = screen.getByRole("button", {
+      name: "Decide for the client",
+    });
+    expect(uphold).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Answer to the client/), {
+      target: { value: " Refunded. " },
+    });
+    fireEvent.click(uphold);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Refund the booking first."),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Booking stands" }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenLastCalledWith("/admin/booking-problems/p1", {
+        outcome: "dismissed",
+        decision: "Refunded.",
+      }),
     );
   });
 });
