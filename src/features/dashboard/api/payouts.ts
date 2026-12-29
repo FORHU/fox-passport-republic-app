@@ -10,7 +10,29 @@ export type PayoutSourceType =
 
 export type PayoutStatus = "pending" | "paid" | "failed";
 
-export interface Payout {
+/** Why the API isn't sending a payout yet (api#984). */
+export type PayoutDelay =
+  | "booking_not_over"
+  | "protection_period"
+  | "booking_not_completed"
+  | "booking_disputed"
+  | "payment_disputed"
+  | "refund_pending";
+
+/** When someone is paid. Worked out by the API only, never here. */
+export interface PayoutTiming {
+  eligibleAt?: string | null;
+  delayReason?: PayoutDelay | null;
+  onHold?: boolean;
+}
+
+/** A gear or service booking still to be completed, and so to be paid. */
+export interface UpcomingPayout extends PayoutTiming {
+  kind: "asset" | "service";
+  bookingId: string;
+}
+
+export interface Payout extends PayoutTiming {
   id: string;
   providerId: string;
   sourceType: PayoutSourceType;
@@ -58,6 +80,52 @@ export async function fetchMyPayouts(
     pagination: resp.data?.pagination,
     totals: resp.data?.totals ?? { paid: 0, pending: 0 },
   };
+}
+
+/** None from an API that doesn't have them yet: the page shows no dates. */
+export async function fetchUpcomingPayouts(): Promise<UpcomingPayout[]> {
+  try {
+    const resp = await api.get("/payouts/me/upcoming");
+    return resp.data?.data ?? [];
+  } catch (e) {
+    if ((e as { response?: { status?: number } }).response?.status === 404) {
+      return [];
+    }
+    throw e;
+  }
+}
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/** What a Foxer is told about a payout that waits; null when nothing is known. */
+export function payoutWaitText(p: PayoutTiming): string | null {
+  if (p.onHold) return "On hold. Contact support for details.";
+  const from = p.eligibleAt ? day(p.eligibleAt) : null;
+  switch (p.delayReason) {
+    case "booking_disputed":
+      return "Waiting: the client reported a problem, and our team is reviewing it.";
+    case "payment_disputed":
+      return "Waiting: the client's bank is disputing the payment.";
+    case "refund_pending":
+      return "Waiting for a refund on this booking to be settled.";
+    case "booking_not_over":
+      return from && `Payable from ${from}, 72 hours after the booking ends.`;
+    case "protection_period":
+      return (
+        from && `Payable from ${from}, if the client doesn't report a problem.`
+      );
+    case "booking_not_completed":
+      return "Waiting for the booking to be completed.";
+    default:
+      return null;
+  }
 }
 
 export const PAYOUT_SOURCE_LABEL: Record<PayoutSourceType, string> = {
