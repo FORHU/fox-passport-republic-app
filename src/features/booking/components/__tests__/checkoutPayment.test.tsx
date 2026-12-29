@@ -9,6 +9,10 @@ const h = vi.hoisted(() => ({ createIntent: vi.fn(), push: vi.fn() }));
 vi.mock("@/features/booking/api/bookings", () => ({
   createPaymentIntent: h.createIntent,
   confirmBookingPayment: vi.fn(),
+  // The payment terms read the booking (app#642).
+  fetchBookingById: vi.fn().mockResolvedValue({}),
+  fetchServiceBooking: vi.fn().mockResolvedValue({}),
+  fetchAssetBooking: vi.fn().mockResolvedValue({}),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: h.push, back: vi.fn() }),
@@ -42,7 +46,8 @@ import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { useItemBookingStore } from "@/features/booking/store/useItemBookingStore";
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  h.createIntent.mockReset();
+  h.push.mockReset();
   vi.stubGlobal(
     "IntersectionObserver",
     class {
