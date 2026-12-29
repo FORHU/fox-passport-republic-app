@@ -563,7 +563,7 @@ export function PostCard({
           <span className="font-bold">Verified Venue Stamp:</span>
           <span>{post.stamp.venue?.name || post.stamp.eventName}</span>
           {post.stamp.venue?.city && (
-            <span className="text-gold/80">• {post.stamp.venue.city}</span>
+            <span className="text-gold">• {post.stamp.venue.city}</span>
           )}
         </div>
       )}
