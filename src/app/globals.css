@@ -1587,7 +1587,7 @@ body {
     [class~="text-zinc-600"]
   ):not([class*="hover:text-"]:hover):not(
     [class*="group-hover:text-"]:is(.group:hover *)
-  ):not([class~="bg-white"] *) {
+  ):not(:is([class~="bg-white"], [class~="bg-gray-50"]) *) {
   color: var(--color-gray-400);
 }
 .dark
