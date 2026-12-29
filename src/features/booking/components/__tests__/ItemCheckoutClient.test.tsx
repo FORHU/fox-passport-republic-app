@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const h = vi.hoisted(() => ({
   createIntent: vi.fn(),
   fetchAssetBooking: vi.fn(),
+  acceptPolicy: vi.fn(),
 }));
 
 vi.mock("@/features/booking/api/bookings", () => ({
@@ -14,6 +15,16 @@ vi.mock("@/features/booking/api/bookings", () => ({
   fetchAssetBooking: h.fetchAssetBooking,
   fetchServiceBooking: vi.fn(),
   fetchBookingById: vi.fn(),
+}));
+vi.mock("@/features/booking/api/consent", () => ({
+  fetchPolicyToAccept: () =>
+    Promise.resolve({
+      version: "v",
+      sha256: "s",
+      snapshot: { name: null, rules: [] },
+    }),
+  acceptPolicy: h.acceptPolicy,
+  isPolicyOutdated: () => false,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -110,12 +121,17 @@ describe("item checkout", () => {
 
     const pay = await screen.findByRole("button", { name: "Pay" });
     expect(pay).toBeDisabled();
-    expect(h.fetchAssetBooking).toHaveBeenCalledWith("bk-1");
 
     const box = screen.getByRole("checkbox");
     await waitFor(() => expect(box).toBeEnabled());
     fireEvent.click(box);
-    expect(pay).toBeEnabled();
+    // Only once the API has saved the agreement (api#982).
+    await waitFor(() => expect(pay).toBeEnabled());
+    expect(h.acceptPolicy).toHaveBeenCalledWith(
+      "asset",
+      "bk-1",
+      expect.objectContaining({ sha256: "s" }),
+    );
   });
 
   it("shows the server's refusal as it comes, with no retry when it can't help", async () => {
