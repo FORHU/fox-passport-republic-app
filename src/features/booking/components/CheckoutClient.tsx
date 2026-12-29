@@ -82,10 +82,11 @@ export default function CheckoutClient() {
 
   // Ask the server for the payment on arrival. A cached clientSecret is asked
   // about again too: the server hands back the same intent while the amount
-  // is unchanged, and this is how checkout learns what it charges.
+  // is unchanged, and this is how checkout learns what it charges. The saved
+  // booking can load after the first render, so it asks again then (app#644).
   useEffect(() => {
     fetchPaymentIntent();
-  }, []);
+  }, [draftBookingId]);
 
   // A cached clientSecret can point at a PaymentIntent that's since gone
   // terminal (succeeded/canceled from an earlier attempt) — Stripe Elements
