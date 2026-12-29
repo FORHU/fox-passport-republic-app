@@ -753,8 +753,9 @@ export default function ProfileSettingsClient({
                   Delete Account
                 </h2>
                 <p className="text-sm text-white/40">
-                  This is permanent. All your data — bookings, badges, stamps,
-                  and listings — will be erased.
+                  This is permanent. You&apos;ll lose access to your account,
+                  bookings, badges and stamps, and your listings will be taken
+                  down. Some records are kept without your profile.
                 </p>
               </div>
 
@@ -817,7 +818,7 @@ export default function ProfileSettingsClient({
         onConfirm={deleteAccountConfirmed}
         tone="danger"
         title="Delete your account?"
-        description="Your bookings, badges, stamps and listings will be erased. This can't be undone."
+        description="You'll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. This can't be undone."
         confirmLabel="Delete account"
       />
 

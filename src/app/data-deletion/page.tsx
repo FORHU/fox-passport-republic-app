@@ -98,11 +98,10 @@ export default function DataDeletionPage() {
                 unauthorized parties cannot request deletion on your behalf.
               </li>
               <li>
-                Once verified, your login credentials, profile details, and
-                identity documents will be deleted within thirty (30) calendar
-                days, and your listings will be archived. Bookings, payments,
-                reviews, and messages are kept under the name &ldquo;Deleted
-                User&rdquo;. A confirmation receipt will be sent to your email.
+                Once verified, your account, personal data, and login
+                credentials will be permanently purged from our active databases
+                within thirty (30) calendar days. A confirmation receipt will be
+                sent to your email.
               </li>
             </ol>
           </div>

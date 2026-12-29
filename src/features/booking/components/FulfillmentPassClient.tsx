@@ -439,10 +439,10 @@ export default function FulfillmentPassClient({
                     check_circle
                   </span>
                   <p className="text-green-400 font-bold text-sm">
-                    Funds Released
+                    Booking Completed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    This booking is completed.
+                    The provider&apos;s payout starts now that it is done.
                   </p>
                 </div>
               ) : isActive ? (

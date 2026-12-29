@@ -16,8 +16,9 @@ const UNTRUE = [
   /release payment/i,
   /funds are (secured|being released|releasing)/i,
   /cannot access (it|them) yet/i,
-  /3[–-]5 business days/i,
-  /permanently purged/i,
+  /\d\s?[–-]\s?\d+ business days/i,
+  /funds released/i,
+  /(bookings|data)[^.]{0,80} will be erased/i,
   /24\/7 dedicated/i,
   /FoxPassport verified professional/i,
 ];
