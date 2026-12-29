@@ -21,6 +21,15 @@ const UNTRUE = [
   /(bookings|data)[^.]{0,80} will be erased/i,
   /24\/7 dedicated/i,
   /FoxPassport verified professional/i,
+  // Some packages are priced on request (app#684).
+  /every package (shows|and) its (estimated total|price)/i,
+  /with the price already shown/i,
+  // No claim to be available everywhere (owner, 2026-12-29).
+  /launching worldwide/i,
+  /anywhere in the world/i,
+  /(event|night)(<\/span>)?, anywhere/i,
+  /"anywhere\."/,
+  /ultimate platform/i,
 ];
 
 const SRC = join(process.cwd(), "src");

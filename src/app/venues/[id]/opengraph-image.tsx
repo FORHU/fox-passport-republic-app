@@ -14,7 +14,7 @@ export default async function Image({
   const { id } = await params;
   const venue = await getVenueById(id);
   if (!venue) {
-    return renderShareImage({ title: "Book any event, anywhere" });
+    return renderShareImage({ title: "Discover events and experiences near you" });
   }
 
   // getVenueById fills a venue without photos with the site's hero image;

@@ -75,7 +75,7 @@ const FAQ = [
   },
   {
     q: "Where can I list?",
-    a: "Anywhere. FoxPassport is launching worldwide, so list your business wherever you work.",
+    a: "Where you work. You set the location when you create your listing.",
   },
 ];
 

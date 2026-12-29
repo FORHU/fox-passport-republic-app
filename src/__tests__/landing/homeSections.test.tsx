@@ -202,10 +202,8 @@ describe("how it works", () => {
         screen.getByRole("heading", { level: 3, name: step }),
       ).toBeTruthy();
     }
-    // The payment wording matches what the booking page tells bookers.
-    expect(
-      screen.getAllByText(/paid after the booking is completed/)[0],
-    ).toBeTruthy();
+    // Payouts wait 72 hours after the booking ends (api#984).
+    expect(screen.getAllByText(/paid at least 72 hours after/)[0]).toBeTruthy();
     expect(
       screen.getAllByText(/completed when you.re checked in/)[0],
     ).toBeTruthy();
@@ -259,7 +257,7 @@ describe("ways on", () => {
       }),
     ];
     render(<Faq />);
-    expect(screen.getByText(/launching worldwide.*Lisbon/)).toBeTruthy();
+    expect(screen.getByText(/Right now you.ll find packages in .*Lisbon/)).toBeTruthy();
   });
 });
 

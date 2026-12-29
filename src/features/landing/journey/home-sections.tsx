@@ -158,7 +158,7 @@ export function CityIndex() {
 const STEPS = [
   {
     title: "Pick a package",
-    line: "Browse complete events with the price already shown. No account needed.",
+    line: "Browse complete events and see their prices. No account needed.",
   },
   {
     title: "Make it yours",
@@ -288,7 +288,7 @@ const TRUST = [
   },
   {
     title: "Prices up front",
-    line: "Every package shows its price before you sign up, in the currency you choose.",
+    line: "See prices before you sign up, in the currency you choose. Some packages are priced on request.",
   },
   {
     title: "One person in charge",
@@ -372,7 +372,7 @@ export function Faq() {
     cities.length > 0
       ? `Right now you'll find packages in ${cities
           .map((c) => c.city)
-          .join(", ")}, with more cities coming.`
+          .join(", ")}.`
       : "Search any city from the top of the page to see what's open there.";
 
   const items: { q: string; a: React.ReactNode }[] = [
@@ -382,7 +382,7 @@ export function Faq() {
     },
     {
       q: "Do I need an account to look around?",
-      a: "No. Browse every package and its price without one. You only sign up when you book.",
+      a: "No. Browse packages and prices without one. You only sign up when you book.",
     },
     {
       q: "Can I change what's in a package?",
@@ -390,7 +390,7 @@ export function Faq() {
     },
     {
       q: "Where is FoxPassport available?",
-      a: `FoxPassport is launching worldwide, city by city. ${where}`,
+      a: where,
     },
     {
       q: "What are stamps and the Republic?",

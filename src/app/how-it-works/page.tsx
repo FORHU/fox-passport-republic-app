@@ -7,7 +7,7 @@ import HowItWorksLanding from "@/features/landing/how/HowItWorksLanding";
 export const metadata: Metadata = {
   title: "How FoxPassport works",
   description:
-    "Find a ready-made event package, make it yours, book it in one payment and show your QR code at the door. Every step of booking a night, anywhere.",
+    "Find a ready-made event package, make it yours, book it in one payment and show your QR code at the door. Every step of booking a night.",
   alternates: { canonical: "/how-it-works" },
 };
 

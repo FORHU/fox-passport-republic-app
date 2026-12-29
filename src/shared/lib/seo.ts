@@ -23,7 +23,7 @@ export const DEFAULT_SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "FoxPassport: book any event, anywhere",
+  alt: "FoxPassport: discover events and experiences near you",
 };
 
 /**

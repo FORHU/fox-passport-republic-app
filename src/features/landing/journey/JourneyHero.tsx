@@ -2129,7 +2129,7 @@ function StaticHero() {
         </Kicker>
         <h1 className="font-landing-display mt-4 max-w-2xl text-[3.4rem] leading-[0.9] text-white sm:text-7xl lg:text-[6.2rem]">
           Book the <span style={{ color: "var(--accent-text)" }}>night</span>,
-          anywhere.
+          near you.
         </h1>
         <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/70 sm:text-base">
           Concerts, weddings, festivals and private events: the venue, the gear
@@ -2424,7 +2424,7 @@ function TourHero() {
                   <>
                     <span style={{ color: "var(--accent-text)" }}>night</span>,
                   </>,
-                  "anywhere.",
+                  "near you.",
                 ]}
               />
             </h1>

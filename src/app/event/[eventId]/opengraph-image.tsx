@@ -19,7 +19,7 @@ export default async function Image({
   const { eventId } = await params;
   const template = await getPublicEventTemplateById(eventId);
   if (!template) {
-    return renderShareImage({ title: "Book any event, anywhere" });
+    return renderShareImage({ title: "Discover events and experiences near you" });
   }
 
   const first = template.images?.[0];
