@@ -4,6 +4,7 @@ import React, {
   Children,
   Fragment,
   isValidElement,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -130,6 +131,15 @@ export function ApplicationWizard({
     return true;
   };
 
+  // A new step starts at its heading, for the keyboard and screen readers.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(current);
+  useEffect(() => {
+    if (shown.current === current) return;
+    shown.current = current;
+    heading.current?.focus({ preventScroll: true });
+  }, [current]);
+
   const next = () => {
     if (current <= lastContent && !stepIsValid(current)) return;
     setIndex(current + 1);
@@ -180,7 +190,10 @@ export function ApplicationWizard({
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors"
                       style={
                         done || active
-                          ? { backgroundColor: accent, color: inkOnFill(accent) }
+                          ? {
+                              backgroundColor: accent,
+                              color: inkOnFill(accent),
+                            }
                           : {
                               backgroundColor:
                                 "color-mix(in srgb, var(--color-white) 8%, transparent)",
@@ -254,7 +267,11 @@ export function ApplicationWizard({
                   className="animate-in fade-in space-y-6 duration-300"
                 >
                   <div className="border-b border-white/5 pb-4">
-                    <h2 className="font-display text-xl font-bold text-white">
+                    <h2
+                      ref={current === i ? heading : undefined}
+                      tabIndex={-1}
+                      className="font-display text-xl font-bold text-white focus:outline-none"
+                    >
                       {step.props.title}
                     </h2>
                     {step.props.description && (
@@ -270,7 +287,11 @@ export function ApplicationWizard({
               {onReview && (
                 <div className="animate-in fade-in space-y-6 duration-300">
                   <div className="border-b border-white/5 pb-4">
-                    <h2 className="font-display text-xl font-bold text-white">
+                    <h2
+                      ref={heading}
+                      tabIndex={-1}
+                      className="font-display text-xl font-bold text-white focus:outline-none"
+                    >
                       Review your application
                     </h2>
                     <p className="mt-1 text-sm text-white/50">

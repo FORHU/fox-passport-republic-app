@@ -125,7 +125,7 @@ export function StyledSelect({
         onKeyDown={handleTriggerKeyDown}
         className={cn(
           "w-full flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white text-left cursor-pointer transition-colors",
-          "focus:outline-none focus:border-accent/50",
+          "focus-ring focus:border-accent/50",
           disabled && "opacity-40 cursor-not-allowed",
           className,
         )}

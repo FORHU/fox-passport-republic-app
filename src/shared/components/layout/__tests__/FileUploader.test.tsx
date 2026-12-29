@@ -47,6 +47,33 @@ describe("FileUploader preview", () => {
     return onUploadComplete;
   }
 
+  it("keeps the keyboard focus at the field and says how it went", async () => {
+    let finish = (_: { fileId: string } | null) => {};
+    upload.uploadPrivateFile.mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    const { container } = render(
+      <FileUploader
+        label="Primary Valid ID"
+        onUploadComplete={vi.fn()}
+        private
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>("input")!;
+    input.focus();
+    const file = new File(["id"], "id.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(input);
+    expect(screen.getByRole("status")).toHaveTextContent("Uploading file");
+
+    finish({ fileId: "file-1" });
+    expect(
+      await screen.findByRole("button", { name: "Preview id.png" }),
+    ).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("File uploaded");
+  });
+
   it("previews the picked file and keeps the upload when closed", async () => {
     const file = new File(["id"], "id.png", { type: "image/png" });
     const onUploadComplete = await uploadId(file);
