@@ -9,6 +9,9 @@ import {
 } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import PaymentNotComplete, {
+  unfinishedPayment,
+} from "@/features/booking/components/PaymentNotComplete";
 import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 export default function ItemSuccessClient() {
@@ -20,6 +23,7 @@ export default function ItemSuccessClient() {
     itemImage,
     providerName,
     totalAmount,
+    charged,
     scheduledDate,
     sessions,
     location,
@@ -63,6 +67,12 @@ export default function ItemSuccessClient() {
   const [orderRef] = useState(
     () => `FX-${Math.floor(10000 + Math.random() * 90000)}`,
   );
+
+  // Every way here carries Stripe's answer; without one, nothing was paid.
+  const unfinished = searchParams.get("payment_intent")
+    ? unfinishedPayment(searchParams.get("redirect_status") ?? "unknown")
+    : "failed";
+  if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body relative overflow-x-hidden">
@@ -246,7 +256,9 @@ export default function ItemSuccessClient() {
                 <div>
                   <p className="text-text-muted text-sm">Amount Paid</p>
                   <span className="text-3xl font-display font-bold text-white">
-                    {formatCurrency(totalAmount)}
+                    {charged
+                      ? formatCurrency(charged.amount, charged.currency)
+                      : formatCurrency(totalAmount)}
                   </span>
                 </div>
                 {bookingId && (

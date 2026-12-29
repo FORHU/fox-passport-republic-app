@@ -13,12 +13,14 @@ import {
   PaymentElement,
 } from "@stripe/react-stripe-js";
 import PaymentConfirmationModal from "./PaymentConfirmationModal";
+import { PaymentProcessingNotice } from "./PaymentNotComplete";
 import { formatCurrency } from "@/shared/lib/currency";
 
 interface StripePaymentFormProps {
   totalAmount: number;
   /** The currency `totalAmount` is charged in; PHP when not given. */
   currency?: string;
+  /** Only for a payment that succeeded; one still processing isn't paid. */
   onSuccess?: (paymentIntentId: string) => void;
   onLoadError?: (message: string) => void;
   returnUrl?: string;
@@ -37,6 +39,7 @@ const StripePaymentForm = forwardRef<
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [stillProcessing, setStillProcessing] = useState(false);
   const confirmationApproved = useRef(false);
 
   const handleSubmit = useCallback(
@@ -79,19 +82,24 @@ const StripePaymentForm = forwardRef<
         return;
       }
 
-      if (
-        paymentIntent?.status === "succeeded" ||
-        paymentIntent?.status === "processing"
-      ) {
+      if (paymentIntent?.status === "succeeded") {
         onSuccess?.(paymentIntent.id);
-        setIsProcessing(false);
-        setShowConfirmation(false);
+      } else if (paymentIntent?.status === "processing") {
+        // The webhook confirms the booking if it goes through (app#644).
+        setStillProcessing(true);
+      } else {
+        setErrorMessage("Payment not completed. Please try again.");
       }
+      setIsProcessing(false);
+      setShowConfirmation(false);
     },
     [stripe, elements, returnUrl, onSuccess],
   );
 
   useImperativeHandle(ref, () => ({ submit: handleSubmit }), [handleSubmit]);
+
+  // Nothing left to press: paying again would charge twice.
+  if (stillProcessing) return <PaymentProcessingNotice />;
 
   return (
     <div className="space-y-6">

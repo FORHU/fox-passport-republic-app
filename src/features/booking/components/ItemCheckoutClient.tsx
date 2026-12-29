@@ -76,6 +76,11 @@ export default function ItemCheckoutClient() {
   const amountToPay = due?.amount ?? totalAmount;
   const payCurrency = due?.currency ?? DEFAULT_CURRENCY;
 
+  // The success page shows what was charged, in the charge's own currency.
+  useEffect(() => {
+    if (due) useItemBookingStore.setState({ charged: due });
+  }, [due]);
+
   const formattedDate = scheduledDate
     ? new Date(scheduledDate).toLocaleDateString(undefined, {
         year: "numeric",
