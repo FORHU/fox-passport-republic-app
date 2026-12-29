@@ -6,6 +6,7 @@ import { Building2, Phone, MapPin, Hash, AlignLeft } from "lucide-react";
 import Link from "next/link";
 import { KycDocumentSection, FOXER_KYC_DOCUMENTS } from "./KycDocumentSection";
 import SpecializationPicker from "./SpecializationPicker";
+import { roleTextColor } from "@/shared/constants/roles";
 import { ApplicationWizard, WizardStep } from "./ApplicationWizard";
 import { TinField } from "@/shared/components/ui/TinField";
 import { PhoneField } from "@/shared/components/ui/PhoneField";
@@ -103,7 +104,7 @@ export default function MayorApplicationClient() {
       icon={<Building2 size={32} />}
       title={
         <>
-          Apply to be a <span style={{ color: ACCENT }}>Venue Foxer</span>
+          Apply to be a <span style={{ color: roleTextColor(ACCENT) }}>Venue Foxer</span>
         </>
       }
       subtitle="Provide your details to start listing and managing venues in the FoxPassport ecosystem."

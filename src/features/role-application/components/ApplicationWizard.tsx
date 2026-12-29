@@ -12,6 +12,7 @@ import RequireAuth from "@/shared/auth/RequireAuth";
 import { toast } from "sonner";
 import { ApplicationFlowHeader } from "./ApplicationFlowHeader";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { inkOnFill } from "@/shared/constants/roles";
 
 export interface WizardStepProps {
   /** Short name in the stepper. */
@@ -179,7 +180,7 @@ export function ApplicationWizard({
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors"
                       style={
                         done || active
-                          ? { backgroundColor: accent, color: "#000" }
+                          ? { backgroundColor: accent, color: inkOnFill(accent) }
                           : {
                               backgroundColor:
                                 "color-mix(in srgb, var(--color-white) 8%, transparent)",
@@ -331,8 +332,8 @@ export function ApplicationWizard({
                 type="button"
                 onClick={onReview ? submit : next}
                 disabled={isPending}
-                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold text-[#000] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-                style={{ backgroundColor: accent }}
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ backgroundColor: accent, color: inkOnFill(accent) }}
               >
                 {onReview
                   ? isPending

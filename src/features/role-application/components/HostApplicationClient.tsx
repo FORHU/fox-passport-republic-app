@@ -7,6 +7,7 @@ import Link from "next/link";
 import FileUploader from "@/shared/components/layout/FileUploader";
 import { KycDocumentSection, FOXER_KYC_DOCUMENTS } from "./KycDocumentSection";
 import SpecializationPicker from "./SpecializationPicker";
+import { roleTextColor } from "@/shared/constants/roles";
 import { ApplicationWizard, WizardStep } from "./ApplicationWizard";
 import {
   CascadingLocationFields,
@@ -108,7 +109,7 @@ export default function HostApplicationClient() {
       icon={<Globe size={32} />}
       title={
         <>
-          Become an <span style={{ color: ACCENT }}>Event Foxer</span>
+          Become an <span style={{ color: roleTextColor(ACCENT) }}>Event Foxer</span>
         </>
       }
       subtitle="Event Foxers use venues provided by Venue Foxers to create unforgettable experiences."
