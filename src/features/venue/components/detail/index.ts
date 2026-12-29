@@ -7,8 +7,6 @@ export {
 } from "./VenueHeader";
 export { BookingWidget } from "./BookingWidget";
 export {
-  CuratorSection,
-  HighlightsSection,
   DescriptionSection,
   InclusionsSection,
   AmenitiesSection,

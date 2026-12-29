@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useId } from "react";
+import React, { useCallback, useEffect, useMemo, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
@@ -16,6 +16,7 @@ import {
   isShortPayment,
 } from "@/features/booking/lib/payment";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentTerms from "./PaymentTerms";
 import PaymentIntentError from "./PaymentIntentError";
 import { toast } from "sonner";
 import { formatCurrency } from "@/shared/lib/currency";
@@ -43,6 +44,7 @@ export default function CheckoutClient() {
   const theme = useThemeStore((s) => s.theme);
 
   const fieldId = useId();
+  const [agreed, setAgreed] = useState(false);
   const {
     start: fetchPaymentIntent,
     loading: loadingIntent,
@@ -226,6 +228,17 @@ export default function CheckoutClient() {
                         currency={due?.currency}
                         onSuccess={onPaymentSuccess}
                         onLoadError={handleElementsLoadError}
+                        payDisabled={!agreed}
+                        beforePay={
+                          draftBookingId && (
+                            <PaymentTerms
+                              bookingId={draftBookingId}
+                              kind="event"
+                              agreed={agreed}
+                              onAgreedChange={setAgreed}
+                            />
+                          )
+                        }
                       />
                     </Elements>
                   )}

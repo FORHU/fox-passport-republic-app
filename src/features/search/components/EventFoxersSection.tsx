@@ -171,6 +171,12 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
           ]),
         ].slice(0, 4);
 
+  // The real average, from 5 reviews up as on the profile; else no rating.
+  const rating =
+    foxer.avgRating != null && (foxer.reviewCount ?? 0) >= 5
+      ? foxer.avgRating.toFixed(1)
+      : null;
+
   const roleMeta = getRoleMeta(foxer);
   const primaryRole = getPrimaryRole(foxer);
   const specs = (foxer.foxerSpecializations ?? []).filter(
@@ -217,16 +223,18 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
               </span>
               <span className="sr-only">(verified)</span>
             </h3>
-            <p className="flex shrink-0 items-center gap-1 pt-0.5 text-base font-bold text-white">
-              5.0
-              <span
-                aria-hidden
-                className="material-symbols-outlined fill-current text-[16px] gold-foil"
-              >
-                star
-              </span>
-              <span className="sr-only">rating</span>
-            </p>
+            {rating && (
+              <p className="flex shrink-0 items-center gap-1 pt-0.5 text-base font-bold text-white">
+                {rating}
+                <span
+                  aria-hidden
+                  className="material-symbols-outlined fill-current text-[16px] gold-foil"
+                >
+                  star
+                </span>
+                <span className="sr-only">rating</span>
+              </p>
+            )}
           </div>
           <p className="text-sm font-semibold text-(--accent-text)">
             {roleMeta.label}

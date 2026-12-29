@@ -310,7 +310,6 @@ export default function InvestmentLocationPicker({
         style: getMapStyle() as string | mapboxgl.Style,
         center: initialCenter,
         zoom: 12,
-        attributionControl: false,
       });
       mapRef.current = map;
       setupMapboxFallback(map);

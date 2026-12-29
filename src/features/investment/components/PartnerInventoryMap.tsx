@@ -331,7 +331,6 @@ export default function PartnerInventoryMap({
         style: getMapStyle() as any,
         center: initialCoordsRef.current,
         zoom: 11,
-        attributionControl: false,
         cooperativeGestures: !dragPanRef.current,
         dragPan: dragPanRef.current,
       });

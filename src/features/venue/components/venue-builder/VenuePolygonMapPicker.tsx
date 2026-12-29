@@ -191,7 +191,6 @@ export function VenuePolygonMapPicker({
         style: getMapStyle() as any,
         center: initCenter,
         zoom: 13,
-        attributionControl: false,
       });
       mapRef.current = map;
       setupMapboxFallback(map);

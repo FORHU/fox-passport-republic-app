@@ -76,7 +76,7 @@ describe("EventVenueOverview", () => {
     expect(screen.queryByText(/no details set yet/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Event Info")).not.toBeInTheDocument();
     // The cancellation policy always has a public default.
-    expect(screen.getByText(/default policy/i)).toBeInTheDocument();
+    expect(screen.getByText(/no policy of its own/i)).toBeInTheDocument();
   });
 
   it("builder preview keeps the empty description and event info hints", () => {

@@ -157,7 +157,6 @@ export function MapBoxViewImpl({
         minZoom: initMinZoom,
         maxZoom: initMaxZoom,
         interactive: initInteractive,
-        attributionControl: false,
       });
 
       mapRef.current = map;

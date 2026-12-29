@@ -32,7 +32,7 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
   };
 
   const name: string = venue?.name ?? "Skyline Rooftop Loft";
-  const rating: string = venue?.rating ? String(venue.rating) : "4.9";
+  const rating: string | null = venue?.rating ? String(venue.rating) : null;
   const city: string = venue?.city ?? "Baguio City";
   const capacity: number = venue?.capacity ?? 120;
   const price: number = venue?.pricePerNight ?? venue?.price ?? 18000;
@@ -238,14 +238,16 @@ export default function MobileVenueDetail({ venue }: MobileVenueDetailProps) {
               marginBottom: 16,
             }}
           >
-            <span
-              className="material-symbols-outlined gold-foil"
-              style={{ fontSize: 14 }}
-            >
-              star
-            </span>
+            {rating && (
+              <span
+                className="material-symbols-outlined gold-foil"
+                style={{ fontSize: 14 }}
+              >
+                star
+              </span>
+            )}
             <span>
-              {rating} · {city} · {capacity} cap.
+              {rating && `${rating} · `}{city} · {capacity} cap.
             </span>
           </div>
 
