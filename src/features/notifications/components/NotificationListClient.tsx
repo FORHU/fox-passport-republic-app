@@ -346,8 +346,7 @@ export default function NotificationListClient() {
                   return (
                     <li
                       key={n.id}
-                      onClick={() => handleItemClick(n)}
-                      className={`group flex items-start gap-4 rounded-2xl border border-white/5 p-5 transition-all ${
+                      className={`group relative flex items-start gap-4 rounded-2xl border border-white/5 p-5 transition-all ${
                         n.isRead
                           ? "bg-white/2 hover:bg-white/4"
                           : "bg-white/5 hover:bg-white/[0.07] border-l-2 border-l-accent"
@@ -365,7 +364,13 @@ export default function NotificationListClient() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
                           <p className="font-display font-bold text-white text-sm md:text-base">
-                            {n.title}
+                            <button
+                              type="button"
+                              onClick={() => handleItemClick(n)}
+                              className="text-left focus-visible:outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent after:rounded-2xl"
+                            >
+                              {n.title}
+                            </button>
                           </p>
                           {!n.isRead && (
                             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
