@@ -95,16 +95,13 @@ export function EventsSection({
             const venueNote = venueNoteFor(ev);
             const standing = ev.package ? packageStatusLine(ev.package) : null;
             return (
-              <div
+              // The whole card opens on a click; the title is the button that
+              // keyboards and screen readers use, as the card holds others.
+              <article
                 key={ev.id}
+                aria-label={ev.title}
                 className={`bg-surface border border-white/5 p-5 rounded-3xl hover:bg-white/5 transition-all group ${onEdit ? "cursor-pointer" : ""}`}
                 onClick={() => onEdit?.(ev.id)}
-                role={onEdit ? "button" : undefined}
-                tabIndex={onEdit ? 0 : undefined}
-                onKeyDown={(e) => {
-                  if (!onEdit) return;
-                  if (e.key === "Enter" || e.key === " ") onEdit(ev.id);
-                }}
               >
                 <div className="flex flex-col sm:flex-row gap-5">
                   <div className="relative w-full sm:w-36 aspect-video sm:aspect-square rounded-2xl overflow-hidden shrink-0">
@@ -125,7 +122,22 @@ export function EventsSection({
                   <div className="flex-1 flex flex-col justify-between">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h3 className="text-xl font-bold mb-2">{ev.title}</h3>
+                        <h3 className="text-xl font-bold mb-2">
+                          {onEdit ? (
+                            <button
+                              type="button"
+                              className="cursor-pointer text-left"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEdit(ev.id);
+                              }}
+                            >
+                              {ev.title}
+                            </button>
+                          ) : (
+                            ev.title
+                          )}
+                        </h3>
                         <div className="flex items-center gap-4 text-sm text-white/50">
                           <span className="flex items-center gap-1">
                             <span className="material-symbols-outlined text-[16px]">
@@ -149,9 +161,8 @@ export function EventsSection({
                             </span>
                             <Link
                               href={`/creator-dashboard/events/${ev.id}/status`}
-                              className="text-xs font-bold text-accent hover:underline"
+                              className="inline-flex min-h-6 items-center text-xs font-bold text-accent hover:underline"
                               onClick={(e) => e.stopPropagation()}
-                              onKeyDown={(e) => e.stopPropagation()}
                             >
                               See status
                             </Link>
@@ -299,7 +310,7 @@ export function EventsSection({
                     )}
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })
         ) : (

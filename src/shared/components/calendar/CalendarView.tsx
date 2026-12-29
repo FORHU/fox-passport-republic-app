@@ -339,7 +339,7 @@ function Chip({
         e.stopPropagation();
         onSelect(booking);
       }}
-      className="w-full truncate text-left text-[11px] font-semibold rounded px-1.5 py-0.5 hover:brightness-125 transition cursor-pointer"
+      className="min-h-6 w-full truncate text-left text-[11px] font-semibold rounded px-1.5 py-0.5 hover:brightness-125 transition cursor-pointer"
       style={{
         backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
         color,
@@ -370,6 +370,7 @@ function MonthGrid({
   onSelect: (b: CalendarBooking) => void;
   onOpenDay: (d: Date) => void;
 }) {
+  const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
   return (
     <div>
@@ -391,15 +392,21 @@ function MonthGrid({
           return (
             <div
               key={d.toISOString()}
-              role="button"
-              tabIndex={0}
               onClick={() => onOpenDay(d)}
-              onKeyDown={(e) => e.key === "Enter" && onOpenDay(d)}
               className={`min-h-[104px] border-b border-r border-white/5 p-1.5 space-y-1 cursor-pointer hover:bg-white/[0.02] ${outside ? "bg-black/30" : ""}`}
             >
               <div className="flex justify-center">
-                <span
-                  className={`h-6 min-w-6 px-1 rounded-full flex items-center justify-center text-xs font-semibold ${
+                {/* The whole cell opens the day on a click; this is the button
+                    for keyboards, as the cell also holds the bookings. */}
+                <button
+                  type="button"
+                  aria-label={fullDate.format(d)}
+                  aria-current={isToday ? "date" : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDay(d);
+                  }}
+                  className={`h-6 min-w-6 px-1 rounded-full flex cursor-pointer items-center justify-center text-xs font-semibold ${
                     isToday
                       ? "bg-accent text-black"
                       : outside
@@ -408,7 +415,7 @@ function MonthGrid({
                   }`}
                 >
                   {d.getDate()}
-                </span>
+                </button>
               </div>
               {items.slice(0, 3).map((b) => (
                 <Chip key={b.id} booking={b} onSelect={onSelect} showTime />
