@@ -315,7 +315,7 @@ export default function BookingConfigurationClient({
                   <span className="text-sm font-bold text-white">Config</span>
                 </div>
                 <div className="w-8 h-px bg-white/10"></div>
-                <div className="flex items-center gap-2 opacity-50">
+                <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white text-xs font-bold">
                     2
                   </span>

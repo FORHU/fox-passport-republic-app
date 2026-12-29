@@ -98,7 +98,7 @@ function rejectionReasonIsValid(reason: string) {
 
 function Empty({ label }: { label: string }) {
   return (
-    <div className="py-16 flex flex-col items-center gap-3 text-white/20">
+    <div className="py-16 flex flex-col items-center gap-3 text-white/60">
       <span className="material-symbols-outlined text-[48px]">gavel</span>
       <p className="text-sm">{label}</p>
     </div>

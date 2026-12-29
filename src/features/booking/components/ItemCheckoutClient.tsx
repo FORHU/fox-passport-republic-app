@@ -138,7 +138,7 @@ export default function ItemCheckoutClient() {
                 </h1>
               </div>
               <div className="flex items-center gap-4 bg-surface-highlight/30 px-6 py-3 rounded-full border border-white/5">
-                <div className="flex items-center gap-2 opacity-50">
+                <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white text-xs font-bold">
                     <span className="material-symbols-outlined text-[14px]">
                       check

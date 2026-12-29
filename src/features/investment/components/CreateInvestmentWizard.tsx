@@ -613,7 +613,7 @@ export default function CreateInvestmentWizard({
                       </span>
                     </>
                   ) : (
-                    <span className="text-zinc-500">Tap to select</span>
+                    <span className="text-white/60">Tap to select</span>
                   )}
                 </div>
               </div>
@@ -653,7 +653,7 @@ export default function CreateInvestmentWizard({
                       </span>
                     </>
                   ) : (
-                    <span className="text-zinc-500">Tap to select</span>
+                    <span className="text-white/60">Tap to select</span>
                   )}
                 </div>
               </div>

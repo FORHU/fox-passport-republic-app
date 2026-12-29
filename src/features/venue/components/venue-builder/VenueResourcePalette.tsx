@@ -155,7 +155,7 @@ export function VenueResourcePalette({
                     ) : (
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-16 h-16 rounded-lg border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-white/20 hover:text-accent hover:border-accent/40 bg-black/20 transition-all group"
+                        className="w-16 h-16 rounded-lg border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-white/60 hover:text-accent hover:border-accent/40 bg-black/20 transition-all group"
                       >
                         <span className="material-symbols-outlined text-lg">
                           add_a_photo
@@ -342,7 +342,7 @@ export function VenueResourcePalette({
                           </button>
                         </div>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+                      <p className="text-[11px] text-white/60 mt-1 line-clamp-2">
                         {item.desc}
                       </p>
                     </>

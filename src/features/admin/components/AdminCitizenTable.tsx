@@ -426,7 +426,7 @@ export const AdminCitizenTable: React.FC<CitizenTableProps> = ({
       </div>
 
       <div className="px-8 py-4 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-3">
-        <span className="text-[10px] text-white/20 uppercase tracking-widest">
+        <span className="text-[10px] text-white/60 uppercase tracking-widest">
           FoxPassport Administration
         </span>
         {pagination && pagination.totalPages > 1 ? (
