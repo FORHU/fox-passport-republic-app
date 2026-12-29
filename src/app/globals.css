@@ -1213,12 +1213,12 @@ body {
    * only emits the palette variables a page actually uses. */
   --color-red-300: #B42318;
   --color-red-400: #B42318;
-  --color-orange-300: #8A5A00;
-  --color-orange-400: #8A5A00;
-  --color-amber-300: #8A5A00;
-  --color-amber-400: #8A5A00;
-  --color-yellow-300: #8A5A00;
-  --color-yellow-400: #8A5A00;
+  --color-orange-300: #7A4F00;
+  --color-orange-400: #7A4F00;
+  --color-amber-300: #7A4F00;
+  --color-amber-400: #7A4F00;
+  --color-yellow-300: #7A4F00;
+  --color-yellow-400: #7A4F00;
   --color-lime-300: #4A6B10;
   --color-lime-400: #4A6B10;
   --color-green-300: #4A6B10;
@@ -1253,9 +1253,9 @@ body {
   --color-zinc-400: #545B67;
   --color-neutral-300: #545B67;
   --color-neutral-400: #545B67;
-  --color-amber-500: #8A5A00;
-  --color-yellow-500: #8A5A00;
-  --color-orange-500: #8A5A00;
+  --color-amber-500: #7A4F00;
+  --color-yellow-500: #7A4F00;
+  --color-orange-500: #7A4F00;
   --color-lime-500: #4A6B10;
   --color-green-500: #4A6B10;
   --color-emerald-500: #4A6B10;
@@ -1499,7 +1499,7 @@ body {
  * same readable dark lime as plain text-accent, at the same strength. */
 .light [class~="text-accent/80"],
 .light [class~="hover:text-accent/80"]:hover {
-  color: color-mix(in srgb, #4A6B10 80%, transparent);
+  color: #4A6B10;
 }
 .light [class~="text-accent/70"] {
   color: color-mix(in srgb, #4A6B10 70%, transparent);
@@ -1513,7 +1513,7 @@ body {
  * but as ink on the light canvas falls under WCAG AA (text-white/40 is about
  * 2.6:1, /50 about 3.5:1). Light mode lifts each step to a readable strength
  * and keeps their order, so the hierarchy survives:
- *   /20 → 48% (≈3.3:1, icons and large text)   /25–/35 → 62% (≈5.2:1)
+ *   /20–/35 → 62% (≈5.2:1)
  *   /40–/45 → 64%   /50–/55 → 68%   /60–/65 → 72%   /70–/75 → 80%
  * These rules are unlayered and would beat `hover:text-white`, so they stand
  * aside while the element (or its `group`) is hovered and has a hover colour
@@ -1522,7 +1522,7 @@ body {
   :is([class~="text-white/20"]):not([class*="hover:text-"]:hover):not(
     [class*="group-hover:text-"]:is(.group:hover *)
   ) {
-  color: color-mix(in srgb, var(--color-white) 48%, transparent);
+  color: color-mix(in srgb, var(--color-white) 62%, transparent);
 }
 .light
   :is(
@@ -1557,6 +1557,49 @@ body {
     [class*="hover:text-"]:hover
   ):not([class*="group-hover:text-"]:is(.group:hover *)) {
   color: color-mix(in srgb, var(--color-white) 80%, transparent);
+}
+
+/* The same lift for the dark theme (app#650): on the dark surfaces white/20 to
+ * /40 is only 1.7 to 3.8:1, and gray-500 about 4:1. Text needs 4.5:1.
+ * White cards keep their own ink. */
+.dark
+  :is(
+    [class~="text-white/20"],
+    [class~="text-white/25"],
+    [class~="text-white/30"],
+    [class~="text-white/35"]
+  ):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not([class~="bg-white"] *) {
+  color: color-mix(in srgb, var(--color-white) 50%, transparent);
+}
+.dark
+  :is([class~="text-white/40"], [class~="text-white/45"]):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not([class~="bg-white"] *) {
+  color: color-mix(in srgb, var(--color-white) 55%, transparent);
+}
+.dark
+  :is(
+    [class~="text-gray-500"],
+    [class~="text-gray-600"],
+    [class~="text-zinc-500"],
+    [class~="text-zinc-600"]
+  ):not([class*="hover:text-"]:hover):not(
+    [class*="group-hover:text-"]:is(.group:hover *)
+  ):not(:is([class~="bg-white"], [class~="bg-gray-50"]) *) {
+  color: var(--color-gray-400);
+}
+.dark
+  :is(
+    [class~="placeholder:text-white/20"],
+    [class~="placeholder:text-white/25"],
+    [class~="placeholder:text-white/30"],
+    [class~="placeholder:text-white/40"],
+    [class~="placeholder:text-zinc-500"],
+    [class~="placeholder:text-zinc-600"]
+  )::placeholder {
+  color: color-mix(in srgb, var(--color-white) 50%, transparent);
 }
 
 /* Hover colours in the same range, lifted the same way so a hover still
@@ -1632,7 +1675,7 @@ body {
   --hue-ink-mix: 0%;
 }
 .light {
-  --hue-ink-mix: 45%;
+  --hue-ink-mix: 50%;
 }
 
 /* Gradient fills built from those pale shades (the lime avatar, the amber

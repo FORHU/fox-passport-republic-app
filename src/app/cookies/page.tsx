@@ -109,7 +109,7 @@ export default function CookiePolicyPage() {
             This page explains the cookies and browser storage FoxPassport
             uses, what each one is for, and how you can control them. It sits
             alongside our{" "}
-            <Link href="/privacy" className="text-accent hover:underline">
+            <Link href="/privacy" className="text-accent underline">
               Privacy Policy
             </Link>
             .

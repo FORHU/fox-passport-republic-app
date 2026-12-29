@@ -58,7 +58,7 @@ export function ResourceCard({
               by {item.providerName}
             </p>
           )}
-          <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+          <p className="text-[11px] text-white/60 mt-1 line-clamp-2">
             {item.desc}
           </p>
           {(venueTag || onSelect) && (

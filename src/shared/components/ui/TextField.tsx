@@ -33,7 +33,7 @@ export interface TextFieldProps extends Omit<
 }
 
 const DEFAULT_LABEL =
-  "block text-xs font-bold text-white/90 tracking-wide mb-1.5 ml-1 group-focus-within:text-accent transition-colors";
+  "block text-xs font-bold text-white/90 tracking-wide mb-1.5 ml-1 group-focus-within:text-(--accent-text) transition-colors";
 const DEFAULT_INPUT =
   "w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 sm:py-3.5 text-sm text-white placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent/50 focus:bg-white/10 transition-all font-medium";
 /**

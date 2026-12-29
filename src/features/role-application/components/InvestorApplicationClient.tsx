@@ -8,6 +8,7 @@ import FileUploader from "@/shared/components/layout/FileUploader";
 import { ApplicationWizard, WizardStep } from "./ApplicationWizard";
 import { currencySymbol } from "@/shared/lib/currency";
 import { UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
+import { roleTextColor } from "@/shared/constants/roles";
 
 // Same vocabulary CreateInvestmentWizard uses for its two investment
 // streams — kept identical here so a declared "interest" always matches the
@@ -61,7 +62,7 @@ export default function InvestorApplicationClient() {
       icon={<Coins size={32} />}
       title={
         <>
-          Apply to be a <span style={{ color: ACCENT }}>Partner Foxer</span>
+          Apply to be a <span style={{ color: roleTextColor(ACCENT) }}>Partner Foxer</span>
         </>
       }
       subtitle="Register your interest in supplying equipment or capital to the Republic. Once approved, you can register your investment stream and start deploying."

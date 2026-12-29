@@ -280,7 +280,7 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                   </span>
                 </div>
                 <div className="w-8 h-px bg-white/10"></div>
-                <div className="flex items-center gap-2 opacity-40">
+                <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white text-xs font-bold">
                     2
                   </span>

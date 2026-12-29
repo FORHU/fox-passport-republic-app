@@ -124,7 +124,7 @@ export function PartnershipsOverview({
         <div className="flex flex-wrap gap-2 mt-6">
           <Link
             href="/foxer/create-investment"
-            className="px-4 py-2 rounded-full bg-[#ADD13F] text-black text-xs font-bold hover:opacity-90 transition-opacity"
+            className="px-4 py-2 rounded-full bg-[#ADD13F] text-[#000] text-xs font-bold hover:opacity-90 transition-opacity"
           >
             Register inventory or capital
           </Link>

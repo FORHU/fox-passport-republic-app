@@ -585,7 +585,7 @@ export default function CreateInvestmentWizard({
                 className={`relative rounded-3xl p-6 border transition-all flex flex-col justify-between cursor-pointer ${
                   modality === "physical_inventory"
                     ? "bg-white/5 border-amber-400/80 ring-1 ring-amber-400"
-                    : "bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 opacity-85 hover:opacity-100"
+                    : "bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700"
                 }`}
               >
                 <div>
@@ -614,7 +614,7 @@ export default function CreateInvestmentWizard({
                       </span>
                     </>
                   ) : (
-                    <span className="text-zinc-500">Tap to select</span>
+                    <span className="text-white/60">Tap to select</span>
                   )}
                 </div>
               </div>
@@ -625,7 +625,7 @@ export default function CreateInvestmentWizard({
                 className={`relative rounded-3xl p-6 border transition-all flex flex-col justify-between cursor-pointer ${
                   modality === "venue_equity"
                     ? "bg-white/5 border-amber-400/80 ring-1 ring-amber-400"
-                    : "bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 opacity-85 hover:opacity-100"
+                    : "bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700"
                 }`}
               >
                 <div>
@@ -654,7 +654,7 @@ export default function CreateInvestmentWizard({
                       </span>
                     </>
                   ) : (
-                    <span className="text-zinc-500">Tap to select</span>
+                    <span className="text-white/60">Tap to select</span>
                   )}
                 </div>
               </div>

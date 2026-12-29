@@ -69,6 +69,22 @@ export const ROLE_BADGE: Record<RoleType, { label: string; color: string }> = {
 };
 
 /**
+ * Text colour for a fill: black or white, whichever reads better on `#rrggbb`.
+ * Any other colour is a theme variable, pale in dark mode and deep in light
+ * mode, so its text is `--color-black`, which turns light in light mode.
+ */
+export function inkOnFill(fill: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(fill)) return "var(--color-black)";
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(fill.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Where black and white have the same contrast.
+  return luminance < 0.179 ? "#fff" : "#000";
+}
+
+/**
  * A role (or status) colour for use as text. The hues are bright enough on dark but too
  * pale on white (#C4E85A is about 2:1), so light mode mixes in ink
  * (`--hue-ink-mix` in globals.css) to reach AA; dark mode gets the hue as is.

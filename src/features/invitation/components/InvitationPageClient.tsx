@@ -828,6 +828,7 @@ function QrGlyph() {
 function LoadingState() {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label="Loading your invitation"
       className="mt-8 flex flex-col items-center"
