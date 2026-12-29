@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Sparkles } from "lucide-react";
+import { roleTextColor } from "@/shared/constants/roles";
 
 interface Option {
   value: string;
@@ -63,6 +64,7 @@ export default function SpecializationPicker({
             <button
               key={opt.value}
               type="button"
+              aria-pressed={selected}
               onClick={() => toggle(opt.value)}
               disabled={disabled}
               className="px-3 py-1.5 rounded-full text-sm font-medium border transition-all"
@@ -71,15 +73,15 @@ export default function SpecializationPicker({
                   ? {
                       backgroundColor: `color-mix(in srgb, ${accentColor} 13%, transparent)`,
                       borderColor: accentColor,
-                      color: accentColor,
+                      color: roleTextColor(accentColor),
                     }
                   : {
                       backgroundColor: "transparent",
                       borderColor:
                         "color-mix(in srgb, var(--color-white) 12%, transparent)",
                       color: disabled
-                        ? "rgba(255,255,255,0.2)"
-                        : "rgba(255,255,255,0.55)",
+                        ? "color-mix(in srgb, var(--color-white) 40%, transparent)"
+                        : "color-mix(in srgb, var(--color-white) 70%, transparent)",
                     }
               }
             >

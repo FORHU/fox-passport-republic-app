@@ -165,4 +165,23 @@ describe("CalendarView role colours (app#526)", () => {
     expect(screen.getByText("Charity Gala")).toBeInTheDocument();
     expect(screen.getByText("Sound Setup")).toBeInTheDocument();
   });
+
+  it("opens a day from its own button", () => {
+    mockUseCalendarBookings.mockReturnValue({
+      bookings: [makeBooking("b-guest", "guest", "Rooftop Jazz")],
+      isLoading: false,
+      error: null,
+    });
+    render(<CalendarView />);
+    fireEvent.click(screen.getByRole("tab", { name: "month" }));
+
+    const today = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "full",
+    }).format(new Date());
+    fireEvent.click(screen.getByRole("button", { name: today }));
+    expect(screen.getByRole("tab", { name: "day" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
 });
