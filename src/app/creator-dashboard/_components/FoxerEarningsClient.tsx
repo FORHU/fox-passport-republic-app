@@ -10,9 +10,13 @@ import ProviderBookingRowActions from "@/features/booking/components/ProviderBoo
 import {
   PAYOUT_SOURCE_LABEL,
   keptAmount,
+  payoutWaitText,
   type Payout,
 } from "@/features/dashboard/api/payouts";
-import { useMyPayouts } from "@/features/dashboard/hooks/useMyPayouts";
+import {
+  useMyPayouts,
+  useUpcomingPayouts,
+} from "@/features/dashboard/hooks/useMyPayouts";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 import { formatCurrency } from "@/shared/lib/currency";
 
@@ -34,14 +38,14 @@ const STATUS_CFG: Record<
     color: "text-accent",
     bg: "bg-accent/10 border-accent/20",
     icon: "lock",
-    tip: "The client has paid. You're paid after the booking is completed.",
+    tip: "The client has paid. You're paid after the booking.",
   },
   active: {
     label: "Arrival Confirmed",
     color: "text-blue-400",
     bg: "bg-blue-400/10 border-blue-400/20",
     icon: "send_money",
-    tip: "The client confirmed. You're paid once the booking is completed.",
+    tip: "The client confirmed. You're paid after the booking.",
   },
   completed: {
     label: "Completed",
@@ -90,6 +94,14 @@ export default function FoxerEarningsClient() {
   const { data: payoutsData, isPending: payoutsLoading } = useMyPayouts(1, 20);
   const payouts: Payout[] = payoutsData?.payouts ?? NO_PAYOUTS;
   const payoutTotals = payoutsData?.totals ?? NO_TOTALS;
+
+  const { data: upcoming } = useUpcomingPayouts(hasBookingPayouts);
+  const waitOf = new Map(
+    (upcoming ?? []).map((u) => [
+      `${u.kind}:${u.bookingId}`,
+      payoutWaitText(u),
+    ]),
+  );
 
   // Under `host-data`, which the `bookings` socket topic invalidates — a
   // status change on any of these reaches the page on its own.
@@ -147,7 +159,7 @@ export default function FoxerEarningsClient() {
             </p>
             <p className="text-white/40 text-xs mt-0.5">
               {isInvestor
-                ? "Your revenue-share cut is carved out automatically whenever a venue or event you've invested in gets paid — there's no holding period on your side."
+                ? "Your revenue-share cut is carved out automatically whenever a venue or event you've invested in gets paid, and is sent at the same time."
                 : "Your venue and event bookings are tracked on the Calendar and Venues/Events pages. The ledger below is your actual Stripe transfer record."}
             </p>
           </div>
@@ -228,7 +240,7 @@ export default function FoxerEarningsClient() {
                   icon: "shopping_cart",
                   step: "01",
                   label: "Client Books & Pays",
-                  desc: "The client pays upfront via Stripe. You're paid after the booking is completed, not at checkout.",
+                  desc: "The client pays upfront via Stripe. You're paid after the booking, not at checkout.",
                 },
                 {
                   icon: "qr_code_scanner",
@@ -240,7 +252,7 @@ export default function FoxerEarningsClient() {
                   icon: "send_money",
                   step: "03",
                   label: "You're Paid",
-                  desc: "Once the booking is completed, your share is sent to your payout account.",
+                  desc: "Your share is sent 72 hours after the booking ends or the client confirms it, whichever is later, if no problem is reported.",
                 },
               ].map((s) => (
                 <div key={s.step} className="flex gap-4">
@@ -363,6 +375,11 @@ export default function FoxerEarningsClient() {
                       year: "numeric",
                     })}
                   </p>
+                  {payout.status !== "paid" && payoutWaitText(payout) && (
+                    <p className="text-white/60 text-xs mt-1">
+                      {payoutWaitText(payout)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-white font-bold font-display">
@@ -487,7 +504,10 @@ export default function FoxerEarningsClient() {
                           year: "numeric",
                         })}
                       </p>
-                      <p className="text-xs text-white/25 italic">{cfg.tip}</p>
+                      <p className="text-xs text-white/60 italic">
+                        {waitOf.get(`${booking._type}:${booking.id}`) ??
+                          cfg.tip}
+                      </p>
                     </div>
 
                     {/* Amount + CTA */}

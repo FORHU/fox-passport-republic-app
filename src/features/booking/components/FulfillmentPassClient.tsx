@@ -455,7 +455,8 @@ export default function FulfillmentPassClient({
                     Arrival Confirmed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    The provider is paid once the booking is completed.
+                    The provider is paid at least 72 hours after the booking
+                    ends, if no problem is reported.
                   </p>
                 </div>
               ) : canConfirm ? (
