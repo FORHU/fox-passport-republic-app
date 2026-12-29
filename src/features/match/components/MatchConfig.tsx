@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useSubmitMatchRequest } from "@/features/match/hooks/useMatchRequests";
 import { PlacePicker } from "@/features/match/components/PlacePicker";
@@ -1059,7 +1060,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
             className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
             onClick={() => setDetailsStyle(null)}
           >
-            <motion.div
+            <MotionDialogPanel
+              label="Style details"
+              onEscape={() => setDetailsStyle(null)}
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -1270,7 +1273,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   I want something like this
                 </button>
               </div>
-            </motion.div>
+            </MotionDialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

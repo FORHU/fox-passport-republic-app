@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PublicCitizenProfile } from "@/shared/api/citizen";
@@ -62,7 +63,6 @@ export function ProfilePostViewer({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && postIndex > 0) {
         setPostIndex(postIndex - 1);
         setItemIndex(0);
@@ -106,9 +106,8 @@ export function ProfilePostViewer({
   const description = post.content?.trim() ?? "";
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+    <DialogPanel
+      onEscape={onClose}
       aria-label={description ? `Post: ${description.slice(0, 60)}` : "Post"}
       className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
       onClick={(e) => {
@@ -237,7 +236,7 @@ export function ProfilePostViewer({
           )}
         </div>
       </div>
-    </div>,
+    </DialogPanel>,
     document.body,
   );
 }

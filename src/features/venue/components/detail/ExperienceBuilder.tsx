@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React from "react";
 import { useExperienceBuilder } from "@/features/venue/hooks/useVenueDetail";
 import { useExperienceBuilderData } from "@/features/venue/hooks/useExperienceBuilderData";
@@ -65,7 +66,11 @@ export function CustomExperienceBuilder({
   // Success Screen
   if (isSuccess) {
     return (
-      <div className="fixed inset-0 z-60 bg-background flex flex-col items-center justify-center p-4 animate-in fade-in duration-300">
+      <DialogPanel
+        label="Request sent"
+        onEscape={onClose}
+        className="fixed inset-0 z-60 bg-background flex flex-col items-center justify-center p-4 animate-in fade-in duration-300"
+      >
         <div className="w-full max-w-md text-center">
           <div className="h-32 w-32 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-8 mx-auto">
             <span className="material-symbols-outlined text-6xl animate-bounce">
@@ -86,12 +91,15 @@ export function CustomExperienceBuilder({
             Return to Event
           </button>
         </div>
-      </div>
+      </DialogPanel>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-60 bg-canvas text-white flex flex-col animate-in slide-in-from-bottom-4 duration-300">
+    <DialogPanel
+      label="Experience builder"
+      className="fixed inset-0 z-60 bg-canvas text-white flex flex-col animate-in slide-in-from-bottom-4 duration-300"
+    >
       {/* Header */}
       <header className="h-20 border-b border-white/5 flex items-center justify-between px-6 bg-surface/50 backdrop-blur-md sticky top-0 z-20">
         <div className="flex items-center gap-4">
@@ -540,7 +548,11 @@ export function CustomExperienceBuilder({
         {/* Mobile Slide-Over Blueprint Drawer */}
         {mobileSummaryOpen && (
           <div className="lg:hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex flex-col justify-end animate-in fade-in duration-200">
-            <div className="bg-surface border-t border-white/10 rounded-t-3xl max-h-[85vh] flex flex-col p-6 shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <DialogPanel
+              label="Your build summary"
+              onEscape={() => setMobileSummaryOpen(false)}
+              className="bg-surface border-t border-white/10 rounded-t-3xl max-h-[85vh] flex flex-col p-6 shadow-2xl animate-in slide-in-from-bottom duration-300"
+            >
               <div className="flex items-center justify-between pb-4 border-b border-white/10">
                 <div>
                   <h3 className="font-display font-bold text-white text-lg">
@@ -609,10 +621,10 @@ export function CustomExperienceBuilder({
                   Confirm & Request Booking
                 </button>
               </div>
-            </div>
+            </DialogPanel>
           </div>
         )}
       </div>
-    </div>
+    </DialogPanel>
   );
 }

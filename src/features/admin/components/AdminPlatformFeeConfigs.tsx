@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState, useId } from "react";
 import {
   PlatformFeeConfig,
@@ -81,9 +82,9 @@ function FeeRuleModal({
 }) {
   const fieldId = useId();
   const [name, setName] = useState(rule?.name ?? "");
-  const [transactionType, setTransactionType] = useState<
-    TransactionType | ""
-  >(rule?.transactionType ?? "");
+  const [transactionType, setTransactionType] = useState<TransactionType | "">(
+    rule?.transactionType ?? "",
+  );
   const [category, setCategory] = useState<FeeCategory | "">(
     rule?.category ?? "",
   );
@@ -111,13 +112,20 @@ function FeeRuleModal({
       toast.error("Set a percentage, a fixed amount, or both");
       return;
     }
-    if ((pct != null && (pct < 0 || pct > 100)) || (fixed != null && fixed < 0)) {
-      toast.error("Enter a percentage from 0 to 100 and a fixed amount of 0 or more.");
+    if (
+      (pct != null && (pct < 0 || pct > 100)) ||
+      (fixed != null && fixed < 0)
+    ) {
+      toast.error(
+        "Enter a percentage from 0 to 100 and a fixed amount of 0 or more.",
+      );
       return;
     }
-    const from = rule?.effectiveFrom ? rule.effectiveFrom.slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const from = rule?.effectiveFrom
+      ? rule.effectiveFrom.slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
     if (effectiveUntil && effectiveUntil <= from) {
-      toast.error("Pick an \"Effective until\" date after the rule starts.");
+      toast.error('Pick an "Effective until" date after the rule starts.');
       return;
     }
     onSave({
@@ -137,7 +145,9 @@ function FeeRuleModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label="Platform fee"
+        onEscape={onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -152,8 +162,8 @@ function FeeRuleModal({
               {rule ? "Edit Fee Rule" : "Create Fee Rule"}
             </h2>
             <p className="text-white/40 text-xs leading-tight mt-0.5">
-              Leave transaction type/category blank to match everything —
-              more specific rules win automatically.
+              Leave transaction type/category blank to match everything — more
+              specific rules win automatically.
             </p>
           </div>
           <button
@@ -164,13 +174,16 @@ function FeeRuleModal({
             <X size={16} />
           </button>
         </div>
-
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label htmlFor={`${fieldId}-rule-name`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-rule-name`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Rule Name
             </label>
-            <input id={`${fieldId}-rule-name`}
+            <input
+              id={`${fieldId}-rule-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -181,10 +194,14 @@ function FeeRuleModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-transaction-type`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-transaction-type`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Transaction Type
               </label>
-              <select id={`${fieldId}-transaction-type`}
+              <select
+                id={`${fieldId}-transaction-type`}
                 value={transactionType}
                 onChange={(e) =>
                   setTransactionType(e.target.value as TransactionType | "")
@@ -202,10 +219,14 @@ function FeeRuleModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-category`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-category`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Category
               </label>
-              <select id={`${fieldId}-category`}
+              <select
+                id={`${fieldId}-category`}
                 value={category}
                 onChange={(e) =>
                   setCategory(e.target.value as FeeCategory | "")
@@ -225,13 +246,17 @@ function FeeRuleModal({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={`${fieldId}-subcategory`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-subcategory`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Subcategory{" "}
               <span className="normal-case font-normal text-white/25">
                 — not yet read by any pricing calculation, reserved for later
               </span>
             </label>
-            <input id={`${fieldId}-subcategory`}
+            <input
+              id={`${fieldId}-subcategory`}
               type="text"
               value={subcategory}
               onChange={(e) => setSubcategory(e.target.value)}
@@ -242,10 +267,14 @@ function FeeRuleModal({
 
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-percentage`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-percentage`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Percentage
               </label>
-              <input id={`${fieldId}-percentage`}
+              <input
+                id={`${fieldId}-percentage`}
                 type="text"
                 inputMode="decimal"
                 value={percentage}
@@ -255,10 +284,14 @@ function FeeRuleModal({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-fixed-amount`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-fixed-amount`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Fixed Amount
               </label>
-              <input id={`${fieldId}-fixed-amount`}
+              <input
+                id={`${fieldId}-fixed-amount`}
                 type="text"
                 inputMode="decimal"
                 value={fixedAmount}
@@ -268,10 +301,14 @@ function FeeRuleModal({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${fieldId}-priority`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-priority`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Priority
               </label>
-              <input id={`${fieldId}-priority`}
+              <input
+                id={`${fieldId}-priority`}
                 type="text"
                 inputMode="numeric"
                 value={priority}
@@ -282,13 +319,17 @@ function FeeRuleModal({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={`${fieldId}-effective-until`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-effective-until`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Effective Until{" "}
               <span className="normal-case font-normal text-white/25">
                 — optional, leave blank for open-ended
               </span>
             </label>
-            <input id={`${fieldId}-effective-until`}
+            <input
+              id={`${fieldId}-effective-until`}
               type="date"
               value={effectiveUntil}
               onChange={(e) => setEffectiveUntil(e.target.value)}
@@ -322,7 +363,7 @@ function FeeRuleModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }
@@ -362,15 +403,19 @@ function PreviewTool() {
         </h3>
       </div>
       <p className="text-white/40 text-xs mb-4">
-        Pick a context and see which rule the pricing engine would actually
-        use right now — the same resolver Central Payment checkout runs.
+        Pick a context and see which rule the pricing engine would actually use
+        right now — the same resolver Central Payment checkout runs.
       </p>
       <div className="flex flex-wrap gap-3 items-end">
         <div className="space-y-1">
-          <label htmlFor={`${fieldId}-transaction-type`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+          <label
+            htmlFor={`${fieldId}-transaction-type`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+          >
             Transaction Type
           </label>
-          <select id={`${fieldId}-transaction-type`}
+          <select
+            id={`${fieldId}-transaction-type`}
             value={transactionType}
             onChange={(e) =>
               setTransactionType(e.target.value as TransactionType)
@@ -385,10 +430,14 @@ function PreviewTool() {
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor={`${fieldId}-category`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+          <label
+            htmlFor={`${fieldId}-category`}
+            className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+          >
             Category
           </label>
-          <select id={`${fieldId}-category`}
+          <select
+            id={`${fieldId}-category`}
             value={category}
             onChange={(e) => setCategory(e.target.value as FeeCategory | "")}
             className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-accent/40 outline-none"
@@ -415,8 +464,8 @@ function PreviewTool() {
         <div className="mt-4 p-4 rounded-xl bg-white/[0.02] border border-white/5">
           {result ? (
             <p className="text-sm text-white/70">
-              <span className="font-bold text-white">{result.name}</span>{" "}
-              would apply — {describeFee(result)} ({describeScope(result)})
+              <span className="font-bold text-white">{result.name}</span> would
+              apply — {describeFee(result)} ({describeScope(result)})
             </p>
           ) : (
             <p className="text-sm text-white/40">
@@ -452,7 +501,6 @@ export default function AdminPlatformFeeConfigs() {
 
   useEffect(() => {
     load();
-     
   }, [includeInactive]);
 
   const handleCreate = () => {
@@ -473,7 +521,10 @@ export default function AdminPlatformFeeConfigs() {
       load();
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Couldn't deactivate the fee rule. Try again."),
+        getApiErrorMessage(
+          error,
+          "Couldn't deactivate the fee rule. Try again.",
+        ),
       );
     }
   };
@@ -493,7 +544,10 @@ export default function AdminPlatformFeeConfigs() {
       load();
     } catch (error) {
       toast.error(
-        getApiErrorMessage(error, "Couldn't save the fee rule. Check the values and try again."),
+        getApiErrorMessage(
+          error,
+          "Couldn't save the fee rule. Check the values and try again.",
+        ),
       );
     } finally {
       setSaving(false);
@@ -516,8 +570,8 @@ export default function AdminPlatformFeeConfigs() {
             Platform Fees
           </h2>
           <p className="text-white/40 text-sm mt-0.5">
-            Fee rules the Central Payment pricing engine resolves at
-            checkout, most specific wins.
+            Fee rules the Central Payment pricing engine resolves at checkout,
+            most specific wins.
           </p>
         </div>
         <div className="flex items-center gap-3">

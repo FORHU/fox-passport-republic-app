@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState, useId } from "react";
 import { X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
@@ -102,7 +103,9 @@ export default function ProposePartnershipModal({
       className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label="Propose partnership"
+        onEscape={isPending ? undefined : onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -179,10 +182,14 @@ export default function ProposePartnershipModal({
 
           {showAmountField && (
             <div>
-              <label htmlFor={`${fieldId}-amount`} className="block text-sm font-medium text-white mb-1">
+              <label
+                htmlFor={`${fieldId}-amount`}
+                className="block text-sm font-medium text-white mb-1"
+              >
                 Amount (PHP) {requireAmountField ? "*" : "(Optional)"}
               </label>
-              <input id={`${fieldId}-amount`}
+              <input
+                id={`${fieldId}-amount`}
                 {...register("proposedAmount", {
                   required: requireAmountField
                     ? "Amount is required for investments"
@@ -306,7 +313,7 @@ export default function ProposePartnershipModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, FileQuestion, X } from "lucide-react";
@@ -63,23 +64,17 @@ export function FilePreviewModal({
   const kind = failed ? "unsupported" : getPreviewKind(type, name);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Preview of ${name}`}
+    <DialogPanel
+      onEscape={onClose}
+      label={`Preview of ${name}`}
       className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 backdrop-blur-sm sm:p-8 animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -156,7 +151,7 @@ export function FilePreviewModal({
           )}
         </div>
       </div>
-    </div>,
+    </DialogPanel>,
     document.body,
   );
 }

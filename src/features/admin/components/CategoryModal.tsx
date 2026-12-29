@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -217,9 +218,8 @@ export function CategoryModal({
         className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
         onClick={onClose}
       >
-        <div
-          role="dialog"
-          aria-modal="true"
+        <DialogPanel
+          onEscape={save.isPending ? undefined : onClose}
           aria-labelledby="category-modal-title"
           className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
@@ -405,7 +405,7 @@ export function CategoryModal({
               </button>
             </div>
           </form>
-        </div>
+        </DialogPanel>
       </div>
 
       {/* A sibling of the overlay, not a child: portal events bubble through

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState, useId } from "react";
 import QRCode from "react-qr-code";
 import { trackPostShare } from "@/shared/api/feed";
@@ -79,7 +80,9 @@ export function EventShareModal({
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
-      <div
+      <DialogPanel
+        label="Share this event"
+        onEscape={onClose}
         className="w-full max-w-md rounded-3xl border border-white/10 bg-surface/95 p-6 shadow-2xl backdrop-blur-xl relative"
         onClick={(e) => e.stopPropagation()}
       >
@@ -90,7 +93,6 @@ export function EventShareModal({
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
-
         <div className="flex items-center gap-2 mb-2">
           <span className="material-symbols-outlined text-accent text-[22px]">
             share
@@ -183,7 +185,7 @@ export function EventShareModal({
             </div>
           </div>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
@@ -110,7 +111,11 @@ export function PhotoTagEditor({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden">
+      <DialogPanel
+        label="Tag people"
+        onEscape={onClose}
+        className="w-full max-w-lg rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
           <div>
             <h3 className="text-sm font-bold text-white">Tag People</h3>
@@ -240,7 +245,7 @@ export function PhotoTagEditor({
             Done
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

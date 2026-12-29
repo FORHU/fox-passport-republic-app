@@ -1081,7 +1081,7 @@ describe("Lightbox", () => {
     expect(onIndex).toHaveBeenLastCalledWith(1);
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(onIndex).toHaveBeenLastCalledWith(2);
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
 

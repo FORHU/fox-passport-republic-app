@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -295,7 +296,11 @@ export function LightboxGallery({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200">
+    <DialogPanel
+      label={`${title} photos`}
+      onEscape={onClose}
+      className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
+    >
       <div className="flex justify-between items-center px-6 py-4 border-b border-white/10 bg-black/50">
         <h3 className="font-display font-bold text-white">{title}</h3>
         <button
@@ -324,6 +329,6 @@ export function LightboxGallery({
           <span className="material-symbols-outlined">chevron_right</span>
         </button>
       </div>
-    </div>
+    </DialogPanel>
   );
 }

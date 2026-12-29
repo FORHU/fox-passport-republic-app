@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState } from "react";
 
 export interface EventGalleryProps {
@@ -31,7 +32,11 @@ export function EventGallery({
     <>
       {/* Fullscreen Lightbox Modal */}
       {galleryOpen && hasImages && (
-        <div className="fixed inset-0 z-100 bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200">
+        <DialogPanel
+          label={`${eventName} photos`}
+          onEscape={() => setGalleryOpen(false)}
+          className="fixed inset-0 z-100 bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
+        >
           <div className="flex justify-between items-center px-6 py-4 border-b border-white/10 bg-black/50">
             <h3 className="font-display font-bold text-white">{eventName}</h3>
             <button
@@ -66,9 +71,8 @@ export function EventGallery({
               <span className="material-symbols-outlined">chevron_right</span>
             </button>
           </div>
-        </div>
+        </DialogPanel>
       )}
-
       {/* Grid Layout */}
       {hasImages ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 grid-rows-2 gap-2 sm:gap-3 h-52 sm:h-80 md:h-125 rounded-2xl overflow-hidden mb-8 sm:mb-12 relative">

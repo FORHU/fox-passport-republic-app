@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState, useEffect } from "react";
 import {
   useExperienceBuilderData,
@@ -203,7 +204,11 @@ export function CustomExperienceBuilderModal({
   // After the email opens: say plainly what happened and what hasn't.
   if (isSent) {
     return (
-      <div className="fixed inset-0 z-60 bg-background flex flex-col items-center justify-center p-4 animate-in fade-in duration-300">
+      <DialogPanel
+        label="Finish in your email"
+        onEscape={onClose}
+        className="fixed inset-0 z-60 bg-background flex flex-col items-center justify-center p-4 animate-in fade-in duration-300"
+      >
         <div className="w-full max-w-md text-center">
           <div className="h-32 w-32 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-8 mx-auto">
             <span className="material-symbols-outlined text-6xl">mail</span>
@@ -229,10 +234,9 @@ export function CustomExperienceBuilderModal({
             Back to the event
           </button>
         </div>
-      </div>
+      </DialogPanel>
     );
   }
-
   const sendButton = (className: string) => (
     <a href={email.href} onClick={() => setIsSent(true)} className={className}>
       Send request by email
@@ -241,7 +245,10 @@ export function CustomExperienceBuilderModal({
   );
 
   return (
-    <div className="fixed inset-0 z-60 bg-canvas text-white flex flex-col animate-in slide-in-from-bottom-4 duration-300">
+    <DialogPanel
+      label="Custom experience builder"
+      className="fixed inset-0 z-60 bg-canvas text-white flex flex-col animate-in slide-in-from-bottom-4 duration-300"
+    >
       {/* Header */}
       <header className="h-16 border-b border-white/10 px-6 flex items-center justify-between bg-canvas/80 backdrop-blur-md">
         <div className="flex items-center gap-3">
@@ -268,7 +275,6 @@ export function CustomExperienceBuilderModal({
           <span className="material-symbols-outlined">close</span>
         </button>
       </header>
-
       <div className="flex-1 flex overflow-hidden">
         {/* Left: what the event needs, and the categories */}
         <aside className="w-64 border-r border-white/5 bg-canvas flex flex-col p-4 gap-2 overflow-y-auto">
@@ -567,6 +573,6 @@ export function CustomExperienceBuilderModal({
           "px-5 py-2.5 rounded-xl bg-white text-black font-bold text-sm hover:bg-accent transition-colors flex items-center gap-2",
         )}
       </div>
-    </div>
+    </DialogPanel>
   );
 }

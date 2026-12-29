@@ -2,6 +2,7 @@
 
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import { Badge } from "@/features/gamification/types/gamification";
 import { X } from "lucide-react";
 
@@ -32,7 +33,9 @@ export default function BadgeModal({
           />
 
           {/* Modal Content */}
-          <motion.div
+          <MotionDialogPanel
+            label={badge.name}
+            onEscape={onClose}
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -102,7 +105,7 @@ export default function BadgeModal({
                 Got it
               </button>
             </div>
-          </motion.div>
+          </MotionDialogPanel>
         </div>
       )}
     </AnimatePresence>
