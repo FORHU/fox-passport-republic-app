@@ -17,7 +17,8 @@ export type PayoutDelay =
   | "booking_not_completed"
   | "booking_disputed"
   | "payment_disputed"
-  | "refund_pending";
+  | "refund_pending"
+  | "agreement_disputed";
 
 /** When someone is paid. Worked out by the API only, never here. */
 export interface PayoutTiming {
@@ -115,6 +116,8 @@ export function payoutWaitText(p: PayoutTiming): string | null {
       return "Waiting: the client's bank is disputing the payment.";
     case "refund_pending":
       return "Waiting for a refund on this booking to be settled.";
+    case "agreement_disputed":
+      return "Waiting: a dispute about your agreement with FoxPassport is being reviewed.";
     case "booking_not_over":
       return from && `Payable from ${from}, 72 hours after the booking ends.`;
     case "protection_period":

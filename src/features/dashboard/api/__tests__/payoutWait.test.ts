@@ -21,6 +21,7 @@ describe("what a Foxer is told about a payout that waits", () => {
     ["booking_disputed", /reported a problem/],
     ["payment_disputed", /bank/],
     ["refund_pending", /refund/],
+    ["agreement_disputed", /dispute about your agreement/],
   ] as [PayoutDelay, RegExp][])("%s", (delayReason, text) => {
     expect(payoutWaitText({ eligibleAt, delayReason })).toMatch(text);
   });

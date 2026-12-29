@@ -12,6 +12,7 @@ import {
 } from "@/features/booking/api/bookings";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { pollWhileVisible } from "@/shared/lib/realtime";
+import BookingProblemCard from "./BookingProblemCard";
 import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
@@ -610,6 +611,10 @@ export default function BookingDetailClient({
           )}
 
           {groupChat}
+
+          {isOwner && (
+            <BookingProblemCard bookingId={booking.id} status={booking.status} />
+          )}
 
           {isOwner && publicEventsOn() && (
             <BookingVisibilityCard
