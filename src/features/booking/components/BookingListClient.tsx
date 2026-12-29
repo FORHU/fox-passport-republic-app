@@ -438,7 +438,7 @@ export default function BookingListClient({
           onSuccess={() => {
             setCancelTargetId(null);
             toast.success(
-              "Booking cancelled. Refund (if any) will appear in 5–10 business days.",
+              "Booking cancelled. Any refund goes back to the way you paid.",
             );
             refetch();
             if (!viewerIsHost) upcomingQuery.refetch();

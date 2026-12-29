@@ -328,9 +328,8 @@ export default function CancelBookingModal({
                         Refund encountered an issue
                       </p>
                       <p className="text-orange-400/80 text-xs mt-0.5">
-                        Our support team has been notified and will resolve this
-                        within 3-5 business days. You don&apos;t need to do
-                        anything.
+                        Our support team has been notified and will resolve
+                        this. You don&apos;t need to do anything.
                       </p>
                     </div>
                   </div>

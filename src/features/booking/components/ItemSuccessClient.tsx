@@ -193,8 +193,7 @@ export default function ItemSuccessClient() {
                         2
                       </div>
                       <p className="text-sm text-text-muted">
-                        Your payment is held safely — the provider cannot
-                        access it yet.
+                        The provider is paid after the booking is completed, not at checkout.
                       </p>
                     </div>
                     <div className="flex items-start gap-3">
@@ -202,8 +201,7 @@ export default function ItemSuccessClient() {
                         3
                       </div>
                       <p className="text-sm text-text-muted">
-                        On the event day, confirm their arrival to release
-                        payment.
+                        On the event day, confirm their arrival on your booking page.
                       </p>
                     </div>
                   </>
@@ -232,8 +230,7 @@ export default function ItemSuccessClient() {
                         3
                       </div>
                       <p className="text-sm text-text-muted">
-                        Confirm receipt in good condition to release the held
-                        payment.
+                        Confirm on your booking page that you received it in good condition.
                       </p>
                     </div>
                   </>

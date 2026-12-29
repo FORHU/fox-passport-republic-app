@@ -1027,13 +1027,13 @@ export default function BookingConfigurationClient({
                       },
                       {
                         icon: "lock",
-                        title: "Payment Held Safely",
-                        desc: "Funds are secured — the provider cannot access them yet.",
+                        title: "You Pay FoxPassport",
+                        desc: "Providers are paid after the booking is completed, not at checkout.",
                       },
                       {
                         icon: "where_to_vote",
-                        title: "Confirm Arrival",
-                        desc: "On event day, confirm their arrival to release payment.",
+                        title: "Check In",
+                        desc: "On event day, show your QR code to the Event Foxer at the entrance.",
                       },
                     ].map((step, i) => (
                       <div key={i} className="flex gap-4">

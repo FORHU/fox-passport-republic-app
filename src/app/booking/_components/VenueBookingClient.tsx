@@ -475,7 +475,7 @@ export default function VenueBookingClient({ venueId }: { venueId: string }) {
                       <span className="material-symbols-outlined text-[12px] align-middle mr-1">
                         lock
                       </span>
-                      Secure encrypted checkout · Payment held safely until confirmed
+                      Secure encrypted checkout · The owner is paid after the booking is completed
                     </p>
                   </div>
                 </div>

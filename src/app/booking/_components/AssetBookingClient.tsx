@@ -665,8 +665,8 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                       <span className="material-symbols-outlined text-[12px] align-middle mr-1">
                         lock
                       </span>
-                      Secure encrypted checkout · Payment held safely until
-                      confirmed
+                      Secure encrypted checkout · The owner is paid after the
+                      booking is completed
                     </p>
                   </div>
                 </div>
@@ -689,13 +689,13 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
                       },
                       {
                         icon: "lock",
-                        title: "Payment Held Safely",
-                        desc: "Funds are secured — the owner cannot access them yet.",
+                        title: "You Pay FoxPassport",
+                        desc: "The owner is paid after the booking is completed, not at checkout.",
                       },
                       {
                         icon: "where_to_vote",
                         title: "Confirm Receipt",
-                        desc: "Once you receive the gear in good condition, release payment.",
+                        desc: "Once you receive the gear in good condition, confirm it here.",
                       },
                     ].map((step, i) => (
                       <div key={i} className="flex gap-4">

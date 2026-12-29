@@ -18,13 +18,13 @@ const DEFAULT_STEPS: TimelineStep[] = [
   },
   {
     icon: "lock",
-    title: "Payment Held Safely",
-    desc: "Funds are secured — the owner cannot access them yet.",
+    title: "You Pay FoxPassport",
+    desc: "The owner is paid after the booking is completed, not at checkout.",
   },
   {
     icon: "where_to_vote",
-    title: "Confirm Arrival",
-    desc: "On event day, tap Confirm Arrival to release payment.",
+    title: "Check In",
+    desc: "On event day, show your QR code at the entrance.",
   },
 ];
 

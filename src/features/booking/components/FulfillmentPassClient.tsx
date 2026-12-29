@@ -33,9 +33,9 @@ interface Props {
 }
 
 const PAYMENT_PROTECTION_STEPS = [
-  { label: "PAYMENT SECURED" },
-  { label: "AWAITING ARRIVAL (FUNDS HELD)" },
-  { label: "RELEASE FUNDS TO FOXER" },
+  { label: "PAYMENT RECEIVED" },
+  { label: "ARRIVAL OR RECEIPT CONFIRMED" },
+  { label: "BOOKING COMPLETED" },
 ];
 
 function stepsDone(status: string): boolean[] {
@@ -353,7 +353,7 @@ export default function FulfillmentPassClient({
                   <span className="material-symbols-outlined text-[18px] text-accent">
                     shield
                   </span>
-                  Payment Protection
+                  Payment
                 </h3>
                 <span
                   className={`h-3 w-3 rounded-full ${isDisputed ? "bg-red-400" : isCompleted ? "bg-green-400" : "bg-accent animate-pulse"}`}
@@ -430,8 +430,7 @@ export default function FulfillmentPassClient({
                     Dispute Reported
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Our team will review within 24 hours. You&apos;ll be
-                    contacted by email.
+                    Our team will review it and let you know the outcome.
                   </p>
                 </div>
               ) : isCompleted ? (
@@ -440,10 +439,10 @@ export default function FulfillmentPassClient({
                     check_circle
                   </span>
                   <p className="text-green-400 font-bold text-sm">
-                    Funds Released
+                    Booking Completed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Payment has been wired to the provider.
+                    The provider&apos;s payout starts now that it is done.
                   </p>
                 </div>
               ) : isActive ? (
@@ -455,7 +454,7 @@ export default function FulfillmentPassClient({
                     Arrival Confirmed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Funds are being released. 3–5 business days.
+                    The provider is paid once the booking is completed.
                   </p>
                 </div>
               ) : canConfirm ? (
@@ -479,8 +478,7 @@ export default function FulfillmentPassClient({
                     )}
                   </button>
                   <p className="text-[10px] text-amber-400/80 text-center mt-2 font-medium uppercase tracking-wider leading-relaxed">
-                    Important: Only confirm once they arrive. Your money is 100%
-                    safe in our vault until this step.
+                    Important: only confirm once they arrive.
                   </p>
                 </>
               ) : (
@@ -601,9 +599,8 @@ export default function FulfillmentPassClient({
                 Report No-Show?
               </h3>
               <p className="text-sm text-text-muted leading-relaxed">
-                This flags the booking for admin review. If the provider truly
-                failed to show, we&apos;ll initiate a full refund within 3–5
-                business days.
+                This flags the booking for admin review. If the review is
+                decided in your favor, everything you paid is refunded.
               </p>
             </div>
             <div className="flex gap-3">

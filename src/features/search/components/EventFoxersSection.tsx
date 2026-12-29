@@ -58,7 +58,7 @@ function getRoleMeta(foxer: Foxer) {
   return (
     ROLE_META[getPrimaryRole(foxer)] ?? {
       label: "Foxer",
-      description: "FoxPassport verified professional",
+      description: "Offers services on FoxPassport.",
     }
   );
 }
