@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useId } from "react";
 import {
   PlatformFeeConfig,
   FeeRulePayload,
@@ -79,6 +79,7 @@ function FeeRuleModal({
   onSave: (data: FeeRulePayload) => void;
   saving: boolean;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState(rule?.name ?? "");
   const [transactionType, setTransactionType] = useState<
     TransactionType | ""
@@ -166,10 +167,10 @@ function FeeRuleModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label htmlFor={`${fieldId}-rule-name`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
               Rule Name
             </label>
-            <input
+            <input id={`${fieldId}-rule-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -180,10 +181,10 @@ function FeeRuleModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-transaction-type`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Transaction Type
               </label>
-              <select
+              <select id={`${fieldId}-transaction-type`}
                 value={transactionType}
                 onChange={(e) =>
                   setTransactionType(e.target.value as TransactionType | "")
@@ -201,10 +202,10 @@ function FeeRuleModal({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-category`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Category
               </label>
-              <select
+              <select id={`${fieldId}-category`}
                 value={category}
                 onChange={(e) =>
                   setCategory(e.target.value as FeeCategory | "")
@@ -241,10 +242,10 @@ function FeeRuleModal({
 
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-percentage`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Percentage
               </label>
-              <input
+              <input id={`${fieldId}-percentage`}
                 type="text"
                 inputMode="decimal"
                 value={percentage}
@@ -254,10 +255,10 @@ function FeeRuleModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-fixed-amount`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Fixed Amount
               </label>
-              <input
+              <input id={`${fieldId}-fixed-amount`}
                 type="text"
                 inputMode="decimal"
                 value={fixedAmount}
@@ -267,10 +268,10 @@ function FeeRuleModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label htmlFor={`${fieldId}-priority`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
                 Priority
               </label>
-              <input
+              <input id={`${fieldId}-priority`}
                 type="text"
                 inputMode="numeric"
                 value={priority}
@@ -327,6 +328,7 @@ function FeeRuleModal({
 }
 
 function PreviewTool() {
+  const fieldId = useId();
   const [transactionType, setTransactionType] =
     useState<TransactionType>("event");
   const [category, setCategory] = useState<FeeCategory | "">("");
@@ -365,10 +367,10 @@ function PreviewTool() {
       </p>
       <div className="flex flex-wrap gap-3 items-end">
         <div className="space-y-1">
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+          <label htmlFor={`${fieldId}-transaction-type`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
             Transaction Type
           </label>
-          <select
+          <select id={`${fieldId}-transaction-type`}
             value={transactionType}
             onChange={(e) =>
               setTransactionType(e.target.value as TransactionType)
@@ -383,10 +385,10 @@ function PreviewTool() {
           </select>
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+          <label htmlFor={`${fieldId}-category`} className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
             Category
           </label>
-          <select
+          <select id={`${fieldId}-category`}
             value={category}
             onChange={(e) => setCategory(e.target.value as FeeCategory | "")}
             className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-accent/40 outline-none"

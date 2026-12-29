@@ -17,6 +17,8 @@ interface StyledSelectProps {
   onChange: (value: string) => void;
   placeholder?: string;
   id?: string;
+  /** The id of the visible label. The chosen value is read out after it. */
+  labelledBy?: string;
   name?: string;
   disabled?: boolean;
   className?: string;
@@ -34,6 +36,7 @@ export function StyledSelect({
   onChange,
   placeholder = "Select...",
   id,
+  labelledBy,
   name,
   disabled = false,
   className,
@@ -109,6 +112,9 @@ export function StyledSelect({
       <button
         type="button"
         id={id}
+        aria-labelledby={
+          labelledBy && id ? `${labelledBy} ${id}-value` : undefined
+        }
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -122,11 +128,15 @@ export function StyledSelect({
         )}
       >
         {selected?.icon && (
-          <span className="material-symbols-outlined text-accent text-[18px] shrink-0">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-accent text-[18px] shrink-0"
+          >
             {selected.icon}
           </span>
         )}
         <span
+          id={id && `${id}-value`}
           className={cn(
             "flex-1 truncate",
             !selected && "text-white/30 font-normal",
@@ -135,6 +145,7 @@ export function StyledSelect({
           {selected?.label ?? placeholder}
         </span>
         <span
+          aria-hidden="true"
           className={cn(
             "material-symbols-outlined text-white/30 text-[18px] shrink-0 transition-transform",
             open && "rotate-180",

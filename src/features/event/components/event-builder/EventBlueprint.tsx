@@ -1,7 +1,7 @@
 "use client";
 
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
-import React from "react";
+import React, { useId } from "react";
 import { BlueprintHealthItem } from "@/features/event/hooks/useEventBuilder";
 import {
   ResourceItem,
@@ -76,6 +76,7 @@ export function EventBlueprint({
   inDrawer = false,
   baseItems = [],
 }: EventBlueprintProps) {
+  const fieldId = useId();
   const isEventPrice = useEventBuilderStore((s) => s.billing === "per_event");
   const venueItems = baseItems.filter(
     (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
@@ -171,11 +172,15 @@ export function EventBlueprint({
               Pricing Strategy
             </h4>
             <div className="mb-4">
-              <label className="text-[10px] text-text-muted block mb-2">
+              <label
+                htmlFor={`${fieldId}-target-margin`}
+                className="text-[10px] text-text-muted block mb-2"
+              >
                 Target Margin (%)
               </label>
               <div className="flex items-center gap-3">
                 <input
+                  id={`${fieldId}-target-margin`}
                   type="range"
                   min="0"
                   max="100"

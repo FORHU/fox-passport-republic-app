@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useId } from "react";
 import { useApplyRole } from "@/features/role-application/hooks/useApplyRole";
 import { Building2, Phone, MapPin, Hash, AlignLeft } from "lucide-react";
 import Link from "next/link";
@@ -34,6 +34,7 @@ const ICON =
   "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-white/40";
 
 export default function MayorApplicationClient() {
+  const fieldId = useId();
   const { mutate: applyRole, isPending } = useApplyRole();
 
   const [formData, setFormData] = useState({
@@ -159,12 +160,15 @@ export default function MayorApplicationClient() {
         description="Who you are and where your venues are."
       >
         <div className="space-y-2">
-          <label className={LABEL}>Business / Venue Name *</label>
+          <label htmlFor={`${fieldId}-business-venue-name`} className={LABEL}>
+            Business / Venue Name *
+          </label>
           <div className="relative">
             <div className={ICON}>
               <Building2 size={18} />
             </div>
             <input
+              id={`${fieldId}-business-venue-name`}
               required
               type="text"
               name="businessName"
@@ -196,12 +200,15 @@ export default function MayorApplicationClient() {
         />
 
         <div className="space-y-2">
-          <label className={LABEL}>Complete Address *</label>
+          <label htmlFor={`${fieldId}-complete-address`} className={LABEL}>
+            Complete Address *
+          </label>
           <div className="relative">
             <div className={ICON}>
               <MapPin size={18} />
             </div>
             <input
+              id={`${fieldId}-complete-address`}
               required
               type="text"
               name="address"
@@ -225,12 +232,15 @@ export default function MayorApplicationClient() {
         />
 
         <div className="space-y-2">
-          <label className={LABEL}>Description (Optional)</label>
+          <label htmlFor={`${fieldId}-description`} className={LABEL}>
+            Description (Optional)
+          </label>
           <div className="relative">
             <div className="pointer-events-none absolute left-0 top-3 flex items-start pl-4 text-white/40">
               <AlignLeft size={18} />
             </div>
             <textarea
+              id={`${fieldId}-description`}
               name="description"
               value={formData.description}
               onChange={handleChange}

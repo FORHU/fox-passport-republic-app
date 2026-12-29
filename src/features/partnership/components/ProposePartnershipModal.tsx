@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import { X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -37,6 +37,7 @@ export default function ProposePartnershipModal({
   fundingRequestId,
   onClose,
 }: ProposePartnershipModalProps) {
+  const fieldId = useId();
   const { mutateAsync: createProposal, isPending } =
     useCreatePartnershipProposal();
   // Shown under the buttons when sending fails, so the reason stays next to
@@ -131,10 +132,16 @@ export default function ProposePartnershipModal({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              id={`${fieldId}-partnership-type-label`}
+              htmlFor={`${fieldId}-partnership-type`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Partnership Type
             </label>
             <StyledSelect
+              id={`${fieldId}-partnership-type`}
+              labelledBy={`${fieldId}-partnership-type-label`}
               value={selectedType}
               onChange={(v) =>
                 setValue("partnershipType", v as PartnershipType)
@@ -150,10 +157,14 @@ export default function ProposePartnershipModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-title`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Title
             </label>
             <input
+              id={`${fieldId}-title`}
               {...register("title", { required: "Title is required" })}
               type="text"
               placeholder="e.g. Stage Sponsorship"
@@ -230,10 +241,14 @@ export default function ProposePartnershipModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Description
             </label>
             <textarea
+              id={`${fieldId}-description`}
               {...register("description", {
                 required: "Description is required",
               })}
@@ -249,10 +264,14 @@ export default function ProposePartnershipModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-proposed-benefits`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Proposed Benefits (Optional)
             </label>
             <textarea
+              id={`${fieldId}-proposed-benefits`}
               {...register("proposedBenefits")}
               placeholder="What benefits do you expect or offer?"
               rows={3}

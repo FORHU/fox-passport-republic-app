@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useId } from "react";
 import RequireAuth from "@/shared/auth/RequireAuth";
 import { DashboardHeader } from "@/features/dashboard/components";
 import {
@@ -82,6 +82,7 @@ function PromotionModal({
   onSave: (data: OwnPromotionPayload) => void;
   saving: boolean;
 }) {
+  const fieldId = useId();
   const scopeKey = promo
     ? `${promo.assetId ? "asset" : promo.serviceId ? "service" : "venue"}:${promo.assetId ?? promo.serviceId ?? promo.venueId}`
     : "";
@@ -192,7 +193,10 @@ function PromotionModal({
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-listing`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Listing
             </label>
             {promo ? (
@@ -208,6 +212,7 @@ function PromotionModal({
               </div>
             ) : (
               <select
+                id={`${fieldId}-listing`}
                 value={scope}
                 onChange={(e) => setScope(e.target.value)}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-sm text-white focus:border-accent/40 outline-none transition-all"
@@ -229,10 +234,14 @@ function PromotionModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-name`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Name
             </label>
             <input
+              id={`${fieldId}-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -258,10 +267,14 @@ function PromotionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-discount-type`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Discount Type
               </label>
               <select
+                id={`${fieldId}-discount-type`}
                 value={discountType}
                 onChange={(e) =>
                   setDiscountType(e.target.value as DiscountType)
@@ -326,10 +339,14 @@ function PromotionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-total-usage-limit`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Total Usage Limit
               </label>
               <input
+                id={`${fieldId}-total-usage-limit`}
                 type="text"
                 inputMode="numeric"
                 value={usageLimit}
@@ -339,10 +356,14 @@ function PromotionModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-per-citizen-limit`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Per-Citizen Limit
               </label>
               <input
+                id={`${fieldId}-per-citizen-limit`}
                 type="text"
                 inputMode="numeric"
                 value={perUserLimit}
@@ -354,10 +375,14 @@ function PromotionModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-start-date`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Start Date
               </label>
               <input
+                id={`${fieldId}-start-date`}
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -365,10 +390,14 @@ function PromotionModal({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <label
+                htmlFor={`${fieldId}-end-date`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 End Date
               </label>
               <input
+                id={`${fieldId}-end-date`}
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -478,6 +507,7 @@ function VoucherPanel({
   promo: Promotion;
   onChanged: () => void;
 }) {
+  const fieldId = useId();
   const [count, setCount] = useState("10");
   const [prefix, setPrefix] = useState("");
   const [generating, setGenerating] = useState(false);
@@ -557,10 +587,14 @@ function VoucherPanel({
       ) : (
         <div className="flex flex-wrap items-end gap-2 mb-3">
           <div className="space-y-1">
-            <label className="text-[9px] uppercase font-bold text-white/30 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-count`}
+              className="text-[9px] uppercase font-bold text-white/30 tracking-widest"
+            >
               Count
             </label>
             <input
+              id={`${fieldId}-count`}
               type="text"
               inputMode="numeric"
               value={count}
@@ -569,10 +603,14 @@ function VoucherPanel({
             />
           </div>
           <div className="space-y-1">
-            <label className="text-[9px] uppercase font-bold text-white/30 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-prefix`}
+              className="text-[9px] uppercase font-bold text-white/30 tracking-widest"
+            >
               Prefix (optional)
             </label>
             <input
+              id={`${fieldId}-prefix`}
               type="text"
               value={prefix}
               onChange={(e) => setPrefix(e.target.value)}

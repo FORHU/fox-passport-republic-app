@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import QRCode from "react-qr-code";
 import { trackPostShare } from "@/shared/api/feed";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ export function EventShareModal({
   eventName,
   feedPostId,
 }: EventShareModalProps) {
+  const fieldId = useId();
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
@@ -151,11 +152,15 @@ export function EventShareModal({
 
             {/* Copy Link input box */}
             <div className="mt-4 pt-4 border-t border-white/10">
-              <label className="text-xs font-semibold text-white/60 mb-1.5 block">
+              <label
+                htmlFor={`${fieldId}-direct-link`}
+                className="text-xs font-semibold text-white/60 mb-1.5 block"
+              >
                 Direct Link
               </label>
               <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-black/40 border border-white/10">
                 <input
+                  id={`${fieldId}-direct-link`}
                   type="text"
                   readOnly
                   value={shareUrl}

@@ -1,7 +1,7 @@
 "use client";
 
 import { packageBillingLabel } from "@/shared/lib/packageBilling";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
@@ -89,6 +89,7 @@ interface MatchConfigProps {
 }
 
 const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
+  const fieldId = useId();
   const router = useRouter();
   const { foxerId } = useParams();
   const { isAuthenticated, openLogin } = useAuthStore();
@@ -632,10 +633,17 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   <div className="glass-card p-8 rounded-[2.5rem] space-y-6">
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <label className="text-xs font-bold text-text-muted uppercase tracking-widest">
+                        <span
+                          id={`${fieldId}-duration-preset-label`}
+                          className="text-xs font-bold text-text-muted uppercase tracking-widest"
+                        >
                           Duration Preset
-                        </label>
-                        <div className="flex items-center gap-1 bg-black/30 p-1 rounded-full border border-white/10">
+                        </span>
+                        <div
+                          role="group"
+                          aria-labelledby={`${fieldId}-duration-preset-label`}
+                          className="flex items-center gap-1 bg-black/30 p-1 rounded-full border border-white/10"
+                        >
                           {(["weekend", "week", "custom"] as const).map(
                             (preset) => (
                               <button
@@ -682,9 +690,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div>
-                          <label className="block text-sm font-bold text-text-muted uppercase tracking-widest">
+                          <span className="block text-sm font-bold text-text-muted uppercase tracking-widest">
                             Total Guests
-                          </label>
+                          </span>
                           <p className="text-xs text-white/30 mt-0.5">
                             Guests joining this event
                           </p>
@@ -975,9 +983,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                       </div>
                     </div>
                     <div className="bg-black/20 p-6 rounded-2xl border border-white/5 overflow-hidden">
-                      <label className="text-xs font-bold text-text-muted uppercase mb-4 block">
+                      <span className="text-xs font-bold text-text-muted uppercase mb-4 block">
                         Your Note
-                      </label>
+                      </span>
                       <p className="text-sm italic text-gray-400 break-words whitespace-pre-wrap">
                         &quot;{requestContent || "No special requests added."}
                         &quot;

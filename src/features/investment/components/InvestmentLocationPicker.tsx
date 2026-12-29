@@ -4,7 +4,7 @@ import React, {
   useEffect,
   useRef,
   useState,
-  useCallback,
+  useCallback, useId,
 } from "react";
 import type mapboxgl from "mapbox-gl";
 import {
@@ -47,6 +47,7 @@ export default function InvestmentLocationPicker({
   onChange,
   isPhysical,
 }: InvestmentLocationPickerProps) {
+  const fieldId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markerRef = useRef<mapboxgl.Marker | null>(null);
@@ -453,10 +454,10 @@ export default function InvestmentLocationPicker({
       {/* Resolved Location Inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-          <label className="text-zinc-400 font-semibold mb-1 block">
+          <label htmlFor={`${fieldId}-street-address-depot`} className="text-zinc-400 font-semibold mb-1 block">
             Street Address / Depot Name
           </label>
-          <input
+          <input id={`${fieldId}-street-address-depot`}
             type="text"
             value={value.address}
             onChange={(e) => onChange({ ...value, address: e.target.value })}
@@ -466,10 +467,10 @@ export default function InvestmentLocationPicker({
         </div>
 
         <div>
-          <label className="text-zinc-400 font-semibold mb-1 block">
+          <label htmlFor={`${fieldId}-city-municipality`} className="text-zinc-400 font-semibold mb-1 block">
             City / Municipality
           </label>
-          <input
+          <input id={`${fieldId}-city-municipality`}
             type="text"
             value={value.city}
             onChange={(e) => onChange({ ...value, city: e.target.value })}
@@ -479,10 +480,10 @@ export default function InvestmentLocationPicker({
         </div>
 
         <div>
-          <label className="text-zinc-400 font-semibold mb-1 block">
+          <label htmlFor={`${fieldId}-country`} className="text-zinc-400 font-semibold mb-1 block">
             Country
           </label>
-          <input
+          <input id={`${fieldId}-country`}
             type="text"
             value={value.country}
             onChange={(e) => onChange({ ...value, country: e.target.value })}

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { Money } from "@/shared/components/ui/Money";
 import { currencySymbol } from "@/shared/lib/currency";
 
@@ -31,6 +31,7 @@ export function RevenueProjector({
   onExtraGuestRateChange,
   onPreview,
 }: RevenueProjectorProps) {
+  const fieldId = useId();
   return (
     <aside className="w-full xl:w-80 shrink-0 border-l border-white/5 bg-surface flex flex-col shadow-2xl z-10">
       <div className="p-6 border-b border-white/5">
@@ -66,11 +67,15 @@ export function RevenueProjector({
             </p>
           </div>
           <div>
-            <label className="text-[10px] text-text-muted block mb-2">
+            <label
+              htmlFor={`${fieldId}-expected-booking-rate`}
+              className="text-[10px] text-text-muted block mb-2"
+            >
               Expected Booking Rate (%)
             </label>
             <div className="flex items-center gap-3">
               <input
+                id={`${fieldId}-expected-booking-rate`}
                 type="range"
                 min="0"
                 max="100"

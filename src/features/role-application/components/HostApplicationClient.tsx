@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import { useApplyRole } from "@/features/role-application/hooks/useApplyRole";
 import { Globe, ShieldCheck, MapPin, Link as LinkIcon } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +41,7 @@ const INPUT =
   "w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-white/30 focus:outline-none focus:border-[#5C62D6]/50 focus:bg-white/10 transition-colors";
 
 export default function HostApplicationClient() {
+  const fieldId = useId();
   const { mutate: applyRole, isPending } = useApplyRole();
   // Picked as country → state → city; saved as one "City, State, Country"
   // string in `formData.location`, which is what the application stores.
@@ -183,8 +184,11 @@ export default function HostApplicationClient() {
         }
       >
         <div className="space-y-2">
-          <label className={LABEL}>Bio / Experience *</label>
+          <label htmlFor={`${fieldId}-bio-experience`} className={LABEL}>
+            Bio / Experience *
+          </label>
           <textarea
+            id={`${fieldId}-bio-experience`}
             required
             name="bio"
             value={formData.bio}
@@ -196,31 +200,39 @@ export default function HostApplicationClient() {
         </div>
 
         <div className="space-y-2">
-          <label className={`${LABEL} flex items-center gap-2`}>
+          <span
+            id={`${fieldId}-base-location-label`}
+            className={`${LABEL} flex items-center gap-2`}
+          >
             <MapPin size={16} className="text-white/40" />
             Base Location *
-          </label>
-          <CascadingLocationFields
-            value={place}
-            onChange={(next) => {
-              setPlace(next);
-              setFormData((prev) => ({
-                ...prev,
-                location: [next.city, next.state, next.country]
-                  .filter(Boolean)
-                  .join(", "),
-              }));
-            }}
-          />
+          </span>
+          <div role="group" aria-labelledby={`${fieldId}-base-location-label`}>
+            <CascadingLocationFields
+              value={place}
+              onChange={(next) => {
+                setPlace(next);
+                setFormData((prev) => ({
+                  ...prev,
+                  location: [next.city, next.state, next.country]
+                    .filter(Boolean)
+                    .join(", "),
+                }));
+              }}
+            />
+          </div>
         </div>
 
         <div className="space-y-2">
-          <label className={LABEL}>Years of Experience</label>
+          <label htmlFor={`${fieldId}-years-of-experience`} className={LABEL}>
+            Years of Experience
+          </label>
           <FieldControl invalid={!!experienceMessage}>
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-white/40">
               <ShieldCheck size={18} />
             </div>
             <input
+              id={`${fieldId}-years-of-experience`}
               type="text"
               inputMode="numeric"
               name="experience"
