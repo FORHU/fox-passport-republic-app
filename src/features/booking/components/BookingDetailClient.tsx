@@ -27,6 +27,7 @@ import { publicEventsOn } from "@/features/booking/lib/publicEvents";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { isMidnight, lastDayOf } from "@/shared/lib/bookingDates";
 import { formatCurrency } from "@/shared/lib/currency";
+import { invoiceLines } from "@/features/booking/lib/invoiceLines";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
@@ -95,6 +96,7 @@ export default function BookingDetailClient({
   messageAction,
   groupChat,
   personalQr,
+  bookedItems,
 }: {
   bookingId: string;
   /** Composed at the app layer: this feature doesn't import `messages`. */
@@ -103,6 +105,8 @@ export default function BookingDetailClient({
   groupChat?: React.ReactNode;
   /** The viewer's own QR, for a guest who is going (app#607). */
   personalQr?: (userId: string) => React.ReactNode;
+  /** The items of an unpaid event booking, to add to or take from. */
+  bookedItems?: (eventId: string) => React.ReactNode;
 }) {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -262,6 +266,7 @@ export default function BookingDetailClient({
   const subtotalAmount = Number(booking.event?.itemsTotal ?? 0);
   const hostMarkupAmount = Number(booking.event?.hostMarkupAmount ?? 0);
   const platformFeeAmount = Number(booking.event?.platformFeeAmount ?? 0);
+  const processingFeeAmount = Number(booking.event?.processingFeeAmount ?? 0);
   const hasBreakdown = subtotalAmount > 0;
 
   // `booking.totalAmount` is the server-computed Event total (items ×
@@ -272,24 +277,11 @@ export default function BookingDetailClient({
   const displayTotal =
     totalPaid > 0 ? totalPaid : Number(booking.totalAmount) || 0;
 
-  const invoiceLineItems = [
-    ...(booking.venueTransactions ?? []).map((tx: any) => ({
-      label: tx.venue?.name || "Venue Reservation",
-      amount: Number(tx.agreedPrice),
-    })),
-    ...(booking.assetTransactions ?? []).map((tx: any) => ({
-      label: tx.asset?.name || "Gear Rental",
-      amount: Number(tx.agreedPrice),
-    })),
-    ...(booking.serviceTransactions ?? []).map((tx: any) => ({
-      label: tx.service?.name || "Talent Service",
-      amount: Number(tx.agreedPrice),
-    })),
-  ];
-
   // Only the citizen who made the booking can cancel it — the host/organizer
   // viewing the same booking gets "Unauthorized" from the API if they try.
   const isOwner = !!user?.id && user.id === booking.userId;
+  // Whole prices for the customer; the event's side sees the split.
+  const invoice = invoiceLines(booking, displayTotal, isOwner);
   // Invited to it, not running it: what it cost is the booker's business, and
   // the event's inbox isn't theirs to write from.
   const isInvitedGuest =
@@ -613,7 +605,10 @@ export default function BookingDetailClient({
           {groupChat}
 
           {isOwner && (
-            <BookingProblemCard bookingId={booking.id} status={booking.status} />
+            <BookingProblemCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
           )}
 
           {isOwner && publicEventsOn() && (
@@ -699,8 +694,8 @@ export default function BookingDetailClient({
               </div>
 
               <div className="space-y-3 border-t border-white/10 pt-4">
-                {(invoiceLineItems.length > 0
-                  ? invoiceLineItems
+                {(invoice.lines.length > 0
+                  ? invoice.lines
                   : [
                       {
                         label: eventName,
@@ -717,32 +712,46 @@ export default function BookingDetailClient({
                 ))}
               </div>
 
-              <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
-                {hasBreakdown && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Subtotal</span>
-                    <span className="text-white">
-                      {formatCurrency(subtotalAmount)}
-                    </span>
-                  </div>
-                )}
-                {hostMarkupAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Host Markup</span>
-                    <span className="text-white">
-                      {formatCurrency(hostMarkupAmount)}
-                    </span>
-                  </div>
-                )}
-                {platformFeeAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Platform Fee</span>
-                    <span className="text-white">
-                      {formatCurrency(platformFeeAmount)}
-                    </span>
-                  </div>
-                )}
-              </div>
+              {invoice.allIncluded ? (
+                <p className="mt-4 text-xs text-text-muted">
+                  All fees are included.
+                </p>
+              ) : (
+                <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
+                  {hasBreakdown && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Subtotal</span>
+                      <span className="text-white">
+                        {formatCurrency(subtotalAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {hostMarkupAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Host Markup</span>
+                      <span className="text-white">
+                        {formatCurrency(hostMarkupAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {platformFeeAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Platform Fee</span>
+                      <span className="text-white">
+                        {formatCurrency(platformFeeAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {processingFeeAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Processing Fee</span>
+                      <span className="text-white">
+                        {formatCurrency(processingFeeAmount)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="border-t border-dashed border-white/20 mt-4 pt-4 flex justify-between items-end">
                 <div>
@@ -764,6 +773,14 @@ export default function BookingDetailClient({
           {isOwner && booking.status === "pending" && (
             <SupplierWithdrawalPriceReviewCard bookingId={booking.id} />
           )}
+          {isOwner &&
+            booking.status === "pending" &&
+            !isDirectVenueBooking &&
+            !hasStarted &&
+            booking.event?.id &&
+            bookedItems && (
+              <div className="mt-6">{bookedItems(booking.event.id)}</div>
+            )}
           {isOwner && booking.status === "pending" && (
             <BookingBalanceCard
               booking={booking}
@@ -856,7 +873,9 @@ export default function BookingDetailClient({
                 queryClient.setQueryData(editRequestQueryKey, updated);
                 // The booking has its new dates, guests and total.
                 if (updated.appliedAt) {
-                  queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+                  queryClient.invalidateQueries({
+                    queryKey: ["user-bookings"],
+                  });
                 }
               }}
             />

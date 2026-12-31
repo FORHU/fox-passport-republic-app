@@ -63,6 +63,11 @@ export interface PaymentLineItem {
   providerName: string;
   amount: number;
   discountAmount: number;
+  /** The booked line this is, on an event priced line by line. */
+  sourceId?: string;
+  /** What this line adds to the total, every fee included. Absent on an
+   *  event booked before prices were stored line by line. */
+  lineTotal?: number;
 }
 
 export interface PaymentSummaryResponse {
@@ -72,6 +77,8 @@ export interface PaymentSummaryResponse {
   subtotalAmount: number;
   discountAmount: number;
   platformFeeAmount: number;
+  commissionAmount?: number;
+  processingFeeAmount?: number;
   grossAmount: number;
 }
 

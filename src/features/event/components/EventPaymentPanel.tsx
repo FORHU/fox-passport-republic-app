@@ -87,6 +87,12 @@ export function EventPaymentPanel({
   const formatCurrency = (amount: number) =>
     formatMoney(amount, summary?.currency);
 
+  // Each item already carries its share of every fee, so the items add up to
+  // the total and there are no fee rows to explain.
+  const allIncluded =
+    !!summary?.items.length &&
+    summary.items.every((item) => item.lineTotal != null);
+
   const errorMessage = (checkoutError as any)?.response?.data?.message;
 
   return (
@@ -148,7 +154,7 @@ export function EventPaymentPanel({
                     </div>
                     <div className="text-right shrink-0">
                       <span className="text-sm text-white/80 block">
-                        {formatCurrency(item.amount)}
+                        {formatCurrency(item.lineTotal ?? item.amount)}
                       </span>
                       {item.discountAmount > 0 && (
                         <span className="text-xs text-green-400 block">
@@ -163,27 +169,32 @@ export function EventPaymentPanel({
             </div>
           )}
 
-          <div className="flex justify-between text-sm text-white/60">
-            <span>Subtotal</span>
-            <span>{formatCurrency(summary.subtotalAmount)}</span>
-          </div>
-
-          {summary.discountAmount > 0 && (
-            <div className="space-y-0.5">
-              <div className="flex justify-between text-sm text-green-400">
-                <span>Voucher Discount</span>
-                <span>-{formatCurrency(summary.discountAmount)}</span>
+          {!allIncluded && (
+            <>
+              <div className="flex justify-between text-sm text-white/60">
+                <span>Subtotal</span>
+                <span>{formatCurrency(summary.subtotalAmount)}</span>
               </div>
-              <p className="text-[10px] text-white/40">
-                Platform fee discount applied • Foxer payout is 100% preserved.
-              </p>
-            </div>
-          )}
 
-          <div className="flex justify-between text-sm text-white/60">
-            <span>Platform Fee</span>
-            <span>{formatCurrency(summary.platformFeeAmount)}</span>
-          </div>
+              {summary.discountAmount > 0 && (
+                <div className="space-y-0.5">
+                  <div className="flex justify-between text-sm text-green-400">
+                    <span>Voucher Discount</span>
+                    <span>-{formatCurrency(summary.discountAmount)}</span>
+                  </div>
+                  <p className="text-[10px] text-white/40">
+                    Platform fee discount applied • Foxer payout is 100%
+                    preserved.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-between text-sm text-white/60">
+                <span>Platform Fee</span>
+                <span>{formatCurrency(summary.platformFeeAmount)}</span>
+              </div>
+            </>
+          )}
 
           <div className="h-px bg-white/10 my-4" />
 
@@ -191,9 +202,15 @@ export function EventPaymentPanel({
             <span>Total</span>
             <span>{formatCurrency(summary.grossAmount)}</span>
           </div>
+          {allIncluded && (
+            <p className="-mt-4 mb-6 text-xs text-white/40">
+              All fees are included.
+            </p>
+          )}
 
           <div className="mb-6 space-y-2">
-            {availableCoinVouchers.filter((v) => !appliedVouchers.includes(v)).length > 0 && (
+            {availableCoinVouchers.filter((v) => !appliedVouchers.includes(v))
+              .length > 0 && (
               <div className="mb-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
                 <span className="text-[11px] text-white/50 block mb-1.5 font-medium">
                   Your redeemed Coin Vouchers:

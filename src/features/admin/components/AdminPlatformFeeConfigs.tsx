@@ -8,7 +8,8 @@ import {
   TransactionType,
   FeeCategory,
   TRANSACTION_TYPES,
-  FEE_CATEGORIES,
+  TRANSACTION_TYPE_LABEL,
+  categoriesFor,
   fetchPlatformFeeConfigs,
   createPlatformFeeConfig,
   updatePlatformFeeConfig,
@@ -16,6 +17,7 @@ import {
   previewPlatformFeeConfig,
 } from "@/shared/api/platform-fee-configs";
 import AuditHistoryPanel from "./AuditHistoryPanel";
+import AdminFeeSettings from "./AdminFeeSettings";
 
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
@@ -54,7 +56,9 @@ function Empty() {
 
 function describeScope(rule: PlatformFeeConfig): string {
   const parts = [
-    rule.transactionType ?? "any transaction",
+    rule.transactionType
+      ? (TRANSACTION_TYPE_LABEL[rule.transactionType] ?? rule.transactionType)
+      : "any transaction",
     rule.category ?? "any category",
     rule.subcategory ?? null,
   ].filter(Boolean);
@@ -203,9 +207,12 @@ function FeeRuleModal({
               <select
                 id={`${fieldId}-transaction-type`}
                 value={transactionType}
-                onChange={(e) =>
-                  setTransactionType(e.target.value as TransactionType | "")
-                }
+                onChange={(e) => {
+                  setTransactionType(e.target.value as TransactionType | "");
+                  // The categories differ by type.
+                  setCategory("");
+                  setSubcategory("");
+                }}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-sm text-white focus:border-accent/40 outline-none transition-all"
               >
                 <option className="bg-surface text-white" value="">
@@ -213,7 +220,7 @@ function FeeRuleModal({
                 </option>
                 {TRANSACTION_TYPES.map((t) => (
                   <option className="bg-surface text-white" key={t} value={t}>
-                    {t}
+                    {TRANSACTION_TYPE_LABEL[t]}
                   </option>
                 ))}
               </select>
@@ -236,7 +243,7 @@ function FeeRuleModal({
                 <option className="bg-surface text-white" value="">
                   Any (wildcard)
                 </option>
-                {FEE_CATEGORIES.map((c) => (
+                {categoriesFor(transactionType).map((c) => (
                   <option className="bg-surface text-white" key={c} value={c}>
                     {c}
                   </option>
@@ -252,7 +259,8 @@ function FeeRuleModal({
             >
               Subcategory{" "}
               <span className="normal-case font-normal text-white/25">
-                — not yet read by any pricing calculation, reserved for later
+                — only for Event items: the listing&apos;s category, like
+                catering
               </span>
             </label>
             <input
@@ -371,7 +379,7 @@ function FeeRuleModal({
 function PreviewTool() {
   const fieldId = useId();
   const [transactionType, setTransactionType] =
-    useState<TransactionType>("event");
+    useState<TransactionType>("event_item");
   const [category, setCategory] = useState<FeeCategory | "">("");
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<PlatformFeeConfig | null | undefined>(
@@ -417,14 +425,15 @@ function PreviewTool() {
           <select
             id={`${fieldId}-transaction-type`}
             value={transactionType}
-            onChange={(e) =>
-              setTransactionType(e.target.value as TransactionType)
-            }
+            onChange={(e) => {
+              setTransactionType(e.target.value as TransactionType);
+              setCategory("");
+            }}
             className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-accent/40 outline-none"
           >
             {TRANSACTION_TYPES.map((t) => (
               <option className="bg-surface text-white" key={t} value={t}>
-                {t}
+                {TRANSACTION_TYPE_LABEL[t]}
               </option>
             ))}
           </select>
@@ -445,7 +454,7 @@ function PreviewTool() {
             <option className="bg-surface text-white" value="">
               Any
             </option>
-            {FEE_CATEGORIES.map((c) => (
+            {categoriesFor(transactionType).map((c) => (
               <option className="bg-surface text-white" key={c} value={c}>
                 {c}
               </option>
@@ -488,7 +497,6 @@ export default function AdminPlatformFeeConfigs() {
   const [historyId, setHistoryId] = useState<string | null>(null);
 
   const load = async () => {
-    setLoading(true);
     try {
       const data = await fetchPlatformFeeConfigs(includeInactive);
       setRules(data);
@@ -564,14 +572,16 @@ export default function AdminPlatformFeeConfigs() {
 
   return (
     <div className="space-y-6">
+      <AdminFeeSettings onSaved={load} />
+
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-xl font-display font-bold text-white">
-            Platform Fees
+            Fee rules
           </h2>
           <p className="text-white/40 text-sm mt-0.5">
-            Fee rules the Central Payment pricing engine resolves at checkout,
-            most specific wins.
+            Every rule behind the fees above. Add one for a single category or
+            for a set time; the most specific rule wins.
           </p>
         </div>
         <div className="flex items-center gap-3">
