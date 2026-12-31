@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { EventTemplateDetail } from "@/features/event/api/event-templates";
 import type { LiveService } from "@/features/venue/hooks/useExperienceBuilderData";
 import {
@@ -9,6 +10,7 @@ import {
   packageNeeds,
   providersFrom,
 } from "@/app/event/[eventId]/_components/customExperience";
+import { fetchPackageExtraPrices } from "@/features/event/api/marketplaceItems";
 import { CustomExperienceBuilderModal } from "@/app/event/[eventId]/_components/CustomExperienceBuilderModal";
 
 /**
@@ -44,6 +46,7 @@ const ITEMS: LiveService[] = [
     ownerId: "marco",
     ownerName: "Marco Santos",
     price: 5000,
+    kind: "service",
   }),
   item({
     id: "gear-lights",
@@ -66,6 +69,10 @@ vi.mock("@/features/venue/hooks/useExperienceBuilderData", () => ({
     },
     isLoading: false,
   }),
+}));
+
+vi.mock("@/features/event/api/marketplaceItems", () => ({
+  fetchPackageExtraPrices: vi.fn(async () => new Map()),
 }));
 
 const template = {
@@ -136,13 +143,53 @@ describe("custom experience helpers (app#467)", () => {
 describe("CustomExperienceBuilderModal (app#467)", () => {
   const open = () =>
     render(
-      <CustomExperienceBuilderModal
-        isOpen
-        onClose={() => {}}
-        venuePrice={30000}
-        template={template}
-      />,
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <CustomExperienceBuilderModal
+          isOpen
+          onClose={() => {}}
+          venuePrice={30000}
+          template={template}
+        />
+      </QueryClientProvider>,
     );
+
+  it("adds what the API says an extra costs, fees included", async () => {
+    // The Supplier earns 5,000; the customer pays 5,900.
+    vi.mocked(fetchPackageExtraPrices).mockImplementation(
+      async (_template, kind) =>
+        new Map(
+          kind === "service"
+            ? [
+                [
+                  "svc-photo",
+                  { itemId: "svc-photo", currency: "PHP", amount: 5900 },
+                ],
+              ]
+            : [],
+        ),
+    );
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "See services (1)" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Golden Hour Photos.*5,900/ }),
+    );
+    // In the sidebar and in the phone bar.
+    expect(screen.getAllByText("₱35,900.00")).toHaveLength(2);
+    expect(screen.queryByText(/5,000/)).toBeNull();
+  });
+
+  it("shows no total when an extra's full price isn't known", async () => {
+    vi.mocked(fetchPackageExtraPrices).mockRejectedValue(new Error("down"));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "See services (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: /Golden Hour Photos/ }));
+    // The extra's own line, and both totals.
+    expect(await screen.findAllByText("To be confirmed")).toHaveLength(3);
+  });
 
   it("starts from the package: its provider chosen, its kind needed", () => {
     open();

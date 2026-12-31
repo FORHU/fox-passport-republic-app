@@ -18,6 +18,7 @@ import {
 } from "@/shared/api/platform-fee-configs";
 import AuditHistoryPanel from "./AuditHistoryPanel";
 import AdminFeeSettings from "./AdminFeeSettings";
+import AdminServiceFee from "./AdminServiceFee";
 
 import { toast } from "sonner";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
@@ -572,6 +573,7 @@ export default function AdminPlatformFeeConfigs() {
 
   return (
     <div className="space-y-6">
+      <AdminServiceFee onChanged={load} />
       <AdminFeeSettings onSaved={load} />
 
       <div className="flex items-center justify-between gap-4 flex-wrap">

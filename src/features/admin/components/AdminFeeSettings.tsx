@@ -32,6 +32,7 @@ function FeeRow({
   const text = draft ?? (now == null ? "" : String(now));
   const value = parsePercent(text);
   const changed = draft !== null && value !== now;
+  const replaced = setting.inForce === false;
 
   const save = useMutation({
     mutationFn: (percentage: number) => saveFeeSetting(setting.key, percentage),
@@ -76,8 +77,12 @@ function FeeRow({
           {setting.label}
         </label>
         <p className="text-xs text-white/40">
-          {HINT[setting.key] ? `${HINT[setting.key]}. ` : ""}
-          {setting.rule || setting.defaultPercentage == null
+          {replaced
+            ? "Only for bookings made before the service fee. "
+            : HINT[setting.key]
+              ? `${HINT[setting.key]}. `
+              : ""}
+          {replaced || setting.rule || setting.defaultPercentage == null
             ? null
             : "Standard rate, not changed yet."}
           {setting.fixedAmount
@@ -91,8 +96,9 @@ function FeeRow({
           type="text"
           inputMode="decimal"
           value={text}
+          disabled={replaced}
           onChange={(e) => setDraft(e.target.value)}
-          className="w-20 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-right text-sm text-white outline-none focus:border-accent/40"
+          className="w-20 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-right text-sm text-white outline-none focus:border-accent/40 disabled:opacity-40"
         />
         <span className="text-sm text-white/60">%</span>
         <button
@@ -121,7 +127,7 @@ export default function AdminFeeSettings({ onSaved }: { onSaved: () => void }) {
         id="fee-settings-title"
         className="text-xl font-display font-bold text-white"
       >
-        Fees
+        Separate fees
       </h2>
       <p className="mt-0.5 text-sm text-white/40">
         Customers see one price with these included. A change applies to new

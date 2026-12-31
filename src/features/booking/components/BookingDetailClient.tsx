@@ -24,6 +24,7 @@ import { BookingGuestsCard } from "./guests/BookingGuestsCard";
 import { GuestPassCard } from "./guests/GuestPassCard";
 import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
+import { isVenueBookedDirectly } from "@/features/booking/lib/directVenue";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
 import { isMidnight, lastDayOf } from "@/shared/lib/bookingDates";
 import { formatCurrency } from "@/shared/lib/currency";
@@ -312,10 +313,7 @@ export default function BookingDetailClient({
   // (asset/service items) attached to it via the ad-hoc marketplace — the
   // one case with a real per-booking price formula to reprice against. See
   // the API repo's booking-edit-request service.
-  const isDirectVenueBooking =
-    (booking.venueTransactions?.length ?? 0) === 1 &&
-    !(booking.assetTransactions?.length ?? 0) &&
-    !(booking.serviceTransactions?.length ?? 0);
+  const isDirectVenueBooking = isVenueBookedDirectly(booking);
   const hasActiveEditRequest =
     editRequest &&
     ["pending", "approved"].includes(editRequest.status) &&

@@ -2,6 +2,8 @@
 
 import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPackageExtraPrices } from "@/features/event/api/marketplaceItems";
 import {
   useExperienceBuilderData,
   type LiveService,
@@ -60,6 +62,24 @@ export function CustomExperienceBuilderModal({
 
   const { itemsByCategory } = useExperienceBuilderData(isOpen);
   const allItems: LiveService[] = Object.values(itemsByCategory).flat();
+  // What each listing adds to this package, fees included, from the API: its
+  // own price is what the Supplier earns, not what the Citizen pays.
+  const ids = (kind: LiveService["kind"]) =>
+    allItems.filter((i) => i.kind === kind).map((i) => i.id);
+  const gearIds = ids("gear");
+  const serviceIds = ids("service");
+  const { data: prices, isError: pricesFailed } = useQuery({
+    queryKey: ["packageExtraPrices", template?.id, gearIds, serviceIds],
+    queryFn: async () => {
+      const [gear, services] = await Promise.all([
+        fetchPackageExtraPrices(template!.id, "asset", gearIds),
+        fetchPackageExtraPrices(template!.id, "service", serviceIds),
+      ]);
+      return new Map([...gear, ...services]);
+    },
+    enabled: isOpen && !!template?.id && allItems.length > 0,
+  });
+  const fullPrice = (id: string) => prices?.get(id);
   const providers = providersFrom(allItems, template);
   const inPackage = packageItemIds(template);
   const needs = packageNeeds(template);
@@ -118,8 +138,20 @@ export function CustomExperienceBuilderModal({
     (i) => inPackage.has(i.id) && !selectedIds.has(i.id),
   );
   const chosenProviders = providers.filter((p) => chosenProviderIds.has(p.id));
+  // Only a complete total is shown, in the package's own currency.
+  const unpriced = extras.some((i) => {
+    const price = fullPrice(i.id);
+    return !price || price.currency.toUpperCase() !== "PHP";
+  });
   const estimate =
-    venuePrice + extras.reduce((sum, i) => sum + (i.price || 0), 0);
+    venuePrice +
+    extras.reduce((sum, i) => sum + (fullPrice(i.id)?.amount ?? 0), 0);
+  const noPrice = prices || pricesFailed ? "To be confirmed" : "...";
+  const estimateText = unpriced ? noPrice : <Money amount={estimate} />;
+  const extraPrice = (id: string) => {
+    const price = fullPrice(id);
+    return price ? <Money amount={price.amount} from={price.currency} /> : null;
+  };
   const email = customRequestEmail({
     template,
     items: allItems,
@@ -181,7 +213,7 @@ export function CustomExperienceBuilderModal({
           <div className="flex justify-between items-start gap-2">
             <h4 className="font-bold text-white text-sm">{svc.name}</h4>
             <span className="text-xs font-bold text-accent shrink-0">
-              <Money amount={svc.price} />
+              {!inPackage.has(svc.id) && extraPrice(svc.id)}
             </span>
           </div>
           <p className="text-[11px] text-white/50 mt-0.5">
@@ -501,7 +533,7 @@ export function CustomExperienceBuilderModal({
                       {svc.name}
                     </span>
                     <span className="text-white font-bold">
-                      <Money amount={svc.price} />
+                      {extraPrice(svc.id) ?? noPrice}
                     </span>
                   </div>
                 ))}
@@ -543,12 +575,12 @@ export function CustomExperienceBuilderModal({
             <div className="flex justify-between items-end mb-1">
               <span className="text-sm text-text-muted">Estimate</span>
               <span className="text-3xl font-display font-bold text-accent">
-                <Money amount={estimate} />
+                {estimateText}
               </span>
             </div>
             <p className="text-[10px] text-text-muted mb-4">
-              The package plus what you added. The Event Foxer confirms the
-              final price.
+              The package plus what you added, fees included. A daily or hourly
+              item counts once. The Event Foxer confirms the final price.
             </p>
             {sendButton(
               "w-full btn-neon py-4 rounded-xl bg-white text-black font-bold text-lg hover:bg-accent transition-colors flex items-center justify-center gap-2",
@@ -566,7 +598,7 @@ export function CustomExperienceBuilderModal({
         <div>
           <p className="text-[10px] text-white/40">Estimate</p>
           <span className="text-lg font-display font-bold text-accent">
-            <Money amount={estimate} />
+            {estimateText}
           </span>
         </div>
         {sendButton(

@@ -178,25 +178,47 @@ export interface AddedItemPrice {
 /** The API prices at most this many listings in one request. */
 const PRICES_PER_REQUEST = 100;
 
-export async function fetchAddedItemPrices(
+export function fetchAddedItemPrices(
   bookingId: Id,
   kind: "asset" | "service",
   itemIds: string[],
 ): Promise<Map<string, AddedItemPrice>> {
+  return pricesOf(`/bookings/${bookingId}/items/prices`, { kind }, itemIds);
+}
+
+/**
+ * What each listing would add to a package that isn't booked yet, every fee
+ * included, for one of its own units (a day, an hour, or once).
+ */
+export function fetchPackageExtraPrices(
+  templateId: string,
+  kind: "asset" | "service",
+  itemIds: string[],
+): Promise<Map<string, { itemId: string; currency: string; amount: number }>> {
+  return pricesOf(
+    "/bookings/package-extra-prices",
+    { templateId, kind },
+    itemIds,
+  );
+}
+
+async function pricesOf<T extends { itemId: string }>(
+  path: string,
+  params: Record<string, string>,
+  itemIds: string[],
+): Promise<Map<string, T>> {
   const pages: string[][] = [];
   for (let i = 0; i < itemIds.length; i += PRICES_PER_REQUEST) {
     pages.push(itemIds.slice(i, i + PRICES_PER_REQUEST));
   }
   const answers = await Promise.all(
     pages.map((ids) =>
-      api.get(`/bookings/${bookingId}/items/prices`, {
-        params: { kind, itemIds: ids.join(",") },
-      }),
+      api.get(path, { params: { ...params, itemIds: ids.join(",") } }),
     ),
   );
   return new Map(
     answers
-      .flatMap((r) => (r.data?.data?.items ?? []) as AddedItemPrice[])
+      .flatMap((r) => (r.data?.data?.items ?? []) as T[])
       .map((price) => [price.itemId, price]),
   );
 }

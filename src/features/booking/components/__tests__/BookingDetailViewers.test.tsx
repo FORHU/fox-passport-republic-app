@@ -104,6 +104,39 @@ describe("BookingDetailClient by viewer", () => {
     expect(screen.queryByText("Invoice")).toBeNull();
   });
 
+  it("offers adding items to a package that only has a venue, not to a venue alone", async () => {
+    const line = { id: "l1", venueId: "v1", venue: { name: "Sky Hall" } };
+    const show = (event: object) => {
+      h.fetch.mockResolvedValue({
+        ...booking,
+        status: "pending",
+        venueTransactions: [line],
+        event: { ...booking.event, ...event },
+      });
+      h.user = { id: "booker" };
+      return render(
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <BookingDetailClient
+            bookingId="b1"
+            messageAction={() => null}
+            personalQr={() => null}
+            bookedItems={(id: string) => <p>Items of {id}</p>}
+          />
+        </QueryClientProvider>,
+      );
+    };
+    const view = show({ templateId: "t1" });
+    expect(await screen.findByText("Items of e1")).toBeVisible();
+    view.unmount();
+    show({ templateId: null });
+    await screen.findByRole("heading", { name: "Garden lunch", level: 1 });
+    expect(screen.queryByText("Items of e1")).toBeNull();
+  });
+
   it("tries again for real after a failure", async () => {
     h.fetch.mockRejectedValueOnce(new Error("Network Error"));
     open("booker");

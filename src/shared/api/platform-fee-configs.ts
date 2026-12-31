@@ -147,6 +147,8 @@ export interface FeeSetting {
   /** What applies when no admin has set it. */
   defaultPercentage: number | null;
   rule: { id: string; name: string } | null;
+  /** False when the service fee charges new bookings instead of this fee. */
+  inForce?: boolean;
 }
 
 export async function fetchFeeSettings(): Promise<FeeSetting[]> {
