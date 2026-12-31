@@ -3,6 +3,7 @@
 import React, {
   useState,
   useCallback,
+  useEffect,
   forwardRef,
   useImperativeHandle,
   useRef,
@@ -15,6 +16,9 @@ import {
 import PaymentConfirmationModal from "./PaymentConfirmationModal";
 import { PaymentProcessingNotice } from "./PaymentNotComplete";
 import { formatCurrency } from "@/shared/lib/currency";
+
+/** How long the card form may take before the customer is told it's stuck. */
+const LOAD_WAIT_MS = 15_000;
 
 interface StripePaymentFormProps {
   totalAmount: number;
@@ -54,6 +58,16 @@ const StripePaymentForm = forwardRef<
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [stillProcessing, setStillProcessing] = useState(false);
   const confirmationApproved = useRef(false);
+  const [formReady, setFormReady] = useState(false);
+  const [loadIsSlow, setLoadIsSlow] = useState(false);
+
+  // Stripe's script can be blocked or never answer, and then nothing reports an
+  // error: the customer would see an empty form and a button that does nothing.
+  useEffect(() => {
+    if (formReady) return;
+    const timer = setTimeout(() => setLoadIsSlow(true), LOAD_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [formReady]);
 
   const handleSubmit = useCallback(
     async (e?: React.FormEvent) => {
@@ -83,8 +97,7 @@ const StripePaymentForm = forwardRef<
         elements,
         redirect: "if_required",
         confirmParams: {
-          return_url:
-            returnUrl ?? `${window.location.origin}/checkout/success`,
+          return_url: returnUrl ?? `${window.location.origin}/checkout/success`,
         },
       });
 
@@ -119,6 +132,7 @@ const StripePaymentForm = forwardRef<
       <div className="stripe-elements-container">
         <PaymentElement
           options={{ layout: "tabs" }}
+          onReady={() => setFormReady(true)}
           onLoadError={(event) => {
             const message =
               event.error?.message ||
@@ -128,6 +142,16 @@ const StripePaymentForm = forwardRef<
           }}
         />
       </div>
+
+      {loadIsSlow && !formReady && !errorMessage && (
+        <p
+          role="alert"
+          className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-400 text-sm"
+        >
+          The payment form isn&apos;t loading, so nothing has been paid on this
+          page. Check your connection and refresh.
+        </p>
+      )}
 
       {errorMessage && (
         <div className="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl p-4">
