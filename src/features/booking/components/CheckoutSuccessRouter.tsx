@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import CheckoutSuccessClient from "@/features/booking/components/CheckoutSuccessClient";
 import MobileBookingSuccess from "@/features/booking/components/MobileBookingSuccess";
@@ -12,12 +12,14 @@ import { CentralPaymentStatusClient } from "@/shared/components/payment/CentralP
 export function CheckoutSuccessRouter() {
   const searchParams = useSearchParams();
   const invoiceId = searchParams.get("invoiceId");
+  const [returned, setReturned] = useState(false);
 
   if (invoiceId) {
     return <CentralPaymentStatusClient invoiceId={invoiceId} />;
   }
 
   const unfinished = unfinishedPayment(searchParams.get("redirect_status"));
+  if (returned) return <PaymentNotComplete status="returned" />;
   if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (
@@ -28,7 +30,7 @@ export function CheckoutSuccessRouter() {
       </div>
       {/* Desktop view */}
       <div className="hidden lg:block">
-        <CheckoutSuccessClient />
+        <CheckoutSuccessClient onReturned={() => setReturned(true)} />
       </div>
     </>
   );

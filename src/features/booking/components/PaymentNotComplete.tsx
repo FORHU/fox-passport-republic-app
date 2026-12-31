@@ -32,31 +32,37 @@ export function PaymentProcessingNotice() {
   );
 }
 
+const HEADINGS = {
+  processing: "Payment is being processed",
+  failed: "Payment not completed",
+  returned: "Your payment is being returned",
+};
+
 /**
  * What a success page shows when Stripe sent the customer back without a
- * finished payment (app#644). Those pages used to say "Confirmed" anyway.
+ * finished payment (app#644), or the payment is given back (`returned`).
+ * Those pages used to say "Confirmed" anyway.
  */
 export default function PaymentNotComplete({
   status,
 }: {
-  status: "processing" | "failed";
+  status: keyof typeof HEADINGS;
 }) {
   return (
     <div className="bg-background text-text-main min-h-screen font-body">
       <LandingHeader />
       <main className="mx-auto max-w-xl px-4 pt-32 pb-28 text-center">
         <h1 className="mb-4 font-display text-3xl font-bold text-white">
-          <FocusOnMount>{status === "processing"
-            ? "Payment is being processed"
-            : "Payment not completed"}</FocusOnMount>
+          <FocusOnMount>{HEADINGS[status]}</FocusOnMount>
         </h1>
         {status === "processing" ? (
           <PaymentProcessingNotice />
         ) : (
           <>
             <p className="mb-6 text-text-muted">
-              We couldn&apos;t confirm a payment, so this booking isn&apos;t
-              confirmed. Open it in My Bookings to see its status and pay.
+              {status === "returned"
+                ? "This booking was already paid, or was cancelled before this payment went through. You're getting all of this payment back. Open My Bookings to see the booking's status."
+                : "We couldn't confirm a payment, so this booking isn't confirmed. Open it in My Bookings to see its status and pay."}
             </p>
             <Link
               href="/booking"

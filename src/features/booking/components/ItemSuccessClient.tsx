@@ -13,6 +13,7 @@ import LandingHeader from "@/shared/components/layout/LandingHeader";
 import PaymentNotComplete, {
   unfinishedPayment,
 } from "@/features/booking/components/PaymentNotComplete";
+import { isPaymentReturned } from "@/features/booking/lib/payment";
 import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 export default function ItemSuccessClient() {
@@ -32,6 +33,7 @@ export default function ItemSuccessClient() {
     reset,
   } = useItemBookingStore();
   const confirmed = useRef(false);
+  const [returned, setReturned] = useState(false);
 
   useEffect(() => {
     if (confirmed.current) return;
@@ -46,7 +48,10 @@ export default function ItemSuccessClient() {
       confirmed.current = true;
       const confirm =
         itemType === "service" ? confirmServiceBooking : confirmAssetBooking;
-      confirm(bookingId, paymentIntentId, totalAmount).catch(() => {});
+      confirm(bookingId, paymentIntentId, totalAmount).catch((err) => {
+        // Anything else is settled by the webhook.
+        if (isPaymentReturned(err)) setReturned(true);
+      });
     }
   }, []);
 
@@ -73,6 +78,7 @@ export default function ItemSuccessClient() {
   const unfinished = searchParams.get("payment_intent")
     ? unfinishedPayment(searchParams.get("redirect_status") ?? "unknown")
     : "failed";
+  if (returned) return <PaymentNotComplete status="returned" />;
   if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (

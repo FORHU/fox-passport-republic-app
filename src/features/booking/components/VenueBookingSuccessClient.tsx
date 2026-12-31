@@ -8,11 +8,13 @@ import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { isPaymentReturned } from "@/features/booking/lib/payment";
 import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 
 export default function VenueBookingSuccessClient() {
   const searchParams = useSearchParams();
   const confirmed = useRef(false);
+  const [returned, setReturned] = useState(false);
 
   const bookingId = searchParams.get("bookingId");
   const totalParam = searchParams.get("total");
@@ -33,12 +35,16 @@ export default function VenueBookingSuccessClient() {
     ) {
       confirmed.current = true;
       confirmBookingPayment(bookingId, paymentIntentId, totalAmount).catch(
-        () => {},
+        (err) => {
+          // Anything else is settled by the webhook.
+          if (isPaymentReturned(err)) setReturned(true);
+        },
       );
     }
   }, []);
 
   const unfinished = unfinishedPayment(redirectStatus);
+  if (returned) return <PaymentNotComplete status="returned" />;
   if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (

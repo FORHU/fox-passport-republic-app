@@ -6,13 +6,18 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
-import { isShortPayment } from "@/features/booking/lib/payment";
+import { isPaymentReturned, isShortPayment } from "@/features/booking/lib/payment";
 import { formatCurrency } from "@/shared/lib/currency";
 import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
 
-export default function CheckoutSuccessClient() {
+export default function CheckoutSuccessClient({
+  onReturned,
+}: {
+  /** The payment was taken but is given back: nothing here is confirmed. */
+  onReturned?: () => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -40,6 +45,7 @@ export default function CheckoutSuccessClient() {
       confirmed.current = true;
       confirmBookingPayment(draftBookingId, paymentIntentId, totalAmount).catch(
         (err) => {
+          if (isPaymentReturned(err)) return onReturned?.();
           // Kept, but short of what was left: the booking stays pending and
           // its page shows what is still to pay. Anything else means the
           // webhook already confirmed it.

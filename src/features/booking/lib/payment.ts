@@ -44,6 +44,16 @@ export function paymentFailure(error: unknown): PaymentFailure {
 }
 
 /**
+ * The confirm endpoint's answers to a payment that was taken and is given back
+ * in full: the booking was already paid, or was cancelled first.
+ */
+const RETURNED = new Set(["PAID_TWICE", "PAID_AFTER_CANCELLATION"]);
+
+export function isPaymentReturned(error: unknown): boolean {
+  return RETURNED.has(apiErrorCode(error) ?? "");
+}
+
+/**
  * The confirm endpoint's answer to a payment that doesn't cover what was
  * left: it is kept, and the booking stays pending. That endpoint sends no
  * error code, so its sentence is the signal.
