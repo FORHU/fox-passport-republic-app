@@ -191,9 +191,7 @@ export default function ServiceBookingClient({
         itemId: String(service.id),
         itemName: service.name,
         itemImage: imageUrl,
-        providerName: service.ownerId
-          ? `Provider #${service.ownerId}`
-          : "Provider",
+        providerName: service.owner?.name || "Provider",
         billingRate: quote.billingRate,
         pricePerUnit: quote.unitPrice,
         totalAmount: Number(booking.totalAmount),

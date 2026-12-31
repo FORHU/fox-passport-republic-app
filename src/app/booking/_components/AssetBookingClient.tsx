@@ -180,7 +180,7 @@ export default function AssetBookingClient({ assetId }: { assetId: string }) {
         itemId: String(asset.id),
         itemName: asset.name,
         itemImage: imageUrl,
-        providerName: asset.ownerId ? `Owner #${asset.ownerId}` : "Provider",
+        providerName: asset.owner?.name || "Provider",
         billingRate: quote.billingRate,
         pricePerUnit: quote.unitPrice,
         totalAmount: Number(booking.totalAmount),

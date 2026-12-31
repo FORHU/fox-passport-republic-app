@@ -50,8 +50,36 @@ function stepsDone(status: string): boolean[] {
     case "confirmed":
       return [true, false, false];
     default:
-      return [true, false, false];
+      return [false, false, false];
   }
+}
+
+/** What became of the money of a cancelled booking, for either side. */
+function refundLine(refunds: ItemBookingRefund[], paid: boolean): string {
+  const of = (status: string) =>
+    refunds.filter((r) => r.status === status && Number(r.amount) > 0);
+  const total = (list: ItemBookingRefund[]) =>
+    formatCurrency(
+      list.reduce((sum, r) => sum + Number(r.amount), 0),
+      list[0]?.currency,
+    );
+  const sent = of("succeeded");
+  const onItsWay = refunds.filter(
+    (r) => !["succeeded", "failed"].includes(r.status) && Number(r.amount) > 0,
+  );
+  const failed = of("failed");
+  if (failed.length > 0) {
+    return `A refund of ${total(failed)} hasn't gone through yet.`;
+  }
+  if (onItsWay.length > 0) {
+    return `A refund of ${total(onItsWay)} is on its way.`;
+  }
+  if (sent.length > 0) {
+    return `${total(sent)} was refunded. Banks can take a few days to show it.`;
+  }
+  return paid
+    ? "No refund applied under the cancellation policy."
+    : "Nothing was paid.";
 }
 
 export default function FulfillmentPassClient({
@@ -114,6 +142,12 @@ export default function FulfillmentPassClient({
     try {
       const result = await cancelItemBooking(bookingType, bookingId);
       setBooking(result.booking);
+      // The answer leaves out the payment and refund this page shows.
+      const fetcher =
+        bookingType === "service" ? fetchServiceBooking : fetchAssetBooking;
+      await fetcher(bookingId)
+        .then(setBooking)
+        .catch(() => {});
     } catch (e: any) {
       alert(e?.response?.data?.message ?? e.message);
     } finally {
@@ -175,6 +209,7 @@ export default function FulfillmentPassClient({
   const done = stepsDone(status);
   const isDisputed = status === "disputed";
   const isCompleted = status === "completed";
+  const isCancelled = status === "cancelled";
   const isActive = status === "active";
   const canConfirm = status === "confirmed";
   const canDispute = ["confirmed", "active"].includes(status);
@@ -357,39 +392,41 @@ export default function FulfillmentPassClient({
                   Payment
                 </h3>
                 <span
-                  className={`h-3 w-3 rounded-full ${isDisputed ? "bg-red-400" : isCompleted ? "bg-green-400" : "bg-accent animate-pulse"}`}
+                  className={`h-3 w-3 rounded-full ${isDisputed ? "bg-red-400" : isCompleted ? "bg-green-400" : isCancelled ? "bg-white/30" : "bg-accent animate-pulse"}`}
                 />
               </div>
 
-              {/* Steps */}
-              <div className="space-y-3 mb-5 relative z-10">
-                <div className="absolute left-[7px] top-4 bottom-4 w-0.5 bg-white/10" />
-                {PAYMENT_PROTECTION_STEPS.map((step, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 relative z-10"
-                  >
+              {/* Steps: a cancelled booking has none left to reach */}
+              {!isCancelled && (
+                <div className="space-y-3 mb-5 relative z-10">
+                  <div className="absolute left-[7px] top-4 bottom-4 w-0.5 bg-white/10" />
+                  {PAYMENT_PROTECTION_STEPS.map((step, i) => (
                     <div
-                      className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
-                        done[i]
-                          ? "bg-accent border-accent"
-                          : "bg-background border-white/20"
-                      }`}
+                      key={i}
+                      className="flex items-center gap-3 relative z-10"
                     >
-                      {done[i] && (
-                        <span className="material-symbols-outlined text-[10px] text-black font-black">
-                          check
-                        </span>
-                      )}
+                      <div
+                        className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                          done[i]
+                            ? "bg-accent border-accent"
+                            : "bg-background border-white/20"
+                        }`}
+                      >
+                        {done[i] && (
+                          <span className="material-symbols-outlined text-[10px] text-black font-black">
+                            check
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${done[i] ? "text-white" : "text-white/30"}`}
+                      >
+                        {step.label}
+                      </p>
                     </div>
-                    <p
-                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${done[i] ? "text-white" : "text-white/30"}`}
-                    >
-                      {step.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {latestPayment && (
                 <div className="mb-5 rounded-2xl border border-white/10 bg-white/5 p-3 relative z-10">
@@ -483,10 +520,19 @@ export default function FulfillmentPassClient({
                     Important: only confirm once they arrive.
                   </p>
                 </>
+              ) : isCancelled ? (
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                  <p className="text-white font-bold text-sm">
+                    Booking Cancelled
+                  </p>
+                  <p className="text-text-muted text-xs mt-1">
+                    {refundLine(refunds, payments.length > 0)}
+                  </p>
+                </div>
               ) : (
                 <div className="bg-white/5 rounded-2xl p-4 text-center">
-                  <p className="text-white/40 text-xs">
-                    Awaiting payment confirmation from provider.
+                  <p className="text-text-muted text-xs">
+                    This booking hasn&apos;t been paid yet.
                   </p>
                 </div>
               )}
