@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/shared/lib/server/auth";
 import { getEvents } from "@/shared/lib/server/data";
 import HostEventsClient from "@/features/dashboard/components/HostEventsClient";
+import { CommissionCard } from "@/features/dashboard/components/CommissionCard";
 import { mapTemplateToEventItem } from "@/features/dashboard/mappers/hostDashboard";
 import { NeedsAttentionSection } from "@/features/event/components/booked/NeedsAttentionSection";
 
@@ -27,7 +28,12 @@ export default async function HostEventsPage({ searchParams }: Props) {
   return (
     <HostEventsClient
       initialEvents={hostEvents}
-      banner={<NeedsAttentionSection />}
+      banner={
+        <div className="space-y-5">
+          <NeedsAttentionSection />
+          <CommissionCard />
+        </div>
+      }
     />
   );
 }

@@ -10,11 +10,13 @@ import {
   reviewLineItem,
   browseAddableAssets,
   browseAddableServices,
+  fetchAddedItemPrices,
   type BrowsableItem,
 } from "@/features/event/api/marketplaceItems";
 import { LineItemStatusBadge } from "./LineItemStatusBadge";
 import { Money } from "@/shared/components/ui/Money";
 import { rateUnit } from "@/shared/lib/rateUnit";
+import { formatCurrency } from "@/shared/lib/currency";
 
 export interface EventLineItemsPanelProps {
   eventId: string;
@@ -66,6 +68,25 @@ export function EventLineItemsPanel({
     enabled: browseOpen,
   });
 
+  // What each listing would really add to the total: its price for this event's
+  // dates with every fee, from the API. Refetched when the total changes.
+  const browseIds = (browseItems ?? []).map((bi) => bi.id);
+  const pricesQuery = useQuery({
+    queryKey: ["addedItemPrices", bookingId, browseKind, browseIds],
+    queryFn: () => fetchAddedItemPrices(bookingId!, browseKind, browseIds),
+    enabled: browseOpen && !!bookingId && browseIds.length > 0,
+  });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey });
+    queryClient.invalidateQueries({
+      queryKey: ["eventPaymentSummary", eventId],
+    });
+    queryClient.invalidateQueries({ queryKey: ["addedItemPrices", bookingId] });
+    // The booking page this is on: its total, invoice and what is left to pay.
+    queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+  };
+
   const addMutation = useMutation({
     mutationFn: (item: BrowsableItem) => {
       setPendingActionId(item.id);
@@ -73,12 +94,10 @@ export function EventLineItemsPanel({
     },
     onSuccess: () => {
       toast.success("Added — waiting for the provider to confirm.");
-      queryClient.invalidateQueries({ queryKey });
+      refresh();
     },
     onError: (err: any) => {
-      toast.error(
-        err?.response?.data?.message || "Could not add this item.",
-      );
+      toast.error(err?.response?.data?.message || "Could not add this item.");
     },
     onSettled: () => setPendingActionId(null),
   });
@@ -91,7 +110,7 @@ export function EventLineItemsPanel({
     },
     onSuccess: () => {
       toast.success("Removed.");
-      queryClient.invalidateQueries({ queryKey });
+      refresh();
     },
     onError: (err: any) => {
       toast.error(
@@ -131,9 +150,9 @@ export function EventLineItemsPanel({
             hourglass_top
           </span>
           <p className="text-yellow-400 text-sm font-medium">
-            {blockingCount} item{blockingCount !== 1 ? "s" : ""} still
-            awaiting provider confirmation — you can pay once every item is
-            resolved, or remove it now and try something else.
+            {blockingCount} item{blockingCount !== 1 ? "s" : ""} still awaiting
+            provider confirmation — you can pay once every item is resolved, or
+            remove it now and try something else.
           </p>
         </div>
       )}
@@ -145,10 +164,7 @@ export function EventLineItemsPanel({
       ) : isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-16 rounded-xl bg-white/5 animate-pulse"
-            />
+            <div key={i} className="h-16 rounded-xl bg-white/5 animate-pulse" />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -183,7 +199,12 @@ export function EventLineItemsPanel({
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm font-bold text-white">
-                    <Money amount={item.agreedPrice} />
+                    {/* The Supplier's own price for anyone else on the event. */}
+                    {isOwner && item.chargedAmount != null ? (
+                      formatCurrency(item.chargedAmount)
+                    ) : (
+                      <Money amount={item.agreedPrice} />
+                    )}
                   </span>
                   <LineItemStatusBadge
                     status={item.status}
@@ -242,6 +263,7 @@ export function EventLineItemsPanel({
             <div className="grid sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-1">
               {browseItems.map((bi) => {
                 const isBusy = pendingActionId === bi.id;
+                const price = pricesQuery.data?.get(bi.id);
                 return (
                   <div
                     key={bi.id}
@@ -252,13 +274,24 @@ export function EventLineItemsPanel({
                         {bi.name}
                       </p>
                       <p className="text-xs text-white/40">
-                        <Money amount={bi.price} /> / {rateUnit(bi.billingRate)}
+                        {price ? (
+                          <span className="font-bold text-white">
+                            {formatCurrency(price.amount, price.currency)} in
+                            total
+                          </span>
+                        ) : (
+                          <>
+                            <Money amount={bi.price} /> /{" "}
+                            {rateUnit(bi.billingRate)}, before fees
+                          </>
+                        )}
                         {bi.ownerName ? ` · ${bi.ownerName}` : ""}
                       </p>
                     </div>
                     <button
                       onClick={() => addMutation.mutate(bi)}
-                      disabled={isBusy}
+                      disabled={isBusy || !price}
+                      aria-label={`Add ${bi.name}`}
                       className="shrink-0 h-8 px-3 rounded-full bg-accent text-black text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
                     >
                       {isBusy ? (
@@ -272,9 +305,22 @@ export function EventLineItemsPanel({
               })}
             </div>
           )}
-          <p className="text-[10px] text-white/30 mt-3">
-            Added items require the provider&apos;s confirmation before they
-            count toward your total — you&apos;ll see their status above.
+          {pricesQuery.isError && (
+            <p className="text-xs text-red-400 mt-3" role="alert">
+              Couldn&apos;t load the full prices.{" "}
+              <button
+                type="button"
+                onClick={() => pricesQuery.refetch()}
+                className="font-bold underline"
+              >
+                Try again
+              </button>
+            </p>
+          )}
+          <p className="text-xs text-white/40 mt-3">
+            Each price is for this event&apos;s dates, with all fees included.
+            It&apos;s added to your total right away, and comes off again if the
+            provider says no. You can pay once they confirm.
           </p>
         </div>
       )}

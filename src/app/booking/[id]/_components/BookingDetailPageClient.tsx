@@ -7,6 +7,7 @@ import BookingDetailClient, {
 } from "@/features/booking/components/BookingDetailClient";
 import { EventGroupChatButton } from "@/features/messages/components/EventGroupChatButton";
 import InboxMessageButton from "@/features/messages/components/InboxMessageButton";
+import { EventLineItemsPanel } from "@/features/event/components/EventLineItemsPanel";
 import MessageButton from "@/features/messages/components/MessageButton";
 
 const BUTTON =
@@ -64,6 +65,7 @@ export default function BookingDetailPageClient({
       messageAction={messageAction}
       personalQr={(userId) => <MyPersonalQr userId={userId} />}
       groupChat={<EventGroupChatButton bookingId={bookingId} />}
+      bookedItems={(eventId) => <EventLineItemsPanel eventId={eventId} />}
     />
   );
 }
