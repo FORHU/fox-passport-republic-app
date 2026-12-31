@@ -10,6 +10,7 @@ import ProviderBookingRowActions from "@/features/booking/components/ProviderBoo
 import {
   PAYOUT_SOURCE_LABEL,
   keptAmount,
+  sentAsText,
   payoutWaitText,
   type Payout,
 } from "@/features/dashboard/api/payouts";
@@ -378,6 +379,11 @@ export default function FoxerEarningsClient() {
                   {payout.status !== "paid" && payoutWaitText(payout) && (
                     <p className="text-white/60 text-xs mt-1">
                       {payoutWaitText(payout)}
+                    </p>
+                  )}
+                  {sentAsText(payout) && (
+                    <p className="text-white/60 text-xs mt-1">
+                      {sentAsText(payout)}
                     </p>
                   )}
                 </div>
