@@ -25,6 +25,7 @@ import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 type BookingType = "service" | "asset";
 
@@ -188,7 +189,6 @@ export default function FulfillmentPassClient({
   const item = isService ? booking.service : booking.asset;
   const owner = item?.owner;
   const status: string = booking.status;
-  const passId = `BK-${bookingId.slice(-5).toUpperCase()}`;
 
   const scheduledDate = new Date(
     isService ? booking.scheduledDate : booking.startDate,
@@ -273,7 +273,7 @@ export default function FulfillmentPassClient({
                   {item?.name}
                 </h1>
                 <p className="text-xs font-bold text-accent uppercase tracking-[3px]">
-                  FULFILLMENT PASS #{passId}
+                  FULFILLMENT PASS {shortBookingReference(bookingId)}
                 </p>
               </div>
               <span

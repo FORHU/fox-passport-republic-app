@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { LOGO_SRC } from "@/shared/lib/assets";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 type Props = {
   onClose?: () => void;
@@ -26,7 +27,7 @@ export default function MobileBookingSuccess({ onClose }: Props) {
       })
     : null;
   const ticketCode = draftBookingId
-    ? `FP-${draftBookingId.slice(0, 8).toUpperCase()}`
+    ? shortBookingReference(draftBookingId)
     : null;
   const bookingHref = draftBookingId
     ? `/booking/${draftBookingId}`

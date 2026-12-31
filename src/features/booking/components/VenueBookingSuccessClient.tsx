@@ -21,9 +21,6 @@ export default function VenueBookingSuccessClient() {
   const paymentIntentId = searchParams.get("payment_intent");
   const redirectStatus = searchParams.get("redirect_status");
   const totalAmount = totalParam ? Number(totalParam) : 0;
-  const [orderNumber] = useState(() =>
-    Math.floor(10000 + Math.random() * 90000),
-  );
 
   useEffect(() => {
     if (confirmed.current) return;
@@ -84,7 +81,7 @@ export default function VenueBookingSuccessClient() {
               <div className="grow flex flex-col justify-center">
                 <div className="text-accent font-bold text-xs mb-2 uppercase tracking-widest flex items-center gap-2">
                   <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse"></span>
-                  Confirmed &bull; Booking #FP-{orderNumber}
+                  Confirmed
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   Direct Venue Booking

@@ -11,6 +11,7 @@ import { formatCurrency } from "@/shared/lib/currency";
 import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 export default function CheckoutSuccessClient({
   onReturned,
@@ -31,9 +32,8 @@ export default function CheckoutSuccessClient({
     draftBookingId,
   } = useCheckoutStore();
   const confirmed = useRef(false);
-  // The real booking id, shortened — not a number made up on each render.
-  const orderNumber = draftBookingId
-    ? draftBookingId.slice(0, 8).toUpperCase()
+  const reference = draftBookingId
+    ? shortBookingReference(draftBookingId)
     : null;
 
   // Confirm payment on the backend once, using the Stripe payment_intent from the redirect URL
@@ -110,7 +110,7 @@ export default function CheckoutSuccessClient({
               <div className="grow flex flex-col justify-center">
                 <div className="text-accent font-bold text-xs mb-2 uppercase tracking-widest flex items-center gap-2">
                   <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse"></span>
-                  Confirmed{orderNumber ? ` • Order #FP-${orderNumber}` : ""}
+                  Confirmed{reference ? ` • Booking ${reference}` : ""}
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   {venueName || "Your booking"}

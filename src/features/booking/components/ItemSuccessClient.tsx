@@ -15,6 +15,7 @@ import PaymentNotComplete, {
 } from "@/features/booking/components/PaymentNotComplete";
 import { isPaymentReturned } from "@/features/booking/lib/payment";
 import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 export default function ItemSuccessClient() {
   const router = useRouter();
@@ -69,10 +70,6 @@ export default function ItemSuccessClient() {
         day: "numeric",
       })
     : "To be confirmed";
-
-  const [orderRef] = useState(
-    () => `FX-${Math.floor(10000 + Math.random() * 90000)}`,
-  );
 
   // Every way here carries Stripe's answer; without one, nothing was paid.
   const unfinished = searchParams.get("payment_intent")
@@ -141,7 +138,7 @@ export default function ItemSuccessClient() {
                   <span
                     className={`h-2 w-2 rounded-full animate-pulse inline-block ${typeBadgeBg}`}
                   />
-                  Confirmed · Order #{orderRef}
+                  Confirmed{bookingId ? ` · Booking ${shortBookingReference(bookingId)}` : ""}
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   {itemName}
