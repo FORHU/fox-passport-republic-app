@@ -31,6 +31,17 @@ export type AdminChargeback = {
     assetBookingId: string | null;
     serviceBookingId: string | null;
   } | null;
+  payer?: { id: string; name: string | null } | null;
+  /** Set when the payment bought Tokens or voice messages. */
+  purchase?: {
+    kind: "token_pack" | "voice_package";
+    tokens: number;
+    messages: number;
+  } | null;
+  /** In pesos: what was spent of it before the dispute. */
+  loss?: string | null;
+  flags?: string[];
+  needsReview?: boolean;
 };
 
 type ChargebacksResponse = {
@@ -40,6 +51,7 @@ type ChargebacksResponse = {
 
 const STATUSES: { value: string; label: string }[] = [
   { value: "all", label: "All" },
+  { value: "review", label: "To review" },
   { value: "needs_response", label: "Needs response" },
   { value: "under_review", label: "Under review" },
   { value: "won", label: "Won" },
@@ -114,7 +126,17 @@ function dateLabel(value: string) {
   });
 }
 
-function paymentLabel(payment: AdminChargeback["payment"]) {
+const FLAGS: Record<string, string> = {
+  repeated: "Several chargebacks",
+  spent_before_dispute: "Spent before the dispute",
+};
+
+function paymentLabel({ payment, purchase }: AdminChargeback) {
+  if (purchase) {
+    return purchase.kind === "token_pack"
+      ? `Purchase of ${purchase.tokens} Tokens`
+      : `Purchase of ${purchase.messages} voice messages`;
+  }
   if (!payment) return "Payment not matched";
   if (payment.invoiceId) return "Event or sponsorship payment";
   if (payment.assetBookingId) return "Gear booking payment";
@@ -135,7 +157,11 @@ export default function AdminChargebacksPanel() {
             params: {
               page,
               limit: 20,
-              ...(status === "all" ? {} : { status }),
+              ...(status === "review"
+                ? { review: true }
+                : status === "all"
+                  ? {}
+                  : { status }),
             },
           })
           .then((res) => ({
@@ -190,8 +216,8 @@ export default function AdminChargebacksPanel() {
       ) : isError ? (
         <div className="py-16 px-6 text-center text-red-400 text-sm space-y-3">
           <p>
-            {(error as { response?: { data?: { message?: string } } })
-              ?.response?.data?.message ?? "Could not load chargebacks."}
+            {(error as { response?: { data?: { message?: string } } })?.response
+              ?.data?.message ?? "Could not load chargebacks."}
           </p>
           <button
             type="button"
@@ -203,7 +229,7 @@ export default function AdminChargebacksPanel() {
         </div>
       ) : chargebacks.length === 0 ? (
         <div className="py-16 text-center text-white/30 text-sm">
-          No chargebacks.
+          {status === "review" ? "Nothing to review." : "No chargebacks."}
         </div>
       ) : (
         <ul className="divide-y divide-white/5">
@@ -234,10 +260,30 @@ export default function AdminChargebacksPanel() {
                     <span className="text-xs text-white/40">
                       {humanize(c.reason)}
                     </span>
+                    {c.flags?.map((flag) => (
+                      <span
+                        key={flag}
+                        className="px-2 py-1 rounded-full text-[10px] font-bold border bg-orange-500/10 text-orange-300 border-orange-500/20"
+                      >
+                        {FLAGS[flag] ?? humanize(flag)}
+                      </span>
+                    ))}
                   </div>
                   <p className="text-sm text-white/60">
-                    {paymentLabel(c.payment)}
+                    {paymentLabel(c)}
+                    {c.payer && ` · ${c.payer.name ?? "Name not available"}`}
                   </p>
+                  {c.loss && (
+                    <p className="text-sm text-red-300">
+                      FoxPassport loses {formatCurrency(Number(c.loss), "PHP")}{" "}
+                      on what was already spent
+                    </p>
+                  )}
+                  {c.needsReview && (
+                    <p className="text-sm text-orange-300">
+                      Needs a review: record who was responsible below.
+                    </p>
+                  )}
                   {c.evidenceDueBy && needsResponse(c.status) && (
                     <p
                       className={`text-xs font-bold ${urgent ? "text-red-400" : "text-white/50"}`}
