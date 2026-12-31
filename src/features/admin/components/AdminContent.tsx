@@ -31,6 +31,7 @@ import {
 import { useAdminData } from "@/features/admin/hooks/useAdminData";
 import { useAdminPendingVenues } from "@/features/admin/hooks/useAdminPendingVenues";
 import type { CitizensPagination } from "@/features/admin/hooks/useAdminCitizens";
+import AdminTokenLosses from "@/features/admin/components/AdminTokenLosses";
 import { SettingsComingSoon } from "@/features/admin/components/SettingsComingSoon";
 import { useAdminPendingAssets } from "@/features/admin/hooks/useAdminPendingAssets";
 import { useAdminPendingServices } from "@/features/admin/hooks/useAdminPendingServices";
@@ -197,7 +198,12 @@ export const AdminContent: React.FC<Props> = ({
 
       {activeTab === "disputes" && <AdminDisputesPanel />}
 
-      {activeTab === "chargebacks" && <AdminChargebacksPanel />}
+      {activeTab === "chargebacks" && (
+        <>
+          <AdminChargebacksPanel />
+          {hasPermission(user, "payments:read:all") && <AdminTokenLosses />}
+        </>
+      )}
 
       {activeTab === "payouts" && <AdminPayoutsPanel />}
 
