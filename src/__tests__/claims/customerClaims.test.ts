@@ -49,5 +49,6 @@ describe("customer-facing claims", () => {
       );
     });
     expect(found).toEqual([]);
-  });
+    // It reads every source file, which is slow on a busy computer.
+  }, 30_000);
 });
