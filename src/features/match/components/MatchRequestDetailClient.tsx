@@ -51,7 +51,8 @@ function QuoteCard({ quote }: { quote: MatchQuote }) {
               {l.quantity > 1 ? ` × ${l.quantity}` : ""}
             </span>
             <span className="text-white">
-              {formatCurrency(money(l.agreedPrice) * l.quantity)}
+              {/* The whole line, for every one of them. */}
+              {formatCurrency(money(l.agreedPrice))}
             </span>
           </li>
         ))}
@@ -63,12 +64,14 @@ function QuoteCard({ quote }: { quote: MatchQuote }) {
             {formatCurrency(money(quote.platformFeeAmount))}
           </dd>
         </div>
-        <div className="flex justify-between">
-          <dt className="text-text-muted">Processing fee</dt>
-          <dd className="text-white">
-            {formatCurrency(money(quote.processingFeeAmount))}
-          </dd>
-        </div>
+        {money(quote.processingFeeAmount) > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-text-muted">Processing fee</dt>
+            <dd className="text-white">
+              {formatCurrency(money(quote.processingFeeAmount))}
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between font-bold">
           <dt className="text-white">Total</dt>
           <dd className="text-accent">
