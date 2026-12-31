@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   params: new URLSearchParams(),
   confirmPayment: vi.fn(),
   confirmService: vi.fn(),
+  confirmBooking: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => h.params,
@@ -16,9 +17,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/booking/api/bookings", () => ({
   confirmServiceBooking: h.confirmService,
   confirmAssetBooking: vi.fn(),
+  confirmBookingPayment: h.confirmBooking,
 }));
 vi.mock("@/shared/components/layout/LandingHeader", () => ({
   default: () => null,
+}));
+vi.mock("../guests/UnsavedGuestsNotice", () => ({
+  UnsavedGuestsNotice: () => null,
 }));
 vi.mock("@stripe/react-stripe-js", () => ({
   useStripe: () => ({ confirmPayment: h.confirmPayment }),
@@ -33,6 +38,9 @@ vi.mock("../PaymentConfirmationModal", () => ({
 
 import ItemSuccessClient from "../ItemSuccessClient";
 import StripePaymentForm from "../StripePaymentForm";
+import VenueBookingSuccessClient from "../VenueBookingSuccessClient";
+import { CheckoutSuccessRouter } from "../CheckoutSuccessRouter";
+import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { unfinishedPayment } from "../PaymentNotComplete";
 import { useItemBookingStore } from "@/features/booking/store/useItemBookingStore";
 
@@ -85,6 +93,51 @@ describe("gear and service success page", () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     expect(screen.queryByText(/Booked!|Amount Paid/)).toBeNull();
     expect(h.confirmService).not.toHaveBeenCalled();
+  });
+});
+
+describe("a payment that is given back", () => {
+  const refused = (code: string) => ({
+    response: { status: 409, data: { message: "You are getting it back.", code } },
+  });
+  const paid = "payment_intent=pi_2&redirect_status=succeeded";
+  const returned = () =>
+    screen.findByRole("heading", { name: "Your payment is being returned" });
+
+  it.each(["PAID_TWICE", "PAID_AFTER_CANCELLATION"])(
+    "isn't shown as a booked service (%s)",
+    async (code) => {
+      h.params = new URLSearchParams(paid);
+      h.confirmService.mockRejectedValue(refused(code));
+      render(<ItemSuccessClient />);
+      expect(await returned()).toBeInTheDocument();
+      expect(screen.queryByText("Service Booked!")).toBeNull();
+    },
+  );
+
+  it("isn't shown as a confirmed venue", async () => {
+    h.params = new URLSearchParams(`${paid}&bookingId=bk-1&total=100`);
+    h.confirmBooking.mockRejectedValue(refused("PAID_AFTER_CANCELLATION"));
+    render(<VenueBookingSuccessClient />);
+    expect(await returned()).toBeInTheDocument();
+    expect(screen.queryByText("Venue Booking Confirmed!")).toBeNull();
+  });
+
+  it("isn't shown as a confirmed event, on phones either", async () => {
+    h.params = new URLSearchParams(paid);
+    h.confirmBooking.mockRejectedValue(refused("PAID_AFTER_CANCELLATION"));
+    useCheckoutStore.setState({ draftBookingId: "bk-1", totalAmount: 100 });
+    render(<CheckoutSuccessRouter />);
+    expect(await returned()).toBeInTheDocument();
+    expect(screen.queryByText(/Confirmed/)).toBeNull();
+  });
+
+  it("keeps the booked page when the confirm call only failed", async () => {
+    h.params = new URLSearchParams(paid);
+    h.confirmService.mockRejectedValue(new Error("offline"));
+    render(<ItemSuccessClient />);
+    await waitFor(() => expect(h.confirmService).toHaveBeenCalled());
+    expect(screen.getByText("Service Booked!")).toBeInTheDocument();
   });
 });
 

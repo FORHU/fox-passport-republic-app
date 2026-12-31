@@ -13,6 +13,7 @@ import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import {
   isAwaitingAgreement,
+  isPaymentReturned,
   isShortPayment,
 } from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
@@ -74,6 +75,7 @@ export default function VenueCheckoutClient() {
     "awaiting the Venue Foxer",
   );
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [returned, setReturned] = useState(false);
   const [email, setEmail] = useState(user?.email || "");
   const [mobileNumber, setMobileNumber] = useState(user?.mobileNumber || "");
   const formRef = useRef<{ submit: () => Promise<void> }>(null);
@@ -84,6 +86,10 @@ export default function VenueCheckoutClient() {
     try {
       if (bookingId) await confirmBookingPayment(bookingId, piId, amountToPay);
     } catch (err) {
+      if (isPaymentReturned(err)) {
+        setReturned(true);
+        return false;
+      }
       if (isShortPayment(err) && bookingId) {
         toast.error(
           "This payment didn't cover the booking. It's saved; see what's left to pay.",
@@ -159,6 +165,7 @@ export default function VenueCheckoutClient() {
     [clientSecret, theme],
   );
 
+  if (returned) return <PaymentNotComplete status="returned" />;
   if (unfinishedPayment(searchParams.get("redirect_status")) === "processing")
     return <PaymentNotComplete status="processing" />;
 
