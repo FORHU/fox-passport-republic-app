@@ -57,12 +57,12 @@ export const PERK_META: Record<
   },
   host_support: {
     title: "Creator Support",
-    desc: "24/7 dedicated event manager",
+    desc: "Priority support contact",
     icon: "support_agent",
   },
   analytics_pro: {
     title: "Analytics Pro",
-    desc: "Advanced heatmaps for your venues",
+    desc: "Booking stats for your packages",
     icon: "analytics",
   },
   featured_listing: {

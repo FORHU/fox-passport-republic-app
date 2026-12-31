@@ -44,6 +44,7 @@ import { MediaTile } from "@/shared/components/ui/MediaTile";
 import { FeedVideo } from "./FeedVideo";
 import { useSuspendFeedAutoplay } from "../hooks/useFeedVideoAutoplay";
 import { isVideoUrl } from "@/shared/lib/media";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 // Single-choice voting UI — tapping an option you already picked toggles
 // your vote off (see FeedRepo.voteOnPoll), tapping another moves it there.
@@ -437,6 +438,7 @@ export function PostCard({
       {isEditing ? (
         <div className="mt-3 space-y-2">
           <textarea
+            aria-label="Edit post"
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
             rows={3}
@@ -561,7 +563,7 @@ export function PostCard({
           <span className="font-bold">Verified Venue Stamp:</span>
           <span>{post.stamp.venue?.name || post.stamp.eventName}</span>
           {post.stamp.venue?.city && (
-            <span className="text-gold/80">• {post.stamp.venue.city}</span>
+            <span className="text-gold">• {post.stamp.venue.city}</span>
           )}
         </div>
       )}
@@ -696,11 +698,11 @@ export function PostCard({
                 {post.venue.category}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1">
+            <div className="flex items-center gap-3 text-xs text-white/70 mt-1">
               <span>📍 {post.venue.city}</span>
               <span>👥 Up to {post.venue.capacity} guests</span>
               <span className="text-lime-400 font-bold">
-                <Money amount={post.venue.price} /> / {post.venue.billingRate}
+                <Money amount={post.venue.price} /> / {rateUnit(post.venue.billingRate)}
               </span>
             </div>
           </div>
@@ -724,7 +726,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -743,7 +745,7 @@ export function PostCard({
               </span>
             </div>
             <p className="text-xs text-lime-400 font-bold mt-1">
-              <Money amount={post.asset.price} /> / {post.asset.billingRate}
+              <Money amount={post.asset.price} /> / {rateUnit(post.asset.billingRate)}
             </p>
           </div>
 
@@ -766,7 +768,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -788,7 +790,7 @@ export function PostCard({
               <span>📍 {post.service.city}</span>
               <span className="text-lime-400 font-bold">
                 <Money amount={post.service.price} /> /{" "}
-                {post.service.billingRate}
+                {rateUnit(post.service.billingRate)}
               </span>
             </div>
           </div>
@@ -812,7 +814,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -830,7 +832,7 @@ export function PostCard({
                 {post.event.eventCategory}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-zinc-400 mt-1">
+            <div className="flex items-center gap-2 text-xs text-white/70 mt-1">
               <span>
                 📅 {new Date(post.event.startAt).toLocaleDateString()}
               </span>
@@ -857,7 +859,7 @@ export function PostCard({
               className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1 border border-zinc-700 transition-all"
             >
               <MessageCircle className="h-[15px] w-[15px]" strokeWidth={2} />
-              <span className="hidden sm:inline">Message</span>
+              <span className="max-sm:sr-only">Message</span>
             </button>
           </div>
         </div>
@@ -935,6 +937,7 @@ export function PostCard({
               className="h-[18px] w-[18px] shrink-0"
               strokeWidth={2}
             />
+            <span className="sr-only">Comment</span>
             <ActionCount n={commentsCount} />
           </button>
 

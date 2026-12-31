@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
@@ -110,7 +111,11 @@ export function PhotoTagEditor({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden">
+      <DialogPanel
+        label="Tag people"
+        onEscape={onClose}
+        className="w-full max-w-lg rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
           <div>
             <h3 className="text-sm font-bold text-white">Tag People</h3>
@@ -121,6 +126,7 @@ export function PhotoTagEditor({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="h-8 w-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
           >
             <X className="h-4 w-4" />
@@ -152,6 +158,7 @@ export function PhotoTagEditor({
                 <button
                   type="button"
                   onClick={() => removeTag(tag.userId)}
+                  aria-label={`Remove tag: ${tag.name}`}
                   className="h-3.5 w-3.5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -238,7 +245,7 @@ export function PhotoTagEditor({
             Done
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -11,17 +11,15 @@ describe("isEventCoordinator", () => {
         roleType: ["providerFoxer"],
       }),
     ).toBe(true);
-    // A legacy organizer role no longer counts once the API has answered.
     expect(
       isEventCoordinator({
         isEventCoordinator: false,
-        roleType: ["organizer"],
+        roleType: ["providerFoxer"],
       }),
     ).toBe(false);
   });
 
-  it("falls back to the legacy organizer role before /profile loads", () => {
-    expect(isEventCoordinator({ roleType: ["organizer"] })).toBe(true);
+  it("does not infer coordinator status from the Provider role alone", () => {
     expect(isEventCoordinator({ roleType: ["providerFoxer"] })).toBe(false);
     expect(isEventCoordinator(null)).toBe(false);
   });

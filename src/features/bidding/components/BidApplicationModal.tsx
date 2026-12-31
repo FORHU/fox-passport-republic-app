@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import React, { useEffect, useState, useId } from "react";
 import { submitBid } from "@/shared/api/bidding";
 import { toast } from "sonner";
 import { StyledSelect } from "@/shared/components/ui/StyledSelect";
@@ -18,6 +19,7 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
   onSuccess,
   services,
 }) => {
+  const fieldId = useId();
   const [selectedServiceId, setSelectedServiceId] = useState(
     services[0]?.id || "",
   );
@@ -63,22 +65,29 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 overflow-y-auto"
-      role="dialog"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 overflow-y-auto">
       <div
         className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
       ></div>
-      <div className="glass-card relative rounded-2xl border border-white/10 p-6 w-full max-w-md z-10 animate-in fade-in zoom-in-95">
+      <DialogPanel
+        label="Apply for event slot"
+        onEscape={isSubmitting ? undefined : onClose}
+        className="glass-card relative rounded-2xl border border-white/10 p-6 w-full max-w-md z-10 animate-in fade-in zoom-in-95"
+      >
         <h2 className="text-xl font-bold mb-4">Apply for Event Slot</h2>
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm text-white/70">
+            <label
+              id={`${fieldId}-which-of-your-label`}
+              htmlFor={`${fieldId}-which-of-your`}
+              className="text-sm text-white/70"
+            >
               Which of your services are you offering?
             </label>
             <StyledSelect
+              id={`${fieldId}-which-of-your`}
+              labelledBy={`${fieldId}-which-of-your-label`}
               value={selectedServiceId}
               onChange={setSelectedServiceId}
               placeholder="Select a service"
@@ -86,10 +95,14 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm text-white/70">
+            <label
+              htmlFor={`${fieldId}-proposed-price`}
+              className="text-sm text-white/70"
+            >
               Proposed Price (PHP)
             </label>
             <input
+              id={`${fieldId}-proposed-price`}
               type="number"
               placeholder="e.g. 5000"
               className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-white focus:border-accent focus:outline-none transition-colors"
@@ -98,8 +111,14 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm text-white/70">Message (Optional)</label>
+            <label
+              htmlFor={`${fieldId}-message`}
+              className="text-sm text-white/70"
+            >
+              Message (Optional)
+            </label>
             <textarea
+              id={`${fieldId}-message`}
               placeholder="Why are you a good fit?"
               className="w-full bg-white/5 border border-white/10 rounded-lg p-3 text-white min-h-[100px] focus:border-accent focus:outline-none transition-colors"
               value={message}
@@ -123,7 +142,7 @@ export const BidApplicationModal: React.FC<BidApplicationModalProps> = ({
             Submit Application
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };

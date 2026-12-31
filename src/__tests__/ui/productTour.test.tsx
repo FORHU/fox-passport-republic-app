@@ -91,7 +91,7 @@ describe("ProductTour controls", () => {
 
     act(() => startTour(KEY));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

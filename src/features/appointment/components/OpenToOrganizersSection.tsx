@@ -6,6 +6,7 @@ import { Building2, CalendarDays, Loader2, UserPlus } from "lucide-react";
 import { useOpenToOrganizers } from "../hooks/useAppointments";
 import type { AppointmentTarget } from "../api/appointments";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { isEventCoordinator } from "@/shared/lib/event-coordinator";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -22,9 +23,7 @@ function formatDate(iso: string) {
  * for anyone else, or when nothing is open.
  */
 export function OpenToOrganizersSection() {
-  const isOrganizer = useAuthStore(
-    (s) => s.user?.roleType?.includes("organizer") ?? false,
-  );
+  const isOrganizer = useAuthStore((s) => isEventCoordinator(s.user));
   const { open, offer } = useOpenToOrganizers(isOrganizer);
 
   if (!isOrganizer || !open.data) return null;

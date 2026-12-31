@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 // openGraph and twitter replace the layout's whole objects rather than merging
 // into them, so the url is repeated here. The image is app/opengraph-image.tsx.
 export const metadata: Metadata = {
-  title: { absolute: "FoxPassport — Book any event, anywhere" },
+  title: { absolute: "FoxPassport — Discover events and experiences near you" },
   description:
     "Book the venue, the gear and the crew for any event: concerts, weddings, festivals and private parties. Search by event type, city and date.",
   // "/" also for `/?q=…` searches, so they aren't indexed as separate pages.
@@ -13,13 +13,13 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "FoxPassport",
-    title: "FoxPassport — Book any event, anywhere",
+    title: "FoxPassport — Discover events and experiences near you",
     description:
       "Book the venue, the gear and the crew for any event, in one booking.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "FoxPassport — Book any event, anywhere",
+    title: "FoxPassport — Discover events and experiences near you",
     description:
       "Book the venue, the gear and the crew for any event, in one booking.",
   },

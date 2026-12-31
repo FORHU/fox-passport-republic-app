@@ -172,25 +172,23 @@ export function RoleGettingStarted({
           },
         ]
       : []),
+    ...(isOrganizer
+      ? [
+          {
+            label: "Join your first team",
+            detail:
+              "Accept an invitation below, or ask to join a venue or event that's open to Event Coordinators.",
+            done: appointments.isPending
+              ? null
+              : !!appointments.data?.some((a) => a.state === "active"),
+          },
+        ]
+      : []),
   ];
   if (providerSteps.length > 0)
     checklists.push({
       role: "providerFoxer",
       steps: [...providerSteps, payoutStep],
-    });
-  if (isOrganizer)
-    checklists.push({
-      role: "organizer",
-      steps: [
-        {
-          label: "Join your first team",
-          detail:
-            "Accept an invitation below, or ask to join a venue or event that's open to Organizers.",
-          done: appointments.isPending
-            ? null
-            : !!appointments.data?.some((a) => a.state === "active"),
-        },
-      ],
     });
   if (access.canProposePartnerships)
     checklists.push({

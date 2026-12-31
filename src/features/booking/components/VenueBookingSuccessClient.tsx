@@ -6,20 +6,21 @@ import { useSearchParams } from "next/navigation";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { isPaymentReturned } from "@/features/booking/lib/payment";
+import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 
 export default function VenueBookingSuccessClient() {
   const searchParams = useSearchParams();
   const confirmed = useRef(false);
+  const [returned, setReturned] = useState(false);
 
   const bookingId = searchParams.get("bookingId");
   const totalParam = searchParams.get("total");
   const paymentIntentId = searchParams.get("payment_intent");
   const redirectStatus = searchParams.get("redirect_status");
   const totalAmount = totalParam ? Number(totalParam) : 0;
-  const [orderNumber] = useState(() =>
-    Math.floor(10000 + Math.random() * 90000),
-  );
 
   useEffect(() => {
     if (confirmed.current) return;
@@ -31,10 +32,17 @@ export default function VenueBookingSuccessClient() {
     ) {
       confirmed.current = true;
       confirmBookingPayment(bookingId, paymentIntentId, totalAmount).catch(
-        () => {},
+        (err) => {
+          // Anything else is settled by the webhook.
+          if (isPaymentReturned(err)) setReturned(true);
+        },
       );
     }
   }, []);
+
+  const unfinished = unfinishedPayment(redirectStatus);
+  if (returned) return <PaymentNotComplete status="returned" />;
+  if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body relative overflow-x-hidden">
@@ -51,7 +59,7 @@ export default function VenueBookingSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              Venue Booking Confirmed!
+              <FocusOnMount>Venue Booking Confirmed!</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               Your venue reservation is confirmed. We&apos;ve sent the receipt
@@ -73,7 +81,7 @@ export default function VenueBookingSuccessClient() {
               <div className="grow flex flex-col justify-center">
                 <div className="text-accent font-bold text-xs mb-2 uppercase tracking-widest flex items-center gap-2">
                   <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse"></span>
-                  Confirmed &bull; Booking #FP-{orderNumber}
+                  Confirmed
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   Direct Venue Booking

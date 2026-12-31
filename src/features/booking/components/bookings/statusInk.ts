@@ -3,6 +3,8 @@
  * booking (strip mark, agenda row) says the same thing about it.
  */
 
+import { dayKey, lastDayOf } from "@/shared/lib/bookingDates";
+
 export const STATUS_LABEL: Record<string, string> = {
   pending: "Pending",
   confirmed: "Confirmed",
@@ -123,16 +125,11 @@ export function mergeUpcoming(
   };
 }
 
-/** Local `YYYY-MM-DD`, the key the month strip marks days by. */
-export function dayKey(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /** Every day a booking covers, from start to end, capped at a month. */
 export function bookingDays(booking: any) {
   if (!booking.startAt) return [];
   const start = new Date(booking.startAt);
-  const end = new Date(booking.endAt || booking.startAt);
+  const end = lastDayOf(start, booking.endAt);
   const days: string[] = [];
   const d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   while (d <= end && days.length < 31) {
@@ -193,8 +190,8 @@ const DAY: Intl.DateTimeFormatOptions = {
 export function dateRange(booking: any) {
   if (!booking.startAt) return "—";
   const start = new Date(booking.startAt);
-  const end = booking.endAt ? new Date(booking.endAt) : null;
-  if (!end || start.toDateString() === end.toDateString())
+  const end = lastDayOf(start, booking.endAt);
+  if (start.toDateString() === end.toDateString())
     return start.toLocaleDateString(undefined, DAY);
   return `${start.toLocaleDateString(undefined, {
     day: "2-digit",

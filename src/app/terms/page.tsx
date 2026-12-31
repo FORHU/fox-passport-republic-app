@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
+import { CompanyDetailsLines } from "@/shared/components/legal/CompanyDetailsLines";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
 import {
   FileText,
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 const EFFECTIVE_DATE = "January 1, 2026";
-const LAST_UPDATED = "November 9, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 function Clause({
   num,
@@ -101,7 +102,7 @@ export default function TermsOfServicePage() {
             <span>&bull;</span>
             <span>Last updated: {LAST_UPDATED}</span>
             <span>&bull;</span>
-            <Link href="/privacy" className="text-accent hover:underline">
+            <Link href="/privacy" className="text-accent underline">
               Privacy Policy &rarr;
             </Link>
           </div>
@@ -124,7 +125,7 @@ export default function TermsOfServicePage() {
             &ldquo;we,&rdquo; &ldquo;us&rdquo;) operates a marketplace and
             social platform connecting Citizens booking venues, gear, and
             services with Foxers &mdash; independent hosts registered under one
-            or more roles: Venue Foxer, Event Foxer, Provider, Organizer, or
+            or more roles: Venue Foxer, Event Foxer, Provider, or
             Investor. By creating an account you agree to these Terms,
             regardless of which role you hold.
           </p>
@@ -234,6 +235,7 @@ export default function TermsOfServicePage() {
             </a>
             .
           </p>
+          <CompanyDetailsLines />
         </div>
       </main>
 

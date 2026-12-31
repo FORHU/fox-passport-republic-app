@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X, Check } from "lucide-react";
+import { PERSONAL_DATA_COLLECTED } from "@/shared/constants/personalData";
 
 type Tab = "terms" | "privacy";
 
@@ -296,7 +297,7 @@ function TermsContent() {
           &ldquo;us&rdquo;) operates a marketplace and social platform
           connecting Citizens booking venues, gear, and services with
           Foxers &mdash; independent hosts registered under one or more
-          roles: Venue Foxer, Event Foxer, Provider, Organizer, or Investor. By creating an account you agree to these Terms,
+          roles: Venue Foxer, Event Foxer, Provider, or Investor. By creating an account you agree to these Terms,
           regardless of which role you hold.
         </p>
       </Clause>
@@ -388,12 +389,19 @@ function PrivacyContent() {
       <Clause num={1} title="What We Collect">
         <p>
           Account details you provide (name, username, email, mobile
-          number), profile content, booking and messaging activity,
-          Passport progress, and device/usage data. When you search
+          number), profile content, booking activity and Passport
+          progress. When you search
           venues near you, we collect the location you share for that
           search only &mdash; it is not stored against your account unless
           you save it as a default.
         </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          {PERSONAL_DATA_COLLECTED.map(({ label, text }) => (
+            <li key={label}>
+              <strong className="text-white">{label}:</strong> {text}
+            </li>
+          ))}
+        </ul>
       </Clause>
 
       <Clause num={2} title="How We Use It">
@@ -413,6 +421,11 @@ function PrivacyContent() {
           Proposal shares your proposal details with the event or venue
           owner it targets. We do not sell this information to anyone
           outside that transaction.
+        </p>
+        <p>
+          Service providers handle some data for us: Stripe for payments, AWS
+          for hosting, Mapbox (and CARTO as a backup) for maps, Mapbox for address search,
+          and email providers (such as Resend) for the emails we send.
         </p>
       </Clause>
 
@@ -437,10 +450,10 @@ function PrivacyContent() {
 
       <Clause num={6} title="Cookies & Sessions">
         <p>
-          We set two httpOnly session cookies to keep you signed in and to
-          rotate your access token &mdash; neither is readable by
-          JavaScript, and neither is a third-party advertising or
-          tracking cookie. We run no ad-network trackers on the Republic.
+          We set one httpOnly session cookie to keep you signed in; page
+          scripts can&rsquo;t read it. Stripe sets its own fraud-prevention
+          cookies when you pay or set up payouts. We run no ad-network
+          trackers on the Republic.
         </p>
       </Clause>
 
@@ -458,7 +471,7 @@ function PrivacyContent() {
         <p>
           You can request a copy of your data, ask us to correct it, or
           ask us to delete what isn&rsquo;t under a legal retention
-          requirement, by contacting support from your account settings.
+          requirement, by emailing support@foxpassport.com.
           We aim to respond within 30 days.
         </p>
       </Clause>

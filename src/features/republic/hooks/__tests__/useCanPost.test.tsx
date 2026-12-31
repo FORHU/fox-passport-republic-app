@@ -21,7 +21,7 @@ describe("useCanPost (api#644)", () => {
     },
   );
 
-  it.each([[[]], [["organizer" as const]]])(
+  it.each([[[]]])(
     "does not offer it to a signed-in citizen with roles %j",
     (roleType) => {
       signedIn({ roleType });

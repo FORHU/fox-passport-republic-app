@@ -8,7 +8,7 @@ export const contentType = "image/png";
 
 export default function Image() {
   return renderShareImage({
-    title: "Book any event, anywhere",
+    title: "Discover events and experiences near you",
     subtitle: "The venue, the gear and the crew for any event, in one booking.",
   });
 }

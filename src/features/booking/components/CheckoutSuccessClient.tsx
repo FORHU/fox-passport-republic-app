@@ -6,12 +6,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useCheckoutStore } from "@/features/booking/store/useCheckoutStore";
 import { confirmBookingPayment } from "@/features/booking/api/bookings";
-import { isShortPayment } from "@/features/booking/lib/payment";
+import { isPaymentReturned, isShortPayment } from "@/features/booking/lib/payment";
 import { formatCurrency } from "@/shared/lib/currency";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 import { UnsavedGuestsNotice } from "@/features/booking/components/guests/UnsavedGuestsNotice";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
-export default function CheckoutSuccessClient() {
+export default function CheckoutSuccessClient({
+  onReturned,
+}: {
+  /** The payment was taken but is given back: nothing here is confirmed. */
+  onReturned?: () => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -25,9 +32,8 @@ export default function CheckoutSuccessClient() {
     draftBookingId,
   } = useCheckoutStore();
   const confirmed = useRef(false);
-  // The real booking id, shortened — not a number made up on each render.
-  const orderNumber = draftBookingId
-    ? draftBookingId.slice(0, 8).toUpperCase()
+  const reference = draftBookingId
+    ? shortBookingReference(draftBookingId)
     : null;
 
   // Confirm payment on the backend once, using the Stripe payment_intent from the redirect URL
@@ -39,6 +45,7 @@ export default function CheckoutSuccessClient() {
       confirmed.current = true;
       confirmBookingPayment(draftBookingId, paymentIntentId, totalAmount).catch(
         (err) => {
+          if (isPaymentReturned(err)) return onReturned?.();
           // Kept, but short of what was left: the booking stays pending and
           // its page shows what is still to pay. Anything else means the
           // webhook already confirmed it.
@@ -70,7 +77,7 @@ export default function CheckoutSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              Booking Confirmed!
+              <FocusOnMount>Booking Confirmed!</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               You&apos;re all set for{" "}
@@ -103,7 +110,7 @@ export default function CheckoutSuccessClient() {
               <div className="grow flex flex-col justify-center">
                 <div className="text-accent font-bold text-xs mb-2 uppercase tracking-widest flex items-center gap-2">
                   <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse"></span>
-                  Confirmed{orderNumber ? ` • Order #FP-${orderNumber}` : ""}
+                  Confirmed{reference ? ` • Booking ${reference}` : ""}
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   {venueName || "Your booking"}

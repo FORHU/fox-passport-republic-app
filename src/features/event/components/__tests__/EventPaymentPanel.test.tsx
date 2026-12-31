@@ -38,11 +38,6 @@ describe("EventPaymentPanel", () => {
       mutate: mockCancelEvent,
       isPending: false,
     });
-
-    (eventHooks.useAvailableCoinVouchers as any).mockReturnValue({
-      codes: ["RWD-COIN20-XYZ"],
-      isLoading: false,
-    });
   });
 
   it("loads and displays payment summary", () => {
@@ -53,14 +48,61 @@ describe("EventPaymentPanel", () => {
     expect(screen.getByText("₱5,500.00")).toBeDefined();
   });
 
+  it("shows items that add up to the total when each has its full price", () => {
+    (eventHooks.useEventPaymentSummary as any).mockReturnValue({
+      data: {
+        eventId: "event-123",
+        items: [
+          {
+            type: "venue",
+            name: "Hall",
+            providerName: "Ana",
+            amount: 1000,
+            lineTotal: 1180,
+            discountAmount: 0,
+          },
+          {
+            type: "asset",
+            name: "Speaker",
+            providerName: "Ben",
+            amount: 500,
+            lineTotal: 590,
+            discountAmount: 0,
+          },
+        ],
+        subtotalAmount: 1500,
+        commissionAmount: 150,
+        discountAmount: 0,
+        platformFeeAmount: 75,
+        processingFeeAmount: 45,
+        grossAmount: 1770,
+        currency: "PHP",
+      },
+      isLoading: false,
+      error: null,
+    });
+    render(<EventPaymentPanel eventId="event-123" />);
+    for (const shown of ["₱1,180.00", "₱590.00", "₱1,770.00"]) {
+      expect(screen.getByText(shown)).toBeDefined();
+    }
+    expect(screen.queryByText("Subtotal")).toBeNull();
+    expect(screen.queryByText("Platform Fee")).toBeNull();
+  });
+
   it("Pay Now triggers checkout mutation", () => {
     render(<EventPaymentPanel eventId="event-123" />);
     const button = screen.getByText("Pay Now");
     fireEvent.click(button);
-    expect(mockCheckout).toHaveBeenCalledWith({
-      eventId: "event-123",
-      voucherCodes: [],
-    });
+    expect(mockCheckout).toHaveBeenCalledWith({ eventId: "event-123" });
+  });
+
+  it("asks for no voucher code, which the API would refuse", () => {
+    render(<EventPaymentPanel eventId="event-123" />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText("Apply")).toBeNull();
+    expect(
+      screen.getByText(/Vouchers can't be used on events yet/),
+    ).toBeDefined();
   });
 
   it("disables button while loading", () => {

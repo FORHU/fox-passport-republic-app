@@ -11,7 +11,7 @@ import { Reveal } from "@/features/landing/journey/motion";
  * How it works (/how-it-works): every step of booking a night, from the search
  * to the stamp, then what's in a package, who does what and how prices work.
  * Each line describes what the app does today: the booking page, checkout
- * and booking details say the same (payment held until arrival, QR code at
+ * and booking details say the same (paid out after completion, QR code at
  * the entrance). Anything still unconfirmed (refunds, support hours) stays
  * out (landing redesign plan, decision D4).
  */
@@ -53,7 +53,7 @@ const STEPS: { title: string; line: string; details: string[] }[] = [
     title: "The Event Foxer confirms",
     line: "The Event Foxer reviews and locks in your event details.",
     details: [
-      "Your payment is held safely: the provider can't access it yet.",
+      "Providers aren't paid at checkout. They're paid at least 72 hours after the booking ends.",
       "Questions before the night? Keep talking to the Event Foxer in Messages.",
     ],
   },
@@ -62,7 +62,7 @@ const STEPS: { title: string; line: string; details: string[] }[] = [
     line: "Show your booking's QR code to the Event Foxer at the entrance.",
     details: [
       "The team from your package sets up and runs the night, with the Event Foxer in charge.",
-      "On event day, confirm their arrival to release payment.",
+      "The booking is completed when you're checked in. Providers are paid at least 72 hours after it ends.",
     ],
   },
   {
@@ -97,7 +97,7 @@ const PEOPLE = [
 const PRICES = [
   {
     title: "Estimated total",
-    line: "Every package shows its estimated total up front: the package itself plus the service fee.",
+    line: "Packages with a price show the estimated total up front: the package itself plus the service fee.",
   },
   {
     title: "It follows your choices",
@@ -120,7 +120,7 @@ const FAQ = [
   },
   {
     q: "Who gets my payment, and when?",
-    a: "It's held safely after checkout, and the provider can't access it yet. On event day, you confirm their arrival to release it.",
+    a: "You pay FoxPassport at checkout. The booking is completed when you're checked in on the day. The providers in your package are paid at least 72 hours after the booking ends.",
   },
   {
     q: "Can I change what's in a package?",

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import FileUploader from "../FileUploader";
 
@@ -46,6 +46,35 @@ describe("FileUploader preview", () => {
     await screen.findByText("Uploaded Successfully");
     return onUploadComplete;
   }
+
+  it("keeps the keyboard focus at the field and says how it went", async () => {
+    let finish = (_: { fileId: string } | null) => {};
+    upload.uploadPrivateFile.mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    const { container } = render(
+      <FileUploader
+        label="Primary Valid ID"
+        onUploadComplete={vi.fn()}
+        private
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>("input")!;
+    input.focus();
+    const file = new File(["id"], "id.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toContainElement(input);
+    expect(screen.getByRole("status")).toHaveTextContent("Uploading file");
+
+    finish({ fileId: "file-1" });
+    const preview = await screen.findByRole("button", {
+      name: "Preview id.png",
+    });
+    // The focus moves in an effect, just after the button appears.
+    await waitFor(() => expect(preview).toHaveFocus());
+    expect(screen.getByRole("status")).toHaveTextContent("File uploaded");
+  });
 
   it("previews the picked file and keeps the upload when closed", async () => {
     const file = new File(["id"], "id.png", { type: "image/png" });
@@ -116,7 +145,23 @@ describe("FileUploader feedback", () => {
   });
 
   it("lists every accepted format in the hint", () => {
-    render(<FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />);
+    render(
+      <FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />,
+    );
     expect(screen.getByText(/JPG, PNG, WebP, GIF or PDF/)).toBeInTheDocument();
+  });
+
+  it("names each file field after its own document (app#555)", () => {
+    render(
+      <>
+        <FileUploader label="Primary Valid ID" onUploadComplete={vi.fn()} />
+        <FileUploader label="Proof of Address" onUploadComplete={vi.fn()} />
+      </>,
+    );
+    const id = screen.getByLabelText("Primary Valid ID");
+    const address = screen.getByLabelText("Proof of Address");
+    expect(id).toHaveAttribute("type", "file");
+    expect(address).toHaveAttribute("type", "file");
+    expect(id).not.toBe(address);
   });
 });

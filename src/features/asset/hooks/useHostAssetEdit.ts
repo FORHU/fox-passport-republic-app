@@ -11,6 +11,8 @@ import type { Id } from "@/shared/lib/api-types";
 import {
   ASSET_CATEGORIES,
   ASSET_STATUS_TO_API,
+  INVENTORY_RATE_MAP,
+  inventoryUnitFor,
   CONDITIONS,
 } from "@/features/asset/data/listingBuilderData";
 import { firstLimitError } from "@/shared/lib/limits";
@@ -59,26 +61,6 @@ function mapStatusToInventory(value: unknown): string {
   if (s.includes("avail")) return "available";
   if (s.includes("reserv")) return "reserved";
   return "available";
-}
-
-function mapBillingRateToUnitLabel(
-  billingRate: unknown,
-  unitField: unknown,
-): string {
-  const br = normalizeLower(billingRate);
-  const uf = normalizeLower(unitField);
-
-  if (br === "daily" || uf.includes("day")) return "Per Item / Day";
-  if (
-    br === "one_time" ||
-    uf.includes("event") ||
-    uf.includes("item / event")
-  ) {
-    if (uf.includes("flat")) return "Flat Rate";
-    return "Per Item / Event";
-  }
-  if (uf.includes("flat")) return "Flat Rate";
-  return "Per Item / Day";
 }
 
 function mapCategoryToInventory(category: any): {
@@ -159,8 +141,7 @@ export function useHostAssetEdit(assetId: string) {
         const parsedPrice = Number(found?.price ?? 0);
         inventory.setPrice(Number.isFinite(parsedPrice) ? parsedPrice : 0);
 
-        const mappedUnit = mapBillingRateToUnitLabel(found?.billingRate, "");
-        inventory.setUnit(mappedUnit);
+        inventory.setUnit(inventoryUnitFor(found?.billingRate));
 
         // Only a live listing's status maps onto the owner's choices; one
         // still on its way to approval shows none checked ("draft") and goes
@@ -243,13 +224,6 @@ export function useHostAssetEdit(assetId: string) {
         throw new Error("Please select a billing unit before publishing");
       }
 
-      // Map unit labels to backend billing rate values.
-      const unitMap: Record<string, string> = {
-        "Per Item / Day": "daily",
-        "Per Item / Event": "one_time",
-        "Flat Rate": "one_time",
-      };
-
       // A changed image is uploaded and sent as a file id; the API replaces
       // the listing's image with it. (An `images: [{ url }]` body is ignored.)
       const imageChanged =
@@ -266,7 +240,7 @@ export function useHostAssetEdit(assetId: string) {
         categorySlug: inventory.category,
         condition: inventory.condition || undefined,
         price: parsedPrice,
-        billingRate: unitMap[inventory.unit] || "daily",
+        billingRate: INVENTORY_RATE_MAP[inventory.unit] || "daily",
         city: inventory.city || undefined,
         state: inventory.state || undefined,
         country: inventory.country || undefined,

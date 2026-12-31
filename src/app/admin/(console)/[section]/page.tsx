@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/shared/lib/server/auth";
-import { hasPermission } from "@/shared/lib/permissions";
 import {
   DEFAULT_ADMIN_SECTION,
+  canOpenSection,
   getAdminSection,
 } from "@/features/admin/sections";
 
@@ -26,6 +26,6 @@ export default async function AdminSectionPage({
   if (section.id === DEFAULT_ADMIN_SECTION) redirect("/admin");
 
   const user = await requireAdmin();
-  if (!hasPermission(user, section.permission)) redirect("/admin");
+  if (!canOpenSection(user, section)) redirect("/admin");
   return null;
 }

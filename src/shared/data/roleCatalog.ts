@@ -59,7 +59,7 @@ export const PROVIDER_SUBSECTIONS: RoleCatalogSubsection[] = [
     key: "coordinator",
     title: "Event Coordinator",
     desc: "Execute event logistics and manage on-site operations for Venue Foxers and Event Foxers.",
-    href: "/foxer/apply?type=organizer",
+    href: "/foxer/apply?type=eventCoordinator",
   },
 ];
 

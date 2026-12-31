@@ -287,7 +287,7 @@ export default function SearchableDropdown({
           if (open) close();
           else openMenu();
         }}
-        className="w-full flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-accent/50 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus-ring focus:border-accent/50 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span
           id={id ? `${id}-value` : undefined}

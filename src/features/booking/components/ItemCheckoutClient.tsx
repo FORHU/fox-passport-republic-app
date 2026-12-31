@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useId } from "react";
+import React, { useEffect, useMemo, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
@@ -11,12 +11,14 @@ import { useThemeStore } from "@/shared/store/useThemeStore";
 import { stripeElementsAppearance } from "@/shared/lib/theme";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentTerms from "./PaymentTerms";
 import PaymentIntentError from "./PaymentIntentError";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "",
@@ -48,6 +50,7 @@ export default function ItemCheckoutClient() {
     providerName,
     totalAmount,
     scheduledDate,
+    sessions,
     location,
     bookingId,
     clientSecret,
@@ -57,6 +60,7 @@ export default function ItemCheckoutClient() {
   const theme = useThemeStore((s) => s.theme);
 
   const fieldId = useId();
+  const [agreed, setAgreed] = useState(false);
   const typeConfig = itemType ? TYPE_CONFIG[itemType] : TYPE_CONFIG.service;
   const {
     start: fetchPaymentIntent,
@@ -74,6 +78,11 @@ export default function ItemCheckoutClient() {
   const amountToPay = due?.amount ?? totalAmount;
   const payCurrency = due?.currency ?? DEFAULT_CURRENCY;
 
+  // The success page shows what was charged, in the charge's own currency.
+  useEffect(() => {
+    if (due) useItemBookingStore.setState({ charged: due });
+  }, [due]);
+
   const formattedDate = scheduledDate
     ? new Date(scheduledDate).toLocaleDateString(undefined, {
         year: "numeric",
@@ -87,12 +96,20 @@ export default function ItemCheckoutClient() {
       ? `${window.location.origin}/booking/item-success`
       : "/booking/item-success";
 
+  // An ordinary card is charged without leaving the page, so open the success
+  // page as Stripe's own redirect would (app#644).
+  const onPaymentSuccess = (paymentIntentId: string) =>
+    router.push(
+      `/booking/item-success?payment_intent=${paymentIntentId}&redirect_status=succeeded`,
+    );
+
   // Ask the server for the payment on arrival, a cached clientSecret too:
   // it hands back the same intent while the amount is unchanged, and this is
-  // how checkout learns what it charges.
+  // how checkout learns what it charges. The saved booking can load after the
+  // first render, so it asks again once the booking is known (app#644).
   useEffect(() => {
     fetchPaymentIntent();
-  }, []);
+  }, [bookingId]);
 
   const elementsOptions = useMemo(
     () =>
@@ -136,7 +153,7 @@ export default function ItemCheckoutClient() {
                 </h1>
               </div>
               <div className="flex items-center gap-4 bg-surface-highlight/30 px-6 py-3 rounded-full border border-white/5">
-                <div className="flex items-center gap-2 opacity-50">
+                <div className="flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white text-xs font-bold">
                     <span className="material-symbols-outlined text-[14px]">
                       check
@@ -189,9 +206,21 @@ export default function ItemCheckoutClient() {
                   elementsOptions && (
                     <Elements stripe={stripePromise} options={elementsOptions}>
                       <StripePaymentForm
+                        onSuccess={onPaymentSuccess}
                         totalAmount={amountToPay}
                         currency={due?.currency}
                         returnUrl={successUrl}
+                        payDisabled={!agreed}
+                        beforePay={
+                          bookingId && (
+                            <PaymentTerms
+                              bookingId={bookingId}
+                              kind={itemType ?? "service"}
+                              agreed={agreed}
+                              onAgreedChange={setAgreed}
+                            />
+                          )
+                        }
                       />
                     </Elements>
                   )}
@@ -297,6 +326,10 @@ export default function ItemCheckoutClient() {
                           {formattedDate}
                         </p>
                       )}
+                      <ServiceSessionsList
+                        sessions={sessions}
+                        className="mt-2"
+                      />
                       {location && (
                         <p className="text-text-muted text-xs mt-1 flex items-center gap-1 line-clamp-1">
                           <span className="material-symbols-outlined text-[12px]">
@@ -338,11 +371,10 @@ export default function ItemCheckoutClient() {
                   </div>
                   <div>
                     <h4 className="text-white font-bold font-display text-sm mb-1">
-                      Payment Protection
+                      When the Provider Is Paid
                     </h4>
                     <p className="text-xs text-text-muted leading-relaxed">
-                      Your payment is held safely and only released to the
-                      provider after you confirm arrival or receipt.
+                      The provider is paid after the booking is completed, not at checkout.
                     </p>
                   </div>
                 </div>

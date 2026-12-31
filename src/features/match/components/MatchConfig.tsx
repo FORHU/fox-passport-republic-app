@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
+import React, { useState, useEffect, useMemo, useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { useSubmitMatchRequest } from "@/features/match/hooks/useMatchRequests";
 import { PlacePicker } from "@/features/match/components/PlacePicker";
@@ -27,6 +29,8 @@ import { Money } from "@/shared/components/ui/Money";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { useFoxerUnavailableDates } from "@/shared/hooks/useAvailability";
+import { rateUnit } from "@/shared/lib/rateUnit";
+import { initialsAvatar } from "@/shared/lib/initialsAvatar";
 
 type StyleKind = "package" | "venue" | "gear" | "service";
 
@@ -79,7 +83,7 @@ function getRoleLabel(roleType: string[]): string {
 function foxerAvatarUrl(imgId: string | null | undefined, name: string) {
   return imgId
     ? `https://fox-passport-republic-assets.s3.ap-southeast-1.amazonaws.com/${imgId}`
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ccff00&color=000`;
+    : initialsAvatar(name);
 }
 
 interface MatchConfigProps {
@@ -87,6 +91,7 @@ interface MatchConfigProps {
 }
 
 const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
+  const fieldId = useId();
   const router = useRouter();
   const { foxerId } = useParams();
   const { isAuthenticated, openLogin } = useAuthStore();
@@ -630,10 +635,17 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   <div className="glass-card p-8 rounded-[2.5rem] space-y-6">
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <label className="text-xs font-bold text-text-muted uppercase tracking-widest">
+                        <span
+                          id={`${fieldId}-duration-preset-label`}
+                          className="text-xs font-bold text-text-muted uppercase tracking-widest"
+                        >
                           Duration Preset
-                        </label>
-                        <div className="flex items-center gap-1 bg-black/30 p-1 rounded-full border border-white/10">
+                        </span>
+                        <div
+                          role="group"
+                          aria-labelledby={`${fieldId}-duration-preset-label`}
+                          className="flex items-center gap-1 bg-black/30 p-1 rounded-full border border-white/10"
+                        >
                           {(["weekend", "week", "custom"] as const).map(
                             (preset) => (
                               <button
@@ -680,9 +692,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div>
-                          <label className="block text-sm font-bold text-text-muted uppercase tracking-widest">
+                          <span className="block text-sm font-bold text-text-muted uppercase tracking-widest">
                             Total Guests
-                          </label>
+                          </span>
                           <p className="text-xs text-white/30 mt-0.5">
                             Guests joining this event
                           </p>
@@ -973,9 +985,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                       </div>
                     </div>
                     <div className="bg-black/20 p-6 rounded-2xl border border-white/5 overflow-hidden">
-                      <label className="text-xs font-bold text-text-muted uppercase mb-4 block">
+                      <span className="text-xs font-bold text-text-muted uppercase mb-4 block">
                         Your Note
-                      </label>
+                      </span>
                       <p className="text-sm italic text-gray-400 break-words whitespace-pre-wrap">
                         &quot;{requestContent || "No special requests added."}
                         &quot;
@@ -1048,7 +1060,9 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
             className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
             onClick={() => setDetailsStyle(null)}
           >
-            <motion.div
+            <MotionDialogPanel
+              label="Style details"
+              onEscape={() => setDetailsStyle(null)}
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -1124,7 +1138,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                       {!!templateDetail.estimatedTotal && (
                         <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-accent/10 text-accent border border-accent/20">
                           ~<Money amount={templateDetail.estimatedTotal} />{" "}
-                          estimated
+                          {packageBillingLabel(templateDetail.billing)}
                         </span>
                       )}
                     </div>
@@ -1199,7 +1213,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                                     <p className="text-xs text-white/50 mt-0.5">
                                       <Money amount={item.price} />
                                       {item.billingRate
-                                        ? ` / ${item.billingRate}`
+                                        ? ` / ${rateUnit(item.billingRate)}`
                                         : ""}
                                     </p>
                                   )}
@@ -1259,7 +1273,7 @@ const MatchConfig: React.FC<MatchConfigProps> = ({ fetchTemplate }) => {
                   I want something like this
                 </button>
               </div>
-            </motion.div>
+            </MotionDialogPanel>
           </motion.div>
         )}
       </AnimatePresence>

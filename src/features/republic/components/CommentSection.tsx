@@ -181,6 +181,7 @@ function CommentRow({
               <div className="mt-1 space-y-1.5">
                 <input
                   type="text"
+                  aria-label="Edit comment"
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
                   autoFocus

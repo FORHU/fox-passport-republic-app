@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
+import { lastDayOf } from "@/shared/lib/bookingDates";
 import {
   fetchCalendar,
   type CalendarEntry,
@@ -77,6 +78,7 @@ export function toMonthItems(
   const lastDay = new Date(year, month + 1, 0).getDate();
 
   return bookings
+    .map((b) => ({ ...b, endDate: lastDayOf(b.startDate, b.endDate) }))
     .filter((b) => b.startDate <= monthEnd && b.endDate >= monthStart)
     .map((b) => ({
       id: b.id,

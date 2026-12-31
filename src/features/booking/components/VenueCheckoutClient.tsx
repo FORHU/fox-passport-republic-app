@@ -13,16 +13,20 @@ import { confirmBookingPayment } from "@/features/booking/api/bookings";
 import { usePaymentIntent } from "@/features/booking/hooks/usePaymentIntent";
 import {
   isAwaitingAgreement,
+  isPaymentReturned,
   isShortPayment,
 } from "@/features/booking/lib/payment";
 import { ProgressIndicator } from "@/shared/components/ui/ProgressIndicator";
+import PaymentNotComplete, { unfinishedPayment } from "./PaymentNotComplete";
 import StripePaymentForm from "./StripePaymentForm";
+import PaymentTerms from "./PaymentTerms";
 import PaymentIntentError from "./PaymentIntentError";
 import api from "@/shared/lib/axios";
 import { useCurrency } from "@/shared/providers/CurrencyProvider";
 import { DEFAULT_CURRENCY } from "@/shared/lib/currency";
 import { formatCurrency } from "@/shared/lib/currency";
 import { shortBookingReference } from "@/features/booking/lib/reference";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
 
 const stripePromise = loadStripe(
@@ -45,6 +49,7 @@ export default function VenueCheckoutClient() {
   const confirmed = useRef(false);
 
   const fieldId = useId();
+  const [agreed, setAgreed] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const {
     start: fetchPaymentIntent,
@@ -70,6 +75,7 @@ export default function VenueCheckoutClient() {
     "awaiting the Venue Foxer",
   );
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [returned, setReturned] = useState(false);
   const [email, setEmail] = useState(user?.email || "");
   const [mobileNumber, setMobileNumber] = useState(user?.mobileNumber || "");
   const formRef = useRef<{ submit: () => Promise<void> }>(null);
@@ -80,6 +86,10 @@ export default function VenueCheckoutClient() {
     try {
       if (bookingId) await confirmBookingPayment(bookingId, piId, amountToPay);
     } catch (err) {
+      if (isPaymentReturned(err)) {
+        setReturned(true);
+        return false;
+      }
       if (isShortPayment(err) && bookingId) {
         toast.error(
           "This payment didn't cover the booking. It's saved; see what's left to pay.",
@@ -117,10 +127,11 @@ export default function VenueCheckoutClient() {
   }, []);
 
   useEffect(() => {
-    // Back from 3D Secure the payment is already made: nothing to start.
-    if (!bookingId || clientSecret || searchParams.get("payment_intent")) {
-      return;
-    }
+    // Back from 3D Secure with the payment made or on its way: nothing to
+    // start. One that failed can be tried again here (app#644).
+    const back = unfinishedPayment(searchParams.get("redirect_status"));
+    if (!bookingId || clientSecret) return;
+    if (searchParams.get("payment_intent") && back !== "failed") return;
     fetchPaymentIntent();
   }, [bookingId]);
 
@@ -140,9 +151,11 @@ export default function VenueCheckoutClient() {
     return () => observer.disconnect();
   }, []);
 
+  // The page is also rendered on the server, where there is no `window`.
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
   const returnUrl = bookingId
-    ? `${window.location.origin}/booking/venue/checkout?bookingId=${bookingId}&total=${totalAmount}`
-    : `${window.location.origin}/checkout/success`;
+    ? `${origin}/booking/venue/checkout?bookingId=${bookingId}&total=${totalAmount}`
+    : `${origin}/checkout/success`;
 
   const elementsOptions = useMemo(
     () =>
@@ -152,6 +165,10 @@ export default function VenueCheckoutClient() {
     [clientSecret, theme],
   );
 
+  if (returned) return <PaymentNotComplete status="returned" />;
+  if (unfinishedPayment(searchParams.get("redirect_status")) === "processing")
+    return <PaymentNotComplete status="processing" />;
+
   const successPanel = (
     <div className="text-center py-8">
       <div className="inline-flex items-center justify-center h-20 w-20 rounded-full bg-accent text-black font-bold mb-6">
@@ -160,7 +177,7 @@ export default function VenueCheckoutClient() {
         </span>
       </div>
       <h3 className="text-2xl font-display font-bold text-white mb-2">
-        Payment Confirmed!
+        <FocusOnMount>Payment Confirmed!</FocusOnMount>
       </h3>
       <p className="text-text-muted text-sm">
         Your venue booking is all set. We&apos;ve sent the receipt to your
@@ -278,6 +295,7 @@ export default function VenueCheckoutClient() {
                         returnUrl={returnUrl}
                         onSuccess={onPaymentSuccess}
                         hideButton
+                        payDisabled={!agreed}
                       />
                     )}
 
@@ -327,7 +345,8 @@ export default function VenueCheckoutClient() {
                   {!paymentSuccess && !intentError && (() => {
                     const missingEmail = !email.trim();
                     const missingPhone = !mobileNumber.trim();
-                    const notReady = loadingIntent || missingEmail || missingPhone;
+                    const notReady =
+                      loadingIntent || missingEmail || missingPhone || !agreed;
                     const hint = loadingIntent
                       ? "Initialising payment…"
                       : missingEmail && missingPhone
@@ -336,9 +355,17 @@ export default function VenueCheckoutClient() {
                           ? "Enter your email to continue"
                           : missingPhone
                             ? "Enter your mobile number to continue"
-                            : null;
+                            : !agreed
+                              ? "Agree to the terms to continue"
+                              : null;
                     return (
-                      <div className="space-y-2">
+                      <div className="space-y-4">
+                        <PaymentTerms
+                          bookingId={bookingId}
+                          kind="event"
+                          agreed={agreed}
+                          onAgreedChange={setAgreed}
+                        />
                         <button
                           type="button"
                           disabled={notReady}
@@ -545,24 +572,6 @@ export default function VenueCheckoutClient() {
                           ≈ {format(amountToPay)}
                         </p>
                       )}
-                  </div>
-                </div>
-
-                <div className="bg-surface-highlight/30 rounded-3xl p-6 border border-white/5 flex items-start gap-4">
-                  <div className="h-10 w-10 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-primary-glow">
-                    <span className="material-symbols-outlined">
-                      verified_user
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-white font-bold font-display text-sm mb-1">
-                      FoxPassport Guarantee
-                    </h4>
-                    <p className="text-xs text-text-muted leading-relaxed">
-                      Your booking is protected. If the vibe isn&apos;t as
-                      described, we&apos;ve got your back with a full refund
-                      within 24 hours of the event.
-                    </p>
                   </div>
                 </div>
               </div>

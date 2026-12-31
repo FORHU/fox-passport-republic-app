@@ -26,10 +26,14 @@ import {
   AdminIdentityPanel,
   AdminPayoutsPanel,
   AdminChargebacksPanel,
+  AdminAgreementsPanel,
 } from "@/features/admin/components";
 import { useAdminData } from "@/features/admin/hooks/useAdminData";
 import { useAdminPendingVenues } from "@/features/admin/hooks/useAdminPendingVenues";
 import type { CitizensPagination } from "@/features/admin/hooks/useAdminCitizens";
+import AdminTokenLosses from "@/features/admin/components/AdminTokenLosses";
+import AdminSupplierBalances from "@/features/admin/components/AdminSupplierBalances";
+import AdminStripeCosts from "@/features/admin/components/AdminStripeCosts";
 import { SettingsComingSoon } from "@/features/admin/components/SettingsComingSoon";
 import { useAdminPendingAssets } from "@/features/admin/hooks/useAdminPendingAssets";
 import { useAdminPendingServices } from "@/features/admin/hooks/useAdminPendingServices";
@@ -196,9 +200,20 @@ export const AdminContent: React.FC<Props> = ({
 
       {activeTab === "disputes" && <AdminDisputesPanel />}
 
-      {activeTab === "chargebacks" && <AdminChargebacksPanel />}
+      {activeTab === "chargebacks" && (
+        <>
+          <AdminChargebacksPanel />
+          {hasPermission(user, "payments:read:all") && <AdminTokenLosses />}
+        </>
+      )}
 
-      {activeTab === "payouts" && <AdminPayoutsPanel />}
+      {activeTab === "payouts" && (
+        <>
+          <AdminPayoutsPanel />
+          <AdminSupplierBalances />
+          <AdminStripeCosts />
+        </>
+      )}
 
       {activeTab === "reports" && <AdminReportsPanel />}
 
@@ -207,6 +222,8 @@ export const AdminContent: React.FC<Props> = ({
       {activeTab === "policies" && <AdminCancellationPolicies />}
 
       {activeTab === "platform-fees" && <AdminPlatformFeeConfigs />}
+
+      {activeTab === "agreements" && <AdminAgreementsPanel />}
 
       {activeTab === "promotions" && <AdminPromotions />}
 

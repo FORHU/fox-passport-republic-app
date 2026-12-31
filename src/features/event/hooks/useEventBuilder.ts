@@ -5,6 +5,10 @@ import {
   saveChosenPin,
   venueSpot,
 } from "@/features/event/lib/newPin";
+import {
+  eventPriceError,
+  packagePricingPayload,
+} from "@/features/event/lib/packagePricing";
 import { useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
@@ -89,7 +93,7 @@ export function listingDetails(raw: {
 }
 
 export interface BlueprintHealthItem {
-  id: "title" | "category" | "venue" | "gallery" | "description";
+  id: "title" | "category" | "venue" | "price" | "gallery" | "description";
   label: string;
   met: boolean;
   required: boolean;
@@ -103,6 +107,8 @@ const AUTO_SAVED = [
   "date",
   "location",
   "maxAttendees",
+  "billing",
+  "eventPrice",
   "cancellationPolicyId",
   "targetCity",
   "targetState",
@@ -467,6 +473,20 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
         met: hasVenue,
         required: true,
       },
+      ...(store.billing === "per_event"
+        ? [
+            {
+              id: "price" as const,
+              label: "Price for the whole event",
+              met:
+                eventPriceError({
+                  billing: store.billing,
+                  eventPrice: store.eventPrice,
+                }) === null,
+              required: true,
+            },
+          ]
+        : []),
       {
         id: "gallery",
         label: "5+ gallery images",
@@ -492,6 +512,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     store.category,
     store.baseItems,
     store.placeId,
+    store.billing,
+    store.eventPrice,
     store.gallery.length,
     store.description,
   ]);
@@ -615,16 +637,19 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
   }, [router]);
 
   const handleSaveDraft = useCallback(
-    async (opts?: { silent?: boolean; syncInclusions?: boolean }) => {
+    async (opts?: {
+      silent?: boolean;
+      syncInclusions?: boolean;
+    }): Promise<boolean> => {
       // Read and claim the in-flight flag off live store state, not the render
       // snapshot: two calls in the same tick both see a stale `false` otherwise,
       // and the read-then-write inclusion sync below double-attaches resources.
-      if (useEventBuilderStore.getState().isSubmitting) return;
+      if (useEventBuilderStore.getState().isSubmitting) return false;
       useEventBuilderStore.getState().setIsSubmitting(true);
       if (!store.eventTitle) {
         useEventBuilderStore.getState().setIsSubmitting(false);
         if (!opts?.silent) toast.error("Add an event title before saving");
-        return;
+        return false;
       }
       const draftLimitMsg = firstLimitError({
         name: store.eventTitle,
@@ -635,7 +660,16 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
       if (draftLimitMsg) {
         useEventBuilderStore.getState().setIsSubmitting(false);
         if (!opts?.silent) toast.error(draftLimitMsg);
-        return;
+        return false;
+      }
+
+      // An auto-save leaves an unfinished price out; a save the host asked
+      // for says what is missing.
+      const pricingMsg = opts?.silent ? null : eventPriceError(store);
+      if (pricingMsg) {
+        useEventBuilderStore.getState().setIsSubmitting(false);
+        toast.error(pricingMsg);
+        return false;
       }
 
       const safeEventTypeMapping: Record<string, string> = {
@@ -675,6 +709,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
           category: eventType,
           isPublic: false,
           maxAttendees: store.maxAttendees > 0 ? store.maxAttendees : undefined,
+          // Per day or per event (api#858).
+          ...packagePricingPayload(store),
           // Booking windows (api#675); null clears a date.
           priorityOpenAt: store.priorityOpenAt,
           publicOpenAt: store.publicOpenAt,
@@ -887,12 +923,14 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
 
         store.setSaveStatus("saved");
         if (!opts?.silent) toast.success("Draft saved");
+        return true;
       } catch (error: unknown) {
         store.setSaveStatus("error");
         const errMsg =
           (error as { response?: { data?: { message?: string } } })?.response
             ?.data?.message || "Failed to save draft";
         if (!opts?.silent) toast.error(errMsg);
+        return false;
       } finally {
         store.setIsSubmitting(false);
       }
@@ -927,6 +965,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     store.date,
     store.location,
     store.maxAttendees,
+    store.billing,
+    store.eventPrice,
     store.cancellationPolicyId,
     store.targetCity,
     store.targetState,
@@ -957,6 +997,11 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
     });
     if (limitMsg) {
       toast.error(limitMsg);
+      return;
+    }
+    const pricingMsg = eventPriceError(store);
+    if (pricingMsg) {
+      toast.error(pricingMsg);
       return;
     }
 
@@ -1014,6 +1059,8 @@ export function useEventBuilder({ savedAs }: { savedAs?: string | null } = {}) {
         description: publishDescription || "Event created via Creator Studio.",
         category: eventType,
         isPublic: false,
+        // Per day or per event, and the event price (api#858).
+        ...packagePricingPayload(store),
         // Booking windows (api#675); null clears a date.
         priorityOpenAt: store.priorityOpenAt,
         publicOpenAt: store.publicOpenAt,

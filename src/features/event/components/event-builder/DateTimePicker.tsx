@@ -7,6 +7,9 @@ import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 interface Props {
   value: string; // "YYYY-MM-DDTHH:MM" (datetime-local format)
   onChange: (val: string) => void;
+  id?: string;
+  /** The id of the visible label. The chosen value is read out after it. */
+  labelledBy?: string;
 }
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -63,7 +66,12 @@ function buildValue(
   return `${year}-${pad(month + 1)}-${pad(day)}T${pad(h)}:${pad(minute)}`;
 }
 
-export default function DateTimePicker({ value, onChange }: Props) {
+export default function DateTimePicker({
+  value,
+  onChange,
+  id,
+  labelledBy,
+}: Props) {
   const parsed = parseValue(value);
 
   const now = new Date();
@@ -246,6 +254,7 @@ export default function DateTimePicker({ value, onChange }: Props) {
           <button
             type="button"
             onClick={prevMonth}
+            aria-label="Previous month"
             className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors"
           >
             <ChevronLeft size={15} />
@@ -256,6 +265,7 @@ export default function DateTimePicker({ value, onChange }: Props) {
           <button
             type="button"
             onClick={nextMonth}
+            aria-label="Next month"
             className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors"
           >
             <ChevronRight size={15} />
@@ -364,13 +374,21 @@ export default function DateTimePicker({ value, onChange }: Props) {
       <button
         ref={triggerRef}
         type="button"
+        id={id}
+        aria-labelledby={
+          labelledBy && id ? `${labelledBy} ${id}-value` : undefined
+        }
         onClick={handleToggle}
         className="w-full flex items-center gap-2 bg-white/5 px-4 py-3 rounded-xl border border-white/5 focus:border-accent/30 transition-colors text-left"
       >
-        <span className="material-symbols-outlined text-white/50 text-[18px]">
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined text-white/50 text-[18px]"
+        >
           calendar_today
         </span>
         <span
+          id={id && `${id}-value`}
           className={`text-sm flex-1 ${displayLabel ? "text-white" : "text-white/30"}`}
         >
           {displayLabel ?? "Pick a date & time"}

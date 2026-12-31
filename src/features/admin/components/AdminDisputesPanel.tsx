@@ -8,7 +8,7 @@ import {
   keepPreviousData,
 } from "@tanstack/react-query";
 import api from "@/shared/lib/axios";
-import toast from "react-hot-toast";
+import { toast } from "sonner";
 import { pollWhileVisible } from "@/shared/lib/realtime";
 import { formatCurrency } from "@/shared/lib/currency";
 
@@ -98,7 +98,7 @@ function rejectionReasonIsValid(reason: string) {
 
 function Empty({ label }: { label: string }) {
   return (
-    <div className="py-16 flex flex-col items-center gap-3 text-white/20">
+    <div className="py-16 flex flex-col items-center gap-3 text-white/60">
       <span className="material-symbols-outlined text-[48px]">gavel</span>
       <p className="text-sm">{label}</p>
     </div>
@@ -425,6 +425,166 @@ function BookingDisputesTab({ type }: { type: "asset" | "service" }) {
   );
 }
 
+// ── Reported Problems tab (event, venue and package bookings, api#1000) ───────
+
+interface ReportedProblem {
+  id: string;
+  bookingId: string;
+  details: string;
+  createdAt: string;
+  booking: {
+    endAt: string;
+    totalAmount: number | string;
+    user: { name: string | null } | null;
+    event: { name: string | null } | null;
+  };
+}
+
+function ReportedProblemsTab() {
+  const qc = useQueryClient();
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError, isFetching, refetch } = useQuery<{
+    items: ReportedProblem[];
+    page: number;
+    total: number;
+    totalPages: number;
+  }>({
+    queryKey: ["admin", "disputes", "problems", page],
+    queryFn: () =>
+      api
+        .get("/admin/booking-problems", { params: { status: "open", page } })
+        .then((r) => r.data.data),
+    refetchInterval: pollWhileVisible,
+    placeholderData: keepPreviousData,
+  });
+
+  // As above: a decision can empty the page the admin is on.
+  useEffect(() => {
+    if (data && page > Math.max(1, data.totalPages)) {
+      setPage(Math.max(1, data.totalPages));
+    }
+  }, [data, page]);
+
+  const decide = useMutation({
+    mutationFn: ({
+      id,
+      outcome,
+    }: {
+      id: string;
+      outcome: "upheld" | "dismissed";
+    }) =>
+      api.patch(`/admin/booking-problems/${encodeURIComponent(id)}`, {
+        outcome,
+        decision: (answers[id] ?? "").trim(),
+      }),
+    onSuccess: () => {
+      toast.success("Decision sent");
+      return qc.invalidateQueries({ queryKey: ["admin", "disputes"] });
+    },
+    // Such as "Refund the booking first, then decide for the customer."
+    onError: (e: { response?: { data?: { message?: string } } }) =>
+      toast.error(e.response?.data?.message ?? "Failed to send the decision"),
+  });
+
+  if (isLoading)
+    return (
+      <div className="py-16 text-center text-white/60 text-sm">Loading…</div>
+    );
+  if (isError)
+    return (
+      <div className="py-16 text-center text-sm text-white/60 space-y-3">
+        <p role="alert">Couldn&apos;t load the reported problems.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="px-4 py-2 rounded-xl bg-white/10 text-white font-bold"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  if (!data?.items.length) return <Empty label="No open problems." />;
+
+  return (
+    <div className="divide-y divide-white/5">
+      {data.items.map((p) => {
+        const name = p.booking.event?.name ?? p.bookingId.slice(0, 8);
+        const answer = answers[p.id] ?? "";
+        const blocked = decide.isPending || !answer.trim();
+        return (
+          <article key={p.id} aria-label={name} className="px-8 py-6 space-y-3">
+            <div className="flex flex-wrap justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-white">{name}</p>
+                <p className="text-[11px] text-white/60">
+                  {p.booking.user?.name ?? "—"} · Reported {fmt(p.createdAt)} ·
+                  Booking ends {fmt(p.booking.endAt)}
+                </p>
+                <a
+                  href={`/booking/${encodeURIComponent(p.bookingId)}`}
+                  className="text-[11px] text-accent underline"
+                >
+                  Open booking
+                </a>
+              </div>
+              <span className="text-lg font-bold text-white">
+                {money(Number(p.booking.totalAmount))}
+              </span>
+            </div>
+            <p className="whitespace-pre-wrap wrap-break-word text-sm text-white/80">
+              {p.details}
+            </p>
+            <label className="block text-[11px] text-white/60 space-y-1.5">
+              <span>Answer to the client (they will read this)</span>
+              <textarea
+                rows={2}
+                maxLength={2000}
+                value={answer}
+                onChange={(e) =>
+                  setAnswers((all) => ({ ...all, [p.id]: e.target.value }))
+                }
+                className="w-full resize-y bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-white/40"
+              />
+            </label>
+            <p className="text-[11px] text-white/60">
+              To decide for the client, refund the booking first. Payouts wait
+              until you decide.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={blocked}
+                onClick={() => decide.mutate({ id: p.id, outcome: "upheld" })}
+                className="px-5 py-2 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 text-xs font-bold hover:bg-green-500/30 transition-colors disabled:opacity-40"
+              >
+                Decide for the client
+              </button>
+              <button
+                type="button"
+                disabled={blocked}
+                onClick={() =>
+                  decide.mutate({ id: p.id, outcome: "dismissed" })
+                }
+                className="px-5 py-2 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold hover:bg-red-500/30 transition-colors disabled:opacity-40"
+              >
+                Booking stands
+              </button>
+            </div>
+          </article>
+        );
+      })}
+      <QueuePager
+        pagination={{ ...data, limit: 20 }}
+        page={page}
+        setPage={setPage}
+        isFetching={isFetching}
+        noun="problems"
+      />
+    </div>
+  );
+}
+
 // ── Main panel ────────────────────────────────────────────────────────────────
 
 const TABS = [
@@ -446,12 +606,16 @@ const TABS = [
     icon: "build",
     color: "text-blue-400",
   },
+  {
+    key: "problems",
+    label: "Reported Problems",
+    icon: "report",
+    color: "text-red-400",
+  },
 ] as const;
 
 export const AdminDisputesPanel: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<"refunds" | "assets" | "services">(
-    "refunds",
-  );
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["key"]>("refunds");
 
   return (
     <section className="bg-surface-highlight/20 border border-white/5 rounded-[2rem] overflow-hidden">
@@ -496,6 +660,7 @@ export const AdminDisputesPanel: React.FC = () => {
         {activeTab === "refunds" && <RefundDisputesTab />}
         {activeTab === "assets" && <BookingDisputesTab type="asset" />}
         {activeTab === "services" && <BookingDisputesTab type="service" />}
+        {activeTab === "problems" && <ReportedProblemsTab />}
       </div>
     </section>
   );

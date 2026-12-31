@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -7,6 +8,7 @@ import {
   type CalendarBooking,
 } from "@/shared/hooks/useCalendarBookings";
 import type { CalendarRole } from "@/shared/api/calendar";
+import { lastDayOf } from "@/shared/lib/bookingDates";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 
 type View = "month" | "week" | "day" | "agenda";
@@ -47,10 +49,12 @@ function onDay(b: CalendarBooking, day: Date) {
   return b.startDate < dayEnd && end > dayStart;
 }
 
+const lastDay = (b: CalendarBooking) => lastDayOf(b.startDate, b.endDate);
+
 /** Shown in the all-day lane rather than the hour grid. */
 function isAllDay(b: CalendarBooking) {
   const length = b.endDate.getTime() - b.startDate.getTime();
-  return length >= 20 * 60 * 60 * 1000 || !sameDay(b.startDate, b.endDate);
+  return length >= 20 * 60 * 60 * 1000 || !sameDay(b.startDate, lastDay(b));
 }
 
 const roleOf = (b: CalendarBooking): CalendarRole => b.role ?? "guest";
@@ -68,10 +72,10 @@ function rangeLabel(b: CalendarBooking) {
     month: "short",
     day: "numeric",
   });
-  if (sameDay(b.startDate, b.endDate)) {
+  if (sameDay(b.startDate, lastDay(b))) {
     return `${date.format(b.startDate)} · ${timeLabel(b.startDate)} – ${timeLabel(b.endDate)}`;
   }
-  return `${date.format(b.startDate)} – ${date.format(b.endDate)}`;
+  return `${date.format(b.startDate)} – ${date.format(lastDay(b))}`;
 }
 
 /** The days a view shows, and the range to ask the API for. */
@@ -264,7 +268,10 @@ export function CalendarView() {
                 aria-pressed={!off}
                 onClick={() => toggleRole(role)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-opacity cursor-pointer ${off ? "opacity-40" : ""}`}
-                style={{ borderColor: `color-mix(in srgb, ${meta.color} 33%, transparent)`, color: meta.color }}
+                style={{
+                  borderColor: `color-mix(in srgb, ${meta.color} 33%, transparent)`,
+                  color: meta.color,
+                }}
               >
                 <span
                   className="h-2 w-2 rounded-full"
@@ -336,7 +343,7 @@ function Chip({
         e.stopPropagation();
         onSelect(booking);
       }}
-      className="w-full truncate text-left text-[11px] font-semibold rounded px-1.5 py-0.5 hover:brightness-125 transition cursor-pointer"
+      className="min-h-6 w-full truncate text-left text-[11px] font-semibold rounded px-1.5 py-0.5 hover:brightness-125 transition cursor-pointer"
       style={{
         backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`,
         color,
@@ -367,6 +374,7 @@ function MonthGrid({
   onSelect: (b: CalendarBooking) => void;
   onOpenDay: (d: Date) => void;
 }) {
+  const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
   return (
     <div>
@@ -388,15 +396,21 @@ function MonthGrid({
           return (
             <div
               key={d.toISOString()}
-              role="button"
-              tabIndex={0}
               onClick={() => onOpenDay(d)}
-              onKeyDown={(e) => e.key === "Enter" && onOpenDay(d)}
               className={`min-h-[104px] border-b border-r border-white/5 p-1.5 space-y-1 cursor-pointer hover:bg-white/[0.02] ${outside ? "bg-black/30" : ""}`}
             >
               <div className="flex justify-center">
-                <span
-                  className={`h-6 min-w-6 px-1 rounded-full flex items-center justify-center text-xs font-semibold ${
+                {/* The whole cell opens the day on a click; this is the button
+                    for keyboards, as the cell also holds the bookings. */}
+                <button
+                  type="button"
+                  aria-label={fullDate.format(d)}
+                  aria-current={isToday ? "date" : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenDay(d);
+                  }}
+                  className={`h-6 min-w-6 px-1 rounded-full flex cursor-pointer items-center justify-center text-xs font-semibold ${
                     isToday
                       ? "bg-accent text-black"
                       : outside
@@ -405,7 +419,7 @@ function MonthGrid({
                   }`}
                 >
                   {d.getDate()}
-                </span>
+                </button>
               </div>
               {items.slice(0, 3).map((b) => (
                 <Chip key={b.id} booking={b} onSelect={onSelect} showTime />
@@ -626,7 +640,10 @@ function Agenda({
 
   if (loading && groups.length === 0) {
     return (
-      <SkeletonGroup label="Loading bookings" className="divide-y divide-white/5">
+      <SkeletonGroup
+        label="Loading bookings"
+        className="divide-y divide-white/5"
+      >
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex gap-4 px-4 py-3">
             <Skeleton className="h-4 w-24 shrink-0" />
@@ -694,21 +711,15 @@ function EntryDetails({
   onClose: () => void;
 }) {
   const meta = ROLE_META[roleOf(booking)];
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="calendar-entry-title"
+      <DialogPanel
+        onEscape={onClose}
+        label={booking.title}
         className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -752,7 +763,7 @@ function EntryDetails({
             Open
           </Link>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

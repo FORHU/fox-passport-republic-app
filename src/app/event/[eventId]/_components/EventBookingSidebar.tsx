@@ -3,6 +3,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Money } from "@/shared/components/ui/Money";
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import { useAuthStore, type BookingSummary } from "@/shared/auth/useAuthStore";
 import { signInThen, signUpThen } from "@/shared/auth/returnTo";
 import type { BookingWindow } from "@/features/event/utils/bookingWindow";
@@ -14,6 +15,8 @@ export interface EventBookingSidebarProps {
   price: number;
   /** The platform fee inside `price`, or null when unknown (added at checkout). */
   platformFee?: number | null;
+  /** `per_event`: one price for the whole event, its fees inside (api#858). */
+  billing?: string | null;
   isPreview?: boolean;
   onCustomExperienceClick: () => void;
   /** Shown beside the sign-up form when a signed-out visitor reserves. */
@@ -26,6 +29,7 @@ export function EventBookingSidebar({
   eventId,
   price,
   platformFee = null,
+  billing,
   isPreview = false,
   onCustomExperienceClick,
   bookingSummary,
@@ -61,7 +65,8 @@ export function EventBookingSidebar({
           style={{
             background: "rgba(18,18,24,0.92)",
             backdropFilter: "blur(20px)",
-            border: "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)",
+            border:
+              "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)",
             boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
           }}
         >
@@ -73,7 +78,10 @@ export function EventBookingSidebar({
               {price > 0 ? <Money amount={price} /> : "Price on request"}
             </p>
             {openingNotice && (
-              <p role="status" className="mt-1 max-w-[14rem] text-[10px] leading-snug text-white/70">
+              <p
+                role="status"
+                className="mt-1 max-w-[14rem] text-[10px] leading-snug text-white/70"
+              >
                 {openingNotice}
               </p>
             )}
@@ -100,7 +108,10 @@ export function EventBookingSidebar({
                   <span className="text-2xl font-display font-bold text-white">
                     <Money amount={price} />
                   </span>
-                  <span className="text-sm text-text-muted"> est. total</span>
+                  <span className="text-sm text-text-muted">
+                    {" "}
+                    {packageBillingLabel(billing)} · est.
+                  </span>
                 </>
               ) : (
                 <span className="text-sm text-text-muted">
@@ -145,7 +156,7 @@ export function EventBookingSidebar({
               </>
             )}
 
-            {price > 0 && (
+            {price > 0 && billing !== "per_event" && (
               <>
                 <div className="space-y-3 text-sm text-gray-300 relative z-10 pb-4">
                   <div className="flex justify-between">

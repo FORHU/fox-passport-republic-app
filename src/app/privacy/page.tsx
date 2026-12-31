@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { DEFAULT_SHARE_IMAGE } from "@/shared/lib/seo";
 import Link from "next/link";
 import LandingHeader from "@/features/landing/components/sections/LandingHeader";
+import { CompanyDetailsLines } from "@/shared/components/legal/CompanyDetailsLines";
 import LandingFooter from "@/features/landing/components/sections/LandingFooter";
 import { Shield, Lock, Eye, FileText, Trash2 } from "lucide-react";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { PERSONAL_DATA_COLLECTED } from "@/shared/constants/personalData";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "October 1, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 function Section({
   id,
@@ -194,6 +196,11 @@ export default function PrivacyPolicyPage() {
               payment processors (such as Stripe). FoxPassport never stores your
               full credit or debit card numbers on our servers.
             </li>
+            {PERSONAL_DATA_COLLECTED.map(({ label, text }) => (
+              <li key={label}>
+                <strong className="text-white">{label}:</strong> {text}
+              </li>
+            ))}
           </ul>
         </Section>
 
@@ -304,6 +311,18 @@ export default function PrivacyPolicyPage() {
               <strong className="text-white">Cloud Infrastructure:</strong> We
               utilize secure cloud infrastructure providers (such as AWS) for
               database hosting, asset storage, and server operations.
+            </li>
+            <li>
+              <strong className="text-white">Maps:</strong> Mapbox provides our
+              maps and address search, with CARTO as a backup for maps. They
+              receive the map area you view and technical data such as your IP
+              address. Mapbox also receives the places and addresses you search
+              for.
+            </li>
+            <li>
+              <strong className="text-white">Email Delivery:</strong> Email
+              providers (such as Resend) send our emails for us. They receive
+              your email address and the content of the message.
             </li>
             <li>
               <strong className="text-white">Legal Obligations:</strong> We may
@@ -430,6 +449,7 @@ export default function PrivacyPolicyPage() {
                 https://foxpassport.com
               </a>
             </p>
+            <CompanyDetailsLines />
           </div>
         </Section>
       </main>

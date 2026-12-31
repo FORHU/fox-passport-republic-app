@@ -14,6 +14,7 @@ import {
 import { VerifiedBadge } from "@/shared/components/ui/VerifiedBadge";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 import { checkUploadFile, UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
+import { roleTextColor } from "@/shared/constants/roles";
 
 const ACCEPT = UPLOAD_ACCEPT.document;
 
@@ -36,22 +37,11 @@ function FilePicker({
         {label}
       </label>
       <p className="text-[11px] text-white/40 mt-0.5">{hint}</p>
-      <label
-        htmlFor={id}
-        className="mt-2 flex items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 cursor-pointer hover:border-accent/50 transition-colors"
-      >
-        <span className="material-symbols-outlined text-white/40 text-[20px]">
-          {file ? "description" : "upload_file"}
-        </span>
-        <span className="text-sm text-white/70 truncate">
-          {file ? file.name : "Choose a photo or PDF"}
-        </span>
-      </label>
       <input
         id={id}
         type="file"
         accept={ACCEPT}
-        className="sr-only"
+        className="peer sr-only"
         onChange={(e) => {
           const next = e.target.files?.[0] ?? null;
           const problem = next && checkUploadFile(next, "document");
@@ -63,6 +53,17 @@ function FilePicker({
           onChange(next);
         }}
       />
+      <label
+        htmlFor={id}
+        className="mt-2 flex items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 cursor-pointer hover:border-accent/50 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+      >
+        <span className="material-symbols-outlined text-white/40 text-[20px]">
+          {file ? "description" : "upload_file"}
+        </span>
+        <span className="text-sm text-white/70 truncate">
+          {file ? file.name : "Choose a photo or PDF"}
+        </span>
+      </label>
     </div>
   );
 }
@@ -105,8 +106,12 @@ export function IdentitySection() {
   const status = verifiedAt
     ? { label: "Verified", color: "var(--periwinkle)", icon: "verified" }
     : pending
-      ? { label: "Under review", color: "var(--warning)", icon: "hourglass_top" }
-      : { label: "Optional", color: "#A9AFBB", icon: "badge" };
+      ? {
+          label: "Under review",
+          color: "var(--warning)",
+          icon: "hourglass_top",
+        }
+      : { label: "Optional", color: roleTextColor("#A9AFBB"), icon: "badge" };
 
   return (
     <section className="rounded-[1.5rem] border border-white/10 bg-surface p-6">

@@ -2,12 +2,16 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import { X, Copy, Check, Ticket, Sparkles } from "lucide-react";
 import {
   useRewardsCatalog,
   useRedeemRewardMutation,
 } from "@/features/gamification/hooks/useRewards";
-import type { RewardCatalogItem, RedeemRewardResult } from "@/shared/api/rewards";
+import type {
+  RewardCatalogItem,
+  RedeemRewardResult,
+} from "@/shared/api/rewards";
 
 interface RewardsStoreModalProps {
   isOpen: boolean;
@@ -61,7 +65,9 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
         />
 
         {/* Modal Container */}
-        <motion.div
+        <MotionDialogPanel
+          label="Rewards store"
+          onEscape={onClose}
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -87,7 +93,8 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                   Citizen Rewards Store
                 </h2>
                 <p className="text-white/50 text-xs sm:text-sm">
-                  Redeem your earned Tokens for single-use booking discount vouchers and perks.
+                  Redeem your earned Tokens for single-use booking discount
+                  vouchers and perks.
                 </p>
               </div>
             </div>
@@ -97,7 +104,9 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                 <span className="material-symbols-outlined text-amber-400 text-xl">
                   monetization_on
                 </span>
-                <span className="text-xs sm:text-sm font-bold text-white">Your Balance:</span>
+                <span className="text-xs sm:text-sm font-bold text-white">
+                  Your Balance:
+                </span>
                 <span className="text-base sm:text-lg font-mono font-bold text-accent">
                   {userCoins.toLocaleString()} Tokens
                 </span>
@@ -124,7 +133,9 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                 const canRedeem = canAfford;
                 const minSubtotal =
                   item.minSubtotal ??
-                  (item.discountPhp ? Math.ceil(Number(item.discountPhp) * 40) : 0);
+                  (item.discountPhp
+                    ? Math.ceil(Number(item.discountPhp) * 40)
+                    : 0);
 
                 return (
                   <div
@@ -135,9 +146,15 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                       <div className="flex items-start justify-between gap-3 mb-2">
                         <h4 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                           {item.rewardType === "booking_voucher" ? (
-                            <Ticket className="text-accent shrink-0" size={18} />
+                            <Ticket
+                              className="text-accent shrink-0"
+                              size={18}
+                            />
                           ) : (
-                            <Sparkles className="text-purple-400 shrink-0" size={18} />
+                            <Sparkles
+                              className="text-purple-400 shrink-0"
+                              size={18}
+                            />
                           )}
                           {item.title}
                         </h4>
@@ -155,7 +172,10 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                           <span className="material-symbols-outlined text-[14px] text-white/40">
                             info
                           </span>
-                          <span>Min booking subtotal: ₱{minSubtotal.toLocaleString()}</span>
+                          <span>
+                            Min booking subtotal: ₱
+                            {minSubtotal.toLocaleString()}
+                          </span>
                         </div>
                       )}
                     </div>
@@ -164,7 +184,8 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                       <div className="text-xs">
                         {!canAfford ? (
                           <span className="text-white/40">
-                            Need {(item.coinCost - userCoins).toLocaleString()} more Tokens
+                            Need {(item.coinCost - userCoins).toLocaleString()}{" "}
+                            more Tokens
                           </span>
                         ) : (
                           <span className="text-emerald-400 font-medium flex items-center gap-1">
@@ -193,7 +214,7 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
               })}
             </div>
           )}
-        </motion.div>
+        </MotionDialogPanel>
 
         {/* Confirmation Modal */}
         <AnimatePresence>
@@ -206,7 +227,11 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                 onClick={() => setConfirmReward(null)}
                 className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               />
-              <motion.div
+              <MotionDialogPanel
+                label="Confirm reward"
+                onEscape={
+                  isRedeeming ? undefined : () => setConfirmReward(null)
+                }
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -256,7 +281,7 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                     )}
                   </button>
                 </div>
-              </motion.div>
+              </MotionDialogPanel>
             </div>
           )}
         </AnimatePresence>
@@ -272,7 +297,9 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                 onClick={() => setSuccessResult(null)}
                 className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               />
-              <motion.div
+              <MotionDialogPanel
+                label="Reward redeemed"
+                onEscape={() => setSuccessResult(null)}
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -286,7 +313,8 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                   Voucher Generated!
                 </h3>
                 <p className="text-white/60 text-xs sm:text-sm mb-6">
-                  Your single-use voucher is ready and linked to your citizen profile.
+                  Your single-use voucher is ready and linked to your citizen
+                  profile.
                 </p>
 
                 <div className="bg-black/50 border border-accent/30 rounded-2xl p-5 mb-6 text-center relative overflow-hidden">
@@ -298,7 +326,9 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                   </div>
                   <p className="text-xs text-white/50">
                     Valid until:{" "}
-                    {new Date(successResult.voucher.expiresAt).toLocaleDateString()}
+                    {new Date(
+                      successResult.voucher.expiresAt,
+                    ).toLocaleDateString()}
                   </p>
 
                   <button
@@ -316,7 +346,7 @@ export const RewardsStoreModal: React.FC<RewardsStoreModalProps> = ({
                 >
                   Done
                 </button>
-              </motion.div>
+              </MotionDialogPanel>
             </div>
           )}
         </AnimatePresence>

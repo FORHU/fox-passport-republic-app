@@ -45,7 +45,7 @@ const citizen = {
   id: "citizen-1",
   email: "someone@example.com",
   systemRole: "user",
-  roleType: [],
+  roleType: [] as string[],
 };
 
 function renderFor(user: unknown, target = citizen) {
@@ -236,8 +236,8 @@ describe("RoleAssignmentControls — Event Coordinator", () => {
     }
   });
 
-  it("keeps an existing Event Coordinator's role when other roles change", async () => {
-    renderFor(admin, { ...citizen, roleType: ["organizer"] as never[] });
+  it("keeps the Provider role when another role changes", async () => {
+    renderFor(admin, { ...citizen, roleType: ["providerFoxer"] });
 
     fireEvent.click(screen.getByRole("button", { name: /venue foxer/i }));
     giveReason();
@@ -246,7 +246,7 @@ describe("RoleAssignmentControls — Event Coordinator", () => {
     await waitFor(() =>
       expect(rolesApi.changeRoleTypes).toHaveBeenCalledWith(
         "citizen-1",
-        ["organizer", "venueFoxer"],
+        ["providerFoxer", "venueFoxer"],
         "Approved by the owner",
       ),
     );

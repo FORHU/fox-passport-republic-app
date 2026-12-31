@@ -14,6 +14,10 @@ import {
 import { ROLES as LANDING, roleName } from "@/features/landing/journey/data";
 import { ROLE_TYPES, FOXER_ROLES, ROLE_BADGE } from "@/shared/constants/roles";
 import FoxerApplicationPage from "@/app/foxer/apply/page";
+import {
+  applicationTypeFromQuery,
+  eventCoordinatorSubmission,
+} from "@/features/role-application/lib/application-types";
 
 /**
  * Gear, Talent and Performer Foxer were folded into Provider (providerFoxer)
@@ -31,7 +35,8 @@ describe("retired supply roles", () => {
     expect(ROLE_BADGE.providerFoxer.label).toBe("Provider Foxer");
     expect(ROLE_BADGE.eventFoxer.label).toBe("Event Foxer");
     expect(ROLE_BADGE.venueFoxer.label).toBe("Venue Foxer");
-    expect(ROLE_BADGE.organizer.label).toBe("Event Coordinator");
+    expect(ROLE_TYPES as readonly string[]).not.toContain("organizer");
+    expect(Object.keys(ROLE_BADGE)).not.toContain("organizer");
   });
 
   it("are not offered in the role catalog, which lists only the 3 main Foxer roles", () => {
@@ -48,7 +53,27 @@ describe("retired supply roles", () => {
     expect(offered).toEqual(["eventFoxer", "venueFoxer", "providerFoxer"]);
     for (const roleType of RETIRED) expect(offered).not.toContain(roleType);
     expect(roleName("providerFoxer")).toBe("Provider Foxer");
+    expect(roleName("eventCoordinator")).toBe("Event Coordinator");
     expect(roleName("organizer")).toBe("Event Coordinator");
+  });
+
+  it("keeps Event Coordinator as an application kind, not a user role", () => {
+    expect(applicationTypeFromQuery("organizer")).toBe("eventCoordinator");
+    expect(applicationTypeFromQuery("eventCoordinator")).toBe(
+      "eventCoordinator",
+    );
+    expect(applicationTypeFromQuery("provider")).toBe("provider");
+
+    const data = {
+      bio: "Runs weddings and corporate events",
+      location: "Baguio City",
+      specializations: ["wedding", "corporate"],
+      backgroundClearanceFileId: "clearance-1",
+    };
+    expect(eventCoordinatorSubmission(data)).toEqual({
+      roleType: "eventCoordinator",
+      data,
+    });
   });
 
   it.each(["asset", "service", "performer", undefined])(
@@ -61,10 +86,10 @@ describe("retired supply roles", () => {
     },
   );
 
-  it("still opens the Organizer form for ?type=organizer", async () => {
+  it("opens the Event Coordinator application for the legacy ?type=organizer link", async () => {
     const page = await FoxerApplicationPage({
       searchParams: Promise.resolve({ type: "organizer" }),
     });
-    expect(page.props.initialType).toBe("organizer");
+    expect(page.props.initialType).toBe("eventCoordinator");
   });
 });

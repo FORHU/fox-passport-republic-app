@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import React, { useState, useId } from "react";
 import QRCode from "react-qr-code";
 import { trackPostShare } from "@/shared/api/feed";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ export function EventShareModal({
   eventName,
   feedPostId,
 }: EventShareModalProps) {
+  const fieldId = useId();
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
@@ -78,7 +80,9 @@ export function EventShareModal({
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
-      <div
+      <DialogPanel
+        label="Share this event"
+        onEscape={onClose}
         className="w-full max-w-md rounded-3xl border border-white/10 bg-surface/95 p-6 shadow-2xl backdrop-blur-xl relative"
         onClick={(e) => e.stopPropagation()}
       >
@@ -89,7 +93,6 @@ export function EventShareModal({
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
-
         <div className="flex items-center gap-2 mb-2">
           <span className="material-symbols-outlined text-accent text-[22px]">
             share
@@ -151,11 +154,15 @@ export function EventShareModal({
 
             {/* Copy Link input box */}
             <div className="mt-4 pt-4 border-t border-white/10">
-              <label className="text-xs font-semibold text-white/60 mb-1.5 block">
+              <label
+                htmlFor={`${fieldId}-direct-link`}
+                className="text-xs font-semibold text-white/60 mb-1.5 block"
+              >
                 Direct Link
               </label>
               <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-black/40 border border-white/10">
                 <input
+                  id={`${fieldId}-direct-link`}
                   type="text"
                   readOnly
                   value={shareUrl}
@@ -178,7 +185,7 @@ export function EventShareModal({
             </div>
           </div>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

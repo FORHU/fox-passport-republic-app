@@ -40,7 +40,7 @@ function event(overrides: Partial<EventItem>): EventItem {
 
 function renderCard(ev: EventItem) {
   render(<EventsSection events={[ev]} onEdit={vi.fn()} onDelete={vi.fn()} />);
-  return screen.getByRole("button", { name: /Launch Night/ });
+  return screen.getByRole("article", { name: "Launch Night" });
 }
 
 const WARNINGS = [
@@ -73,6 +73,18 @@ describe("EventsSection venue warning", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit event" }));
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith("e9");
+  });
+
+  it("opens the editor from the title by keyboard and from a click on the card", () => {
+    const onEdit = vi.fn();
+    render(<EventsSection events={[event({ id: "e9" })]} onEdit={onEdit} />);
+
+    // A real button, so Enter and Space click it.
+    fireEvent.click(screen.getByRole("button", { name: "Launch Night" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("article", { name: "Launch Night" }));
+    expect(onEdit).toHaveBeenCalledTimes(2);
   });
 
   it("warns on a published event whose venue was never confirmed", () => {

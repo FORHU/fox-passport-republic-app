@@ -14,6 +14,7 @@ const BILLING_WORDS: Record<string, string> = {
   weekly: "per week",
   monthly: "per month",
   one_time: "one-time",
+  flat: "flat rate",
   per_event: "per event",
   fixed: "fixed price",
 };

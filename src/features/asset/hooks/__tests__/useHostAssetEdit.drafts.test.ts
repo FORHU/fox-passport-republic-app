@@ -126,3 +126,24 @@ describe("editing a Gear draft", () => {
     );
   });
 });
+
+// app#615: the Studio offers no hourly or weekly gear, and saving any change
+// to such a listing used to turn its rate into a price per day.
+describe("a rate the Studio doesn't offer", () => {
+  it.each(["hourly", "weekly", "monthly", "yearly", "one_time", "daily"])(
+    "keeps %s when another detail is saved",
+    async (billingRate) => {
+      assets.fetchAssetsByOwnerId.mockResolvedValue([
+        { ...LISTING, billingRate, status: "draft" },
+      ]);
+      const { result } = renderHook(() => useHostAssetEdit("a1"));
+      await waitFor(() => expect(result.current.isPrefilling).toBe(false));
+      act(() => result.current.setTitle("Renamed"));
+      await act(() => result.current.handleSaveDraft());
+      expect(assets.updateAsset).toHaveBeenCalledWith(
+        "a1",
+        expect.objectContaining({ billingRate }),
+      );
+    },
+  );
+});

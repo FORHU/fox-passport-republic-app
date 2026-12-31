@@ -44,6 +44,7 @@ export const LeaderboardView: React.FC = () => {
             location_on
           </span>
           <select
+            aria-label="City"
             value={selectedCity}
             onChange={(e) => setSelectedCity(e.target.value)}
             className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-accent"
@@ -101,6 +102,7 @@ export const LeaderboardView: React.FC = () => {
         <div className="flex items-center gap-2">
           <span className="text-xs text-white/40">Role:</span>
           <select
+            aria-label="Role"
             value={foxerRole}
             onChange={(e) => setFoxerRole(e.target.value)}
             className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-accent"

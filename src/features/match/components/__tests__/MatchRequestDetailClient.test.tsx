@@ -131,6 +131,25 @@ beforeEach(() => {
 });
 
 describe("the request page", () => {
+  it("shows a line's price once for all of it, and no fee of zero", () => {
+    const line = { ...quote.lines[0], quantity: 2, agreedPrice: "1000.00" };
+    current.data = request({
+      quotes: [
+        {
+          ...quote,
+          lines: [line],
+          platformFeeAmount: "110.00",
+          processingFeeAmount: "0.00",
+          totalAmount: "1110.00",
+        },
+      ],
+    });
+    render(<MatchRequestDetailClient id="mr1" />);
+    expect(screen.getByText("₱1,000.00")).toBeInTheDocument();
+    expect(screen.queryByText("₱2,000.00")).toBeNull();
+    expect(screen.queryByText("Processing fee")).toBeNull();
+  });
+
   it("lets the Citizen accept an open quotation", async () => {
     current.data = request();
     render(<MatchRequestDetailClient id="mr1" />);

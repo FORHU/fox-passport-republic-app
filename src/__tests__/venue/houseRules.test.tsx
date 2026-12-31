@@ -22,10 +22,10 @@ describe("HouseRules (api#433)", () => {
     expect(screen.queryByText(/alarm|security camera/i)).toBeNull();
   });
 
-  it("promises no refund when the venue has no cancellation policy", () => {
+  it("says what the API refunds when the venue has no cancellation policy", () => {
     render(<HouseRules cancellationPolicy={null} />);
 
-    expect(screen.getByText(/no refund is offered/i)).toBeDefined();
+    expect(screen.getByText("Full refund if cancelled before the start.")).toBeDefined();
     expect(screen.queryByText(/free cancellation/i)).toBeNull();
     expect(screen.queryByText(/flexible/i)).toBeNull();
   });

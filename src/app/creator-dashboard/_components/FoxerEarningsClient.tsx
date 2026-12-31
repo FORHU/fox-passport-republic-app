@@ -9,9 +9,15 @@ import { fetchFoxerBookings } from "@/features/booking/api/bookings";
 import ProviderBookingRowActions from "@/features/booking/components/ProviderBookingRowActions";
 import {
   PAYOUT_SOURCE_LABEL,
+  keptAmount,
+  sentAsText,
+  payoutWaitText,
   type Payout,
 } from "@/features/dashboard/api/payouts";
-import { useMyPayouts } from "@/features/dashboard/hooks/useMyPayouts";
+import {
+  useMyPayouts,
+  useUpcomingPayouts,
+} from "@/features/dashboard/hooks/useMyPayouts";
 import { Skeleton, SkeletonGroup } from "@/shared/components/ui/skeleton";
 import { formatCurrency } from "@/shared/lib/currency";
 
@@ -29,25 +35,25 @@ const STATUS_CFG: Record<
     tip: "Waiting for client payment confirmation.",
   },
   confirmed: {
-    label: "Payment Held",
+    label: "Client Paid",
     color: "text-accent",
     bg: "bg-accent/10 border-accent/20",
     icon: "lock",
-    tip: "Client already paid. We're holding it safely until they confirm you showed up.",
+    tip: "The client has paid. You're paid after the booking.",
   },
   active: {
-    label: "Releasing",
+    label: "Arrival Confirmed",
     color: "text-blue-400",
     bg: "bg-blue-400/10 border-blue-400/20",
     icon: "send_money",
-    tip: "Client confirmed your arrival. Funds are releasing.",
+    tip: "The client confirmed. You're paid after the booking.",
   },
   completed: {
-    label: "Paid Out",
+    label: "Completed",
     color: "text-green-400",
     bg: "bg-green-400/10 border-green-400/20",
     icon: "check_circle",
-    tip: "Payment has been wired to your account.",
+    tip: "This booking is completed. Your payout list shows whether it was sent.",
   },
   cancelled: {
     label: "Cancelled",
@@ -65,11 +71,11 @@ const STATUS_CFG: Record<
   },
 };
 
-// Roles whose held-payment flow runs through the asset/service booking
+// Roles whose booking-total flow runs through the asset/service booking
 // APIs `fetchFoxerBookings` reads — venueFoxer (Mayor) gets paid through
 // EventVenueTransaction and eventFoxer (Host) through the host markup,
 // neither of which is a service/asset booking, and investor never has
-// bookings at all. Showing the held-payment cards + booking list to those
+// bookings at all. Showing the booking-total cards + booking list to those
 // three would just be an empty "No bookings yet" even once they're actively
 // getting paid — their real payout record is the ledger below, which reads
 // from the role-agnostic `/payouts/me` instead.
@@ -89,6 +95,14 @@ export default function FoxerEarningsClient() {
   const { data: payoutsData, isPending: payoutsLoading } = useMyPayouts(1, 20);
   const payouts: Payout[] = payoutsData?.payouts ?? NO_PAYOUTS;
   const payoutTotals = payoutsData?.totals ?? NO_TOTALS;
+
+  const { data: upcoming } = useUpcomingPayouts(hasBookingPayouts);
+  const waitOf = new Map(
+    (upcoming ?? []).map((u) => [
+      `${u.kind}:${u.bookingId}`,
+      payoutWaitText(u),
+    ]),
+  );
 
   // Under `host-data`, which the `bookings` socket topic invalidates — a
   // status change on any of these reaches the page on its own.
@@ -112,18 +126,18 @@ export default function FoxerEarningsClient() {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
-  const heldTotal = allBookings
-    .filter((b) => ["pending", "confirmed"].includes(b.status))
+  const openTotal = allBookings
+    .filter((b) => ["pending", "confirmed", "active"].includes(b.status))
     .reduce((s, b) => s + Number(b.totalAmount), 0);
-  const releasedTotal = allBookings
+  const completedTotal = allBookings
     .filter((b) => b.status === "completed")
     .reduce((s, b) => s + Number(b.totalAmount), 0);
   const lifetimeTotal = allBookings
     .filter((b) => !["cancelled", "disputed"].includes(b.status))
     .reduce((s, b) => s + Number(b.totalAmount), 0);
 
-  const heldCount = allBookings.filter((b) =>
-    ["pending", "confirmed"].includes(b.status),
+  const openCount = allBookings.filter((b) =>
+    ["pending", "confirmed", "active"].includes(b.status),
   ).length;
   const completedCount = allBookings.filter(
     (b) => b.status === "completed",
@@ -146,7 +160,7 @@ export default function FoxerEarningsClient() {
             </p>
             <p className="text-white/40 text-xs mt-0.5">
               {isInvestor
-                ? "Your revenue-share cut is carved out automatically whenever a venue or event you've invested in gets paid — there's no holding period on your side."
+                ? "Your revenue-share cut is carved out automatically whenever a venue or event you've invested in gets paid, and is sent at the same time."
                 : "Your venue and event bookings are tracked on the Calendar and Venues/Events pages. The ledger below is your actual Stripe transfer record."}
             </p>
           </div>
@@ -159,15 +173,15 @@ export default function FoxerEarningsClient() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               {
-                label: "Payment Held",
-                amount: heldTotal,
+                label: "Not Completed Yet",
+                amount: openTotal,
                 icon: "lock",
                 color: "text-accent",
-                desc: `${heldCount} pending`,
+                desc: `${openCount} open`,
               },
               {
-                label: "Paid Out",
-                amount: releasedTotal,
+                label: "Completed Bookings",
+                amount: completedTotal,
                 icon: "check_circle",
                 color: "text-green-400",
                 desc: `${completedCount} completed`,
@@ -227,7 +241,7 @@ export default function FoxerEarningsClient() {
                   icon: "shopping_cart",
                   step: "01",
                   label: "Client Books & Pays",
-                  desc: "The client pays upfront via Stripe. We hold that payment safely — it isn't released to you yet.",
+                  desc: "The client pays upfront via Stripe. You're paid after the booking, not at checkout.",
                 },
                 {
                   icon: "qr_code_scanner",
@@ -238,8 +252,8 @@ export default function FoxerEarningsClient() {
                 {
                   icon: "send_money",
                   step: "03",
-                  label: "Funds Wire to You",
-                  desc: "Once confirmed, the held payment is released and wired to your payout account within 3–5 business days.",
+                  label: "You're Paid",
+                  desc: "Your share is sent 72 hours after the booking ends or the client confirms it, whichever is later, if no problem is reported.",
                 },
               ].map((s) => (
                 <div key={s.step} className="flex gap-4">
@@ -294,7 +308,7 @@ export default function FoxerEarningsClient() {
       </div>
 
       {/* Payout Ledger — the actual Stripe Transfer record, distinct from
-          the held-payment/lifetime cards above (which are inferred from booking
+          the booking-total/lifetime cards above (which are inferred from booking
           gross totals). This is per-transfer net amounts, including venue/
           host-markup/investor-revenue-share payouts the cards above never
           covered. */}
@@ -362,10 +376,20 @@ export default function FoxerEarningsClient() {
                       year: "numeric",
                     })}
                   </p>
+                  {payout.status !== "paid" && payoutWaitText(payout) && (
+                    <p className="text-white/60 text-xs mt-1">
+                      {payoutWaitText(payout)}
+                    </p>
+                  )}
+                  {sentAsText(payout) && (
+                    <p className="text-white/60 text-xs mt-1">
+                      {sentAsText(payout)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-white font-bold font-display">
-                    {formatCurrency(payout.payoutAmount)}
+                    {formatCurrency(keptAmount(payout))}
                   </span>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
@@ -486,7 +510,10 @@ export default function FoxerEarningsClient() {
                           year: "numeric",
                         })}
                       </p>
-                      <p className="text-xs text-white/25 italic">{cfg.tip}</p>
+                      <p className="text-xs text-white/60 italic">
+                        {waitOf.get(`${booking._type}:${booking.id}`) ??
+                          cfg.tip}
+                      </p>
                     </div>
 
                     {/* Amount + CTA */}

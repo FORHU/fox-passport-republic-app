@@ -19,6 +19,18 @@ interface Props {
   onChanged?: () => void;
 }
 
+/** Added and refunded apart: a change can do both. */
+function priceNote({ priceDelta, priceQuote }: BookingEditRequest) {
+  const money = (n: number) => formatCurrency(n, priceQuote?.currency);
+  const added = priceQuote?.added.totalAmount ?? 0;
+  const refunded = priceQuote?.removed.totalAmount ?? 0;
+  if (added > 0 && refunded > 0) {
+    return ` (+${money(added)} added, ${money(refunded)} refunded)`;
+  }
+  if (priceDelta === 0) return "";
+  return ` (${priceDelta > 0 ? "+" : "-"}${money(Math.abs(priceDelta))})`;
+}
+
 const CANCELLABLE_STATUSES = ["pending", "confirmed", "active"];
 
 /**
@@ -100,8 +112,7 @@ export default function ProviderBookingRowActions({
         <div className="flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/20 rounded-xl px-3 py-1.5">
           <span className="text-[10px] text-yellow-400 font-bold uppercase tracking-wider">
             Change requested
-            {request!.priceDelta !== 0 &&
-              ` (${request!.priceDelta > 0 ? "+" : ""}${formatCurrency(request!.priceDelta)})`}
+            {priceNote(request!)}
           </span>
           <button
             onClick={handleApprove}

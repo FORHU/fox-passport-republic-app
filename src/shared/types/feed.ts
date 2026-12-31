@@ -47,6 +47,8 @@ export interface MediaTag {
   user: {
     id: string;
     name: string;
+    /** The tagged account was deleted (api#794): not linked. */
+    isDeleted?: boolean;
     username?: string | null;
     imgId?: string | null;
   };
@@ -55,6 +57,8 @@ export interface MediaTag {
 export interface FeedAuthor {
   id: string;
   name: string;
+  /** The account was deleted (api#794): shown as "Deleted User", not linked. */
+  isDeleted?: boolean;
   username?: string | null;
   imgId?: string | null;
   roleType: string[];

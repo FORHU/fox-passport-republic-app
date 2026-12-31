@@ -1,5 +1,7 @@
 import api from "@/shared/lib/axios";
+import type { ServiceSession } from "@/features/booking/lib/serviceSessions";
 import type {
+  BookingChangeQuote,
   BookingEditRequest,
   BookingGuest,
   BookingKind,
@@ -81,7 +83,12 @@ export async function bookFromTemplate(payload: {
   excludedAssetIds?: string[];
   excludedServiceIds?: string[];
   excludedVenueIds?: string[];
-}): Promise<{ booking: { id: string }; eventId: string }> {
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
+}): Promise<{
+  booking: { id: string; totalAmount?: number | string };
+  eventId: string;
+}> {
   // Event.totalAmount is server-computed from the template's items + host
   // markup (see api docs/adr/0001) — the endpoint rejects a client-supplied
   // totalAmount outright, so it must never be part of this payload.
@@ -328,6 +335,8 @@ export async function checkCancelEligibility(bookingId: string): Promise<{
   eligible: boolean;
   refundPercent: number;
   totalPaid: number;
+  /** What the percentage is of; older APIs don't send it. */
+  stillBooked?: number;
   estimatedRefund: number;
   message: string;
   hoursUntilStart: number;
@@ -347,13 +356,59 @@ export async function cancelBooking(bookingId: string): Promise<{
 
 // --- Service & Asset Booking Flow ---
 
-export interface BookingPricePreview {
+/**
+ * The API's price for one booking before it is made (api#850):
+ * `subtotalAmount - discountAmount + platformFeeAmount = totalAmount`. The
+ * booking is priced the same way, so show these and work nothing out.
+ */
+export interface PriceQuote {
   itemsTotal: number;
+  subtotalAmount: number;
   discountAmount: number;
   voucherId: string | null;
   voucherCode: string | null;
   platformFeeAmount: number;
   totalAmount: number;
+  currency: string;
+  /** The listing's unit ("hourly", "one_time"); a package is "daily". */
+  billingRate: string;
+  unitPrice: number;
+  /** How many units the dates are charged for. */
+  periods: number;
+  quantity: number;
+  startAt: string;
+  endAt: string;
+  /** A service's sessions, in time order (api#857). */
+  sessions?: ServiceSession[];
+}
+
+export interface PackagePriceQuote extends PriceQuote {
+  /** The total with every optional item in. */
+  fullTotalAmount: number;
+  /** What each optional item adds to the total for these dates. */
+  optionalItems: {
+    id: string;
+    kind: string;
+    totalAmount: number;
+    included: boolean;
+  }[];
+}
+
+export async function previewPackagePrice(params: {
+  templateId: string;
+  startAt: string;
+  endAt: string;
+  excludedAssetIds: string[];
+  excludedServiceIds: string[];
+}): Promise<PackagePriceQuote> {
+  const resp = await api.get("/bookings/package-price-preview", {
+    params: {
+      ...params,
+      excludedAssetIds: params.excludedAssetIds.join(","),
+      excludedServiceIds: params.excludedServiceIds.join(","),
+    },
+  });
+  return resp.data?.data;
 }
 
 export async function previewAssetBookingPrice(params: {
@@ -362,29 +417,44 @@ export async function previewAssetBookingPrice(params: {
   endDate: string;
   quantity: number;
   voucherCode?: string;
-}): Promise<BookingPricePreview> {
+}): Promise<PriceQuote> {
   const resp = await api.get("/asset/bookings/price-preview", { params });
   return resp.data?.data;
 }
 
-export async function previewServiceBookingPrice(params: {
+/**
+ * A service's price for one stretch (`scheduledDate`/`endDate`) or for
+ * separate `sessions` (api#857), which it is charged for without the gaps.
+ */
+export async function previewServiceBookingPrice({
+  sessions,
+  ...params
+}: {
   serviceId: string | number;
-  scheduledDate: string;
+  scheduledDate?: string;
   endDate?: string;
+  sessions?: ServiceSession[];
   voucherCode?: string;
-}): Promise<BookingPricePreview> {
-  const resp = await api.get("/service/bookings/price-preview", { params });
+}): Promise<PriceQuote> {
+  const resp = await api.get("/service/bookings/price-preview", {
+    params: sessions
+      ? { ...params, sessions: JSON.stringify(sessions) }
+      : params,
+  });
   return resp.data?.data;
 }
 
 export async function bookService(payload: {
   serviceId: string | number;
-  scheduledDate: string;
+  scheduledDate?: string;
   endDate?: string;
+  /** In place of one `scheduledDate`–`endDate` (api#857). */
+  sessions?: ServiceSession[];
   guestCount?: number;
   location: string;
   notes?: string;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   voucherCode?: string;
 }): Promise<{ id: string; totalAmount: number }> {
   const resp = await api.post("/service/bookings", payload);
@@ -399,7 +469,8 @@ export async function bookAsset(payload: {
   fulfillmentType: "delivery" | "pickup";
   deliveryAddress?: string;
   notes?: string;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   voucherCode?: string;
 }): Promise<{ id: string; totalAmount: number }> {
   const resp = await api.post("/asset/bookings", payload);
@@ -483,17 +554,40 @@ export async function providerCancelBooking(
 // ── Booking Edit Requests — propose/approve/decline a guest-count or date
 // change on an existing paid Asset/Service booking. ──────────────────────
 
-export async function createBookingEditRequest(payload: {
+export interface BookingChange {
   bookingKind: BookingKind;
   bookingId: string;
   proposedQuantity?: number;
   proposedGuestCount?: number;
   proposedStartDate?: string;
   proposedEndDate?: string;
-  reason?: string;
-}): Promise<BookingEditRequest> {
-  const resp = await api.post("/booking-edit-requests", payload);
+}
+
+/** The API sends stored amounts as text ("500.00"). */
+const toEditRequest = (raw: BookingEditRequest): BookingEditRequest => ({
+  ...raw,
+  currentTotalAmount: Number(raw.currentTotalAmount),
+  proposedTotalAmount: Number(raw.proposedTotalAmount),
+  priceDelta: Number(raw.priceDelta),
+});
+
+/** What a change would cost, without asking for it (api#851). */
+export async function previewBookingChange(
+  change: BookingChange,
+): Promise<BookingChangeQuote> {
+  const resp = await api.post("/booking-edit-requests/preview", change);
   return resp.data?.data;
+}
+
+/**
+ * `quotedDelta` is the price difference that was on screen. If it has moved
+ * since, nothing is asked for: 409 `PRICE_CHANGED`.
+ */
+export async function createBookingEditRequest(
+  payload: BookingChange & { quotedDelta: number; reason?: string },
+): Promise<BookingEditRequest> {
+  const resp = await api.post("/booking-edit-requests", payload);
+  return toEditRequest(resp.data?.data);
 }
 
 export async function getBookingEditRequest(
@@ -503,14 +597,14 @@ export async function getBookingEditRequest(
   const resp = await api.get("/booking-edit-requests", {
     params: { bookingKind, bookingId },
   });
-  return resp.data?.data ?? null;
+  return resp.data?.data ? toEditRequest(resp.data.data) : null;
 }
 
 export async function approveBookingEditRequest(
   id: string,
 ): Promise<BookingEditRequest> {
   const resp = await api.patch(`/booking-edit-requests/${id}/approve`);
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function declineBookingEditRequest(
@@ -520,14 +614,14 @@ export async function declineBookingEditRequest(
   const resp = await api.patch(`/booking-edit-requests/${id}/decline`, {
     declineReason,
   });
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function withdrawBookingEditRequest(
   id: string,
 ): Promise<BookingEditRequest> {
   const resp = await api.patch(`/booking-edit-requests/${id}/withdraw`);
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export async function confirmBookingEditDeltaPayment(
@@ -536,7 +630,7 @@ export async function confirmBookingEditDeltaPayment(
   const resp = await api.post(
     `/booking-edit-requests/${id}/confirm-delta-payment`,
   );
-  return resp.data?.data;
+  return toEditRequest(resp.data?.data);
 }
 
 export {
@@ -551,7 +645,8 @@ export async function bookVenueDraft(payload: {
   startDate: string;
   endDate: string;
   guestCount: number;
-  totalAmount: number;
+  /** The total shown; the API refuses the booking if it has changed. */
+  quotedTotal: number;
   specialRequests?: string;
   voucherCode?: string;
 }): Promise<{ bookingId: string }> {
@@ -559,17 +654,13 @@ export async function bookVenueDraft(payload: {
   return { bookingId: resp.data?.data?.id };
 }
 
-export interface VenueBookingPricePreview {
-  itemsTotal: number;
-  discountAmount: number;
-  voucherId: string | null;
-  voucherCode: string | null;
-  platformFeeAmount: number;
-  totalAmount: number;
+export interface VenueBookingPricePreview extends PriceQuote {
   /** True once `guestCount` exceeds the venue's capacity — this booking
    *  would need the Venue Foxer's approval, not just payment. */
   needsApproval: boolean;
   extraGuests: number;
+  /** The part of the price for guests over the venue's capacity. */
+  extraGuestsAmount: number;
 }
 
 export async function previewVenueBookingPrice(params: {
@@ -708,14 +799,15 @@ export async function fetchDisputedBookings(): Promise<DisputeRecord[]> {
   return resp.data?.data ?? [];
 }
 
+// A reject needs a reason, 10 to 1,000 characters (D6, api#795; app#630).
 export async function resolveDispute(
   disputeId: string,
   action: "approve" | "reject",
-  adminNotes?: string,
+  reason?: string,
 ): Promise<DisputeRecord> {
   const resp = await api.patch(`/admin/disputes/${disputeId}/resolve`, {
     action,
-    adminNotes,
+    ...(action === "reject" ? { reason: reason?.trim() } : {}),
   });
   return resp.data?.data;
 }
@@ -725,26 +817,14 @@ export async function retryRefund(refundId: string): Promise<RefundRecord> {
   return resp.data?.data;
 }
 
-export async function issueManualRefund(payload: {
-  bookingId: string;
-  amount: number;
-  reason: string;
-}): Promise<RefundRecord> {
-  const resp = await api.post("/admin/refunds/manual", payload);
-  return resp.data?.data;
-}
-
 /**
- * Itemized refund for a single asset/service transaction — distinct from
- * `issueManualRefund` above, which is a whole-booking bookkeeping record
- * with no Stripe call and no remaining-balance check. This one actually
- * calls Stripe and validates the amount against what's left refundable on
- * that specific line item. See the api repo's
- * docs/adr/0005-itemized-refunds-vs-bookkeeping-refunds.md.
+ * Itemized refund for a single asset/service transaction. Sent by Stripe, and
+ * the amount is validated against what's left refundable on that line item.
  */
 export async function issueItemizedRefund(
   transactionId: string,
   payload: { kind: "asset" | "service"; amount: number; reason: string },
+  idempotencyKey: string,
 ): Promise<
   RefundRecord & {
     assetTransactionId?: string;
@@ -752,15 +832,63 @@ export async function issueItemizedRefund(
     alreadyPaidOutWarning?: boolean;
   }
 > {
-  const idempotencyKey =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random()}`;
-
   const resp = await api.post(
     `/admin/transactions/${transactionId}/refund`,
     payload,
     { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+/** Refund an event or venue booking through Stripe (api#939). */
+export async function issueBookingRefund(
+  bookingId: string,
+  payload: {
+    amount: number;
+    reason: string;
+    for: "booking" | "line" | "platform";
+    lineId?: string;
+  },
+  idempotencyKey: string,
+): Promise<{
+  sent: number;
+  failed: number;
+  refunds: RefundRecord[];
+}> {
+  const resp = await api.post(
+    `/admin/bookings/${encodeURIComponent(bookingId)}/refund`,
+    payload,
+    { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+  return resp.data?.data;
+}
+
+export interface UnassignedDashboardRefund {
+  refundId: string;
+  amount: number;
+  currency: string;
+  refundedAt: string;
+  stripeRefundId: string | null;
+  bookingIds: string[];
+  sponsorshipId: string | null;
+  items: Array<{ id: string; name: string | null; paid: number }>;
+}
+
+/** Dashboard refunds whose payout deduction still needs an admin attribution. */
+export async function fetchUnassignedDashboardRefunds(): Promise<
+  UnassignedDashboardRefund[]
+> {
+  const resp = await api.get("/admin/refunds/unassigned");
+  return resp.data?.data ?? [];
+}
+
+export async function assignDashboardRefund(
+  refundId: string,
+  payload: { for: "line"; lineId: string } | { for: "booking" | "platform" },
+): Promise<RefundRecord> {
+  const resp = await api.post(
+    `/admin/refunds/${encodeURIComponent(refundId)}/assign`,
+    payload,
   );
   return resp.data?.data;
 }

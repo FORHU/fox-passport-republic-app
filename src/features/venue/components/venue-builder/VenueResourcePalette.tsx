@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import {
   RESOURCE_CATEGORIES,
   ResourceItem,
@@ -63,6 +63,7 @@ export function VenueResourcePalette({
   onAddTo,
   onAddPolicy,
 }: VenueResourcePaletteProps) {
+  const fieldId = useId();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editName, setEditName] = React.useState("");
@@ -155,7 +156,7 @@ export function VenueResourcePalette({
                     ) : (
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-16 h-16 rounded-lg border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-white/20 hover:text-accent hover:border-accent/40 bg-black/20 transition-all group"
+                        className="w-16 h-16 rounded-lg border-2 border-dashed border-white/5 flex flex-col items-center justify-center text-white/60 hover:text-accent hover:border-accent/40 bg-black/20 transition-all group"
                       >
                         <span className="material-symbols-outlined text-lg">
                           add_a_photo
@@ -170,10 +171,14 @@ export function VenueResourcePalette({
 
                 <div className="flex-1 space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase text-white/40 font-bold ml-1">
+                    <label
+                      htmlFor={`${fieldId}-name`}
+                      className="text-[9px] uppercase text-white/40 font-bold ml-1"
+                    >
                       Name
                     </label>
                     <input
+                      id={`${fieldId}-name`}
                       type="text"
                       placeholder={
                         activeCategory === "staff"
@@ -192,10 +197,10 @@ export function VenueResourcePalette({
 
                   {activeCategory !== "rules" && (
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase text-white/40 font-bold ml-1">
+                      <label htmlFor={`${fieldId}-item-value`} className="text-[9px] uppercase text-white/40 font-bold ml-1">
                         Value ({currencySymbol()})
                       </label>
-                      <input
+                      <input id={`${fieldId}-item-value`}
                         type="number"
                         placeholder="0"
                         value={newItem.value}
@@ -342,7 +347,7 @@ export function VenueResourcePalette({
                           </button>
                         </div>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+                      <p className="text-[11px] text-white/60 mt-1 line-clamp-2">
                         {item.desc}
                       </p>
                     </>

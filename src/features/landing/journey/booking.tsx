@@ -1,5 +1,6 @@
 "use client";
 
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,6 @@ import {
   type LandingEvent,
   type LandingEventLocation,
 } from "./data";
-
 
 /** The five kinds of event the platform has, in the words people use. */
 export const EVENT_TYPES = [
@@ -454,9 +454,7 @@ function TitleBlock({
       <span
         className={`${CELL} ${DATA} truncate ${place ? "border-r" : "col-span-2"}`}
       >
-        {sheet && (
-          <span className="mr-2 text-(--accent-text)">{sheet}</span>
-        )}
+        {sheet && <span className="mr-2 text-(--accent-text)">{sheet}</span>}
         {kind}
       </span>
       {place && <span className={`${CELL} ${DATA} truncate`}>{place}</span>}
@@ -475,13 +473,7 @@ function TitleBlock({
   );
 }
 
-function EventSheet({
-  event,
-  sheet,
-}: {
-  event: LandingEvent;
-  sheet: string;
-}) {
+function EventSheet({ event, sheet }: { event: LandingEvent; sheet: string }) {
   const photo = event.images?.find((image) => image.url)?.url;
   // The cell is narrow: it shows the city, and the full place on hover.
   const city = event.targetCity?.trim() || event.targetCountry?.trim();
@@ -512,7 +504,8 @@ function EventSheet({
         price={
           event.estimatedTotal ? (
             <>
-              From <Money amount={event.estimatedTotal} />
+              <Money amount={event.estimatedTotal} />{" "}
+              {packageBillingLabel(event.billing)}
             </>
           ) : (
             <span className="text-white/55">Price on request</span>
@@ -587,11 +580,7 @@ function SeeAllSheet({
  * border, faded photo, "Example" in its title block, and no link, so it can't
  * be selected or booked.
  */
-function ExampleSheet({
-  type,
-}: {
-  type: (typeof EVENT_TYPES)[number];
-}) {
+function ExampleSheet({ type }: { type: (typeof EVENT_TYPES)[number] }) {
   return (
     <article
       aria-label={`Example ${type.label} event, not bookable`}
@@ -787,6 +776,7 @@ export function EventGrid() {
         {isPending && (
           <div
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
             aria-busy="true"
             aria-label="Loading events"
           >
@@ -821,15 +811,9 @@ export function EventGrid() {
           }`}
         >
           {examples
-            ? EVENT_TYPES.map((t) => (
-                <ExampleSheet key={t.value} type={t} />
-              ))
+            ? EVENT_TYPES.map((t) => <ExampleSheet key={t.value} type={t} />)
             : shown.map((e, i) => (
-                <EventSheet
-                  key={e.id}
-                  event={e}
-                  sheet={sheetNo(i)}
-                />
+                <EventSheet key={e.id} event={e} sheet={sheetNo(i)} />
               ))}
           {next && !examples ? (
             <SeeAllSheet event={next} sheet={sheetNo(5)} more={more} />

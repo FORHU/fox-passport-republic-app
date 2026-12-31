@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import api from "@/shared/lib/axios";
 import { toast } from "sonner";
@@ -113,7 +114,7 @@ const ROLE_LABELS: Record<string, string> = {
   venueFoxer: "Venue Foxer",
   providerFoxer: "Provider Foxer",
   investor: "Investor",
-  organizer: "Event Coordinator",
+  eventCoordinator: "Event Coordinator",
 };
 
 const STATUS_STYLES: Record<RoleStatus, string> = {
@@ -338,7 +339,9 @@ function FilePreviewModal({
       className="fixed inset-0 z-1000 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-8"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label="Document preview"
+        onEscape={onClose}
         className="w-full h-full max-w-4xl bg-surface border border-white/10 rounded-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -409,7 +412,7 @@ function FilePreviewModal({
             />
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }
@@ -450,7 +453,9 @@ function ApplicationDetailDrawer({
       className="fixed inset-0 z-999 flex items-end sm:items-center justify-center sm:justify-end bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label="Application details"
+        onEscape={onClose}
         className="w-full sm:w-[520px] sm:h-full bg-surface border-t sm:border-t-0 sm:border-l border-white/10 flex flex-col max-h-[90vh] sm:max-h-full overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -688,7 +693,7 @@ function ApplicationDetailDrawer({
                       {/* An Organizer is vetted as a person, not a business, so
                           they submit a background clearance and no tax or permit
                           documents — see the API's docs/adr/0005. */}
-                      {app.roleType === "organizer" ? (
+                      {app.roleType === "eventCoordinator" ? (
                         <DocPreview
                           label="Background Clearance"
                           file={data.backgroundClearanceFile}
@@ -882,7 +887,7 @@ function ApplicationDetailDrawer({
             </button>
           </div>
         )}
-      </div>
+      </DialogPanel>
 
       {previewFile && (
         <FilePreviewModal
@@ -1201,7 +1206,10 @@ export const AdminSubmissionsTable: React.FC = () => {
       {/* Reject / Request Revision Modal */}
       {rejectModal && (
         <div className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-surface border border-white/10 rounded-2xl p-8 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto">
+          <DialogPanel
+            label="Reject or request revision"
+            className="bg-surface border border-white/10 rounded-2xl p-8 max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto"
+          >
             <div>
               <h3 className="text-white font-bold text-lg">
                 Reject or Request Revision
@@ -1315,7 +1323,7 @@ export const AdminSubmissionsTable: React.FC = () => {
                 Cancel
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
     </>

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { dayKey } from "@/shared/lib/bookingDates";
 import {
   STATUS_KEY,
   bookingDays,
-  dayKey,
   eventName,
   statusInk,
   statusKind,

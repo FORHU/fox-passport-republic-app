@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
+import React, { useId } from "react";
 import { BlueprintHealthItem } from "@/features/event/hooks/useEventBuilder";
 import {
   ResourceItem,
@@ -75,6 +76,8 @@ export function EventBlueprint({
   inDrawer = false,
   baseItems = [],
 }: EventBlueprintProps) {
+  const fieldId = useId();
+  const isEventPrice = useEventBuilderStore((s) => s.billing === "per_event");
   const venueItems = baseItems.filter(
     (i) => i.resourceType === "venue" || VENUE_ICONS.includes(i.icon),
   );
@@ -159,51 +162,57 @@ export function EventBlueprint({
           </div>
         </div>
 
-        {/* Pricing Strategy */}
-        <div className="bg-surface-raised rounded-xl p-5 border border-white/5">
-          <h4 className="text-[10px] font-bold text-accent uppercase tracking-widest mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[14px]">
-              price_check
-            </span>
-            Pricing Strategy
-          </h4>
-          <div className="mb-4">
-            <label className="text-[10px] text-text-muted block mb-2">
-              Target Margin (%)
-            </label>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={targetMargin}
-                onChange={(e) => onMarginChange(Number(e.target.value))}
-                className="flex-1 h-1.5 bg-black rounded-lg appearance-none cursor-pointer accent-accent"
-              />
-              <span className="text-accent font-bold font-mono w-8 text-right text-xs">
-                {targetMargin}%
+        {/* Pricing Strategy: a per-event package has its own price (api#858). */}
+        {!isEventPrice && (
+          <div className="bg-surface-raised rounded-xl p-5 border border-white/5">
+            <h4 className="text-[10px] font-bold text-accent uppercase tracking-widest mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[14px]">
+                price_check
               </span>
+              Pricing Strategy
+            </h4>
+            <div className="mb-4">
+              <label
+                htmlFor={`${fieldId}-target-margin`}
+                className="text-[10px] text-text-muted block mb-2"
+              >
+                Target Margin (%)
+              </label>
+              <div className="flex items-center gap-3">
+                <input
+                  id={`${fieldId}-target-margin`}
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={targetMargin}
+                  onChange={(e) => onMarginChange(Number(e.target.value))}
+                  className="flex-1 h-1.5 bg-black rounded-lg appearance-none cursor-pointer accent-accent"
+                />
+                <span className="text-accent font-bold font-mono w-8 text-right text-xs">
+                  {targetMargin}%
+                </span>
+              </div>
+              <p className="text-[10px] text-white/30 mt-1.5">
+                Percentage added on top of your Total Base Cost to set what
+                guests pay.
+              </p>
             </div>
-            <p className="text-[10px] text-white/30 mt-1.5">
-              Percentage added on top of your Total Base Cost to set what
-              guests pay.
-            </p>
-          </div>
-          <div className="space-y-1 pt-3 border-t border-white/5">
-            <div className="flex justify-between items-start gap-3">
-              <span className="text-xs text-text-muted shrink-0">
-                Suggested Price
-              </span>
-              <span className="text-base font-bold text-white font-mono text-right break-all">
-                <Money amount={suggestedPrice} />
-              </span>
+            <div className="space-y-1 pt-3 border-t border-white/5">
+              <div className="flex justify-between items-start gap-3">
+                <span className="text-xs text-text-muted shrink-0">
+                  Suggested Price
+                </span>
+                <span className="text-base font-bold text-white font-mono text-right break-all">
+                  <Money amount={suggestedPrice} />
+                </span>
+              </div>
+              <p className="text-[10px] text-white/30">
+                Total Base Cost × (1 + Target Margin). Drag the slider above to
+                adjust.
+              </p>
             </div>
-            <p className="text-[10px] text-white/30">
-              Total Base Cost × (1 + Target Margin). Drag the slider above to
-              adjust.
-            </p>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Footer with Health */}

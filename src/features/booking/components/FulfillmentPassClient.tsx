@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import {
   cancelItemBooking,
   getBookingEditRequest,
 } from "@/features/booking/api/bookings";
+import { itemBookingIsOver } from "@/features/booking/utils/itemBookingOver";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
 import type {
@@ -22,6 +24,8 @@ import type {
 import { formatCurrency } from "@/shared/lib/currency";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 type BookingType = "service" | "asset";
 
@@ -31,9 +35,9 @@ interface Props {
 }
 
 const PAYMENT_PROTECTION_STEPS = [
-  { label: "PAYMENT SECURED" },
-  { label: "AWAITING ARRIVAL (FUNDS HELD)" },
-  { label: "RELEASE FUNDS TO FOXER" },
+  { label: "PAYMENT RECEIVED" },
+  { label: "ARRIVAL OR RECEIPT CONFIRMED" },
+  { label: "BOOKING COMPLETED" },
 ];
 
 function stepsDone(status: string): boolean[] {
@@ -47,8 +51,36 @@ function stepsDone(status: string): boolean[] {
     case "confirmed":
       return [true, false, false];
     default:
-      return [true, false, false];
+      return [false, false, false];
   }
+}
+
+/** What became of the money of a cancelled booking, for either side. */
+function refundLine(refunds: ItemBookingRefund[], paid: boolean): string {
+  const of = (status: string) =>
+    refunds.filter((r) => r.status === status && Number(r.amount) > 0);
+  const total = (list: ItemBookingRefund[]) =>
+    formatCurrency(
+      list.reduce((sum, r) => sum + Number(r.amount), 0),
+      list[0]?.currency,
+    );
+  const sent = of("succeeded");
+  const onItsWay = refunds.filter(
+    (r) => !["succeeded", "failed"].includes(r.status) && Number(r.amount) > 0,
+  );
+  const failed = of("failed");
+  if (failed.length > 0) {
+    return `A refund of ${total(failed)} hasn't gone through yet.`;
+  }
+  if (onItsWay.length > 0) {
+    return `A refund of ${total(onItsWay)} is on its way.`;
+  }
+  if (sent.length > 0) {
+    return `${total(sent)} was refunded. Banks can take a few days to show it.`;
+  }
+  return paid
+    ? "No refund applied under the cancellation policy."
+    : "Nothing was paid.";
 }
 
 export default function FulfillmentPassClient({
@@ -111,6 +143,12 @@ export default function FulfillmentPassClient({
     try {
       const result = await cancelItemBooking(bookingType, bookingId);
       setBooking(result.booking);
+      // The answer leaves out the payment and refund this page shows.
+      const fetcher =
+        bookingType === "service" ? fetchServiceBooking : fetchAssetBooking;
+      await fetcher(bookingId)
+        .then(setBooking)
+        .catch(() => {});
     } catch (e: any) {
       alert(e?.response?.data?.message ?? e.message);
     } finally {
@@ -151,7 +189,6 @@ export default function FulfillmentPassClient({
   const item = isService ? booking.service : booking.asset;
   const owner = item?.owner;
   const status: string = booking.status;
-  const passId = `BK-${bookingId.slice(-5).toUpperCase()}`;
 
   const scheduledDate = new Date(
     isService ? booking.scheduledDate : booking.startDate,
@@ -172,10 +209,14 @@ export default function FulfillmentPassClient({
   const done = stepsDone(status);
   const isDisputed = status === "disputed";
   const isCompleted = status === "completed";
+  const isCancelled = status === "cancelled";
   const isActive = status === "active";
   const canConfirm = status === "confirmed";
   const canDispute = ["confirmed", "active"].includes(status);
-  const canCancel = ["pending", "confirmed", "active"].includes(status);
+  // Once it is over it can't be cancelled (api#894): Report a Problem stays.
+  const canCancel =
+    ["pending", "confirmed", "active"].includes(status) &&
+    !itemBookingIsOver(bookingType, booking);
   const hasActiveEditRequest =
     editRequest &&
     ["pending", "approved"].includes(editRequest.status) &&
@@ -232,7 +273,7 @@ export default function FulfillmentPassClient({
                   {item?.name}
                 </h1>
                 <p className="text-xs font-bold text-accent uppercase tracking-[3px]">
-                  FULFILLMENT PASS #{passId}
+                  FULFILLMENT PASS {shortBookingReference(bookingId)}
                 </p>
               </div>
               <span
@@ -251,6 +292,12 @@ export default function FulfillmentPassClient({
                 <p className="text-white/40 text-xs">
                   {formattedTime} (Call Time)
                 </p>
+                {isService && (
+                  <ServiceSessionsList
+                    sessions={booking.sessions}
+                    className="mt-3"
+                  />
+                )}
               </div>
               <div>
                 <p className="text-text-muted text-[10px] uppercase tracking-wider mb-1">
@@ -342,42 +389,44 @@ export default function FulfillmentPassClient({
                   <span className="material-symbols-outlined text-[18px] text-accent">
                     shield
                   </span>
-                  Payment Protection
+                  Payment
                 </h3>
                 <span
-                  className={`h-3 w-3 rounded-full ${isDisputed ? "bg-red-400" : isCompleted ? "bg-green-400" : "bg-accent animate-pulse"}`}
+                  className={`h-3 w-3 rounded-full ${isDisputed ? "bg-red-400" : isCompleted ? "bg-green-400" : isCancelled ? "bg-white/30" : "bg-accent animate-pulse"}`}
                 />
               </div>
 
-              {/* Steps */}
-              <div className="space-y-3 mb-5 relative z-10">
-                <div className="absolute left-[7px] top-4 bottom-4 w-0.5 bg-white/10" />
-                {PAYMENT_PROTECTION_STEPS.map((step, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 relative z-10"
-                  >
+              {/* Steps: a cancelled booking has none left to reach */}
+              {!isCancelled && (
+                <div className="space-y-3 mb-5 relative z-10">
+                  <div className="absolute left-[7px] top-4 bottom-4 w-0.5 bg-white/10" />
+                  {PAYMENT_PROTECTION_STEPS.map((step, i) => (
                     <div
-                      className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
-                        done[i]
-                          ? "bg-accent border-accent"
-                          : "bg-background border-white/20"
-                      }`}
+                      key={i}
+                      className="flex items-center gap-3 relative z-10"
                     >
-                      {done[i] && (
-                        <span className="material-symbols-outlined text-[10px] text-black font-black">
-                          check
-                        </span>
-                      )}
+                      <div
+                        className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                          done[i]
+                            ? "bg-accent border-accent"
+                            : "bg-background border-white/20"
+                        }`}
+                      >
+                        {done[i] && (
+                          <span className="material-symbols-outlined text-[10px] text-black font-black">
+                            check
+                          </span>
+                        )}
+                      </div>
+                      <p
+                        className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${done[i] ? "text-white" : "text-white/30"}`}
+                      >
+                        {step.label}
+                      </p>
                     </div>
-                    <p
-                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${done[i] ? "text-white" : "text-white/30"}`}
-                    >
-                      {step.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {latestPayment && (
                 <div className="mb-5 rounded-2xl border border-white/10 bg-white/5 p-3 relative z-10">
@@ -419,8 +468,7 @@ export default function FulfillmentPassClient({
                     Dispute Reported
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Our team will review within 24 hours. You&apos;ll be
-                    contacted by email.
+                    Our team will review it and let you know the outcome.
                   </p>
                 </div>
               ) : isCompleted ? (
@@ -429,10 +477,10 @@ export default function FulfillmentPassClient({
                     check_circle
                   </span>
                   <p className="text-green-400 font-bold text-sm">
-                    Funds Released
+                    Booking Completed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Payment has been wired to the provider.
+                    The provider&apos;s payout starts now that it is done.
                   </p>
                 </div>
               ) : isActive ? (
@@ -444,7 +492,8 @@ export default function FulfillmentPassClient({
                     Arrival Confirmed
                   </p>
                   <p className="text-white/40 text-xs mt-1">
-                    Funds are being released. 3–5 business days.
+                    The provider is paid at least 72 hours after the booking
+                    ends, if no problem is reported.
                   </p>
                 </div>
               ) : canConfirm ? (
@@ -468,14 +517,22 @@ export default function FulfillmentPassClient({
                     )}
                   </button>
                   <p className="text-[10px] text-amber-400/80 text-center mt-2 font-medium uppercase tracking-wider leading-relaxed">
-                    Important: Only confirm once they arrive. Your money is 100%
-                    safe in our vault until this step.
+                    Important: only confirm once they arrive.
                   </p>
                 </>
+              ) : isCancelled ? (
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
+                  <p className="text-white font-bold text-sm">
+                    Booking Cancelled
+                  </p>
+                  <p className="text-text-muted text-xs mt-1">
+                    {refundLine(refunds, payments.length > 0)}
+                  </p>
+                </div>
               ) : (
                 <div className="bg-white/5 rounded-2xl p-4 text-center">
-                  <p className="text-white/40 text-xs">
-                    Awaiting payment confirmation from provider.
+                  <p className="text-text-muted text-xs">
+                    This booking hasn&apos;t been paid yet.
                   </p>
                 </div>
               )}
@@ -541,7 +598,18 @@ export default function FulfillmentPassClient({
           {editRequest && (
             <BookingEditRequestStatusCard
               request={editRequest}
-              onChanged={setEditRequest}
+              onChanged={(updated) => {
+                setEditRequest(updated);
+                // The booking has its new dates, quantity and total.
+                if (updated.appliedAt) {
+                  (bookingType === "service"
+                    ? fetchServiceBooking(bookingId)
+                    : fetchAssetBooking(bookingId)
+                  )
+                    .then(setBooking)
+                    .catch(() => {});
+                }
+              }}
             />
           )}
         </div>
@@ -553,7 +621,7 @@ export default function FulfillmentPassClient({
           bookingType={bookingType}
           bookingId={bookingId}
           currentQuantityOrGuestCount={
-            isService ? booking.guestCount ?? 1 : booking.quantity ?? 1
+            isService ? (booking.guestCount ?? 1) : (booking.quantity ?? 1)
           }
           currentStartDate={
             isService ? booking.scheduledDate : booking.startDate
@@ -570,7 +638,13 @@ export default function FulfillmentPassClient({
       {/* Dispute Confirmation Modal */}
       {showDisputeModal && (
         <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-          <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300">
+          <DialogPanel
+            label="Report no-show"
+            onEscape={
+              actionLoading ? undefined : () => setShowDisputeModal(false)
+            }
+            className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300"
+          >
             <div className="text-center mb-6">
               <span className="material-symbols-outlined text-red-400 text-5xl block mb-3">
                 warning
@@ -579,9 +653,8 @@ export default function FulfillmentPassClient({
                 Report No-Show?
               </h3>
               <p className="text-sm text-text-muted leading-relaxed">
-                This flags the booking for admin review. If the provider truly
-                failed to show, we&apos;ll initiate a full refund within 3–5
-                business days.
+                This flags the booking for admin review. If the review is
+                decided in your favor, everything you paid is refunded.
               </p>
             </div>
             <div className="flex gap-3">
@@ -599,14 +672,20 @@ export default function FulfillmentPassClient({
                 {actionLoading ? "Reporting..." : "Yes, Report"}
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
 
       {/* Cancel Booking Confirmation Modal */}
       {showCancelModal && (
         <div className="fixed inset-0 z-100 flex items-end sm:items-center justify-center bg-black/70 px-4 pb-4 sm:pb-0">
-          <div className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300">
+          <DialogPanel
+            label="Cancel this booking"
+            onEscape={
+              actionLoading ? undefined : () => setShowCancelModal(false)
+            }
+            className="glass-panel rounded-3xl p-8 border border-white/10 max-w-sm w-full animate-in slide-in-from-bottom-4 duration-300"
+          >
             <div className="text-center mb-6">
               <span className="material-symbols-outlined text-white/60 text-5xl block mb-3">
                 cancel
@@ -616,8 +695,8 @@ export default function FulfillmentPassClient({
               </h3>
               <p className="text-sm text-text-muted leading-relaxed">
                 Your refund, if any, follows the provider&apos;s cancellation
-                policy — the closer to your date, the less may come back.
-                This can&apos;t be undone.
+                policy — the closer to your date, the less may come back. This
+                can&apos;t be undone.
               </p>
             </div>
             <div className="flex gap-3">
@@ -635,7 +714,7 @@ export default function FulfillmentPassClient({
                 {actionLoading ? "Cancelling..." : "Yes, Cancel"}
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
     </div>

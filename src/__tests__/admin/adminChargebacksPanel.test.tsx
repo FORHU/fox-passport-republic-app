@@ -92,6 +92,33 @@ describe("AdminChargebacksPanel", () => {
     );
   });
 
+  it("shows what a Token purchase cost, and why to look at it", async () => {
+    renderPanel([
+      chargeback({
+        payment: null,
+        payer: { id: "u1", name: "Ana" },
+        purchase: { kind: "token_pack", tokens: 250, messages: 0 },
+        loss: "50.00",
+        flags: ["repeated", "spent_before_dispute"],
+        needsReview: true,
+      }),
+    ]);
+    expect(await screen.findByText("Purchase of 250 Tokens · Ana")).toBeTruthy();
+    expect(screen.getByText("Several chargebacks")).toBeTruthy();
+    expect(screen.getByText("Spent before the dispute")).toBeTruthy();
+    expect(screen.getByText(/FoxPassport loses .*50/)).toBeTruthy();
+    expect(screen.getByText(/Needs a review/)).toBeTruthy();
+  });
+
+  it("lists only the ones to review", async () => {
+    renderPanel([]);
+    fireEvent.click(await screen.findByRole("button", { name: "To review" }));
+    expect(await screen.findByText("Nothing to review.")).toBeTruthy();
+    expect(api.get).toHaveBeenLastCalledWith("/admin/payment-disputes", {
+      params: { page: 1, limit: 20, review: true },
+    });
+  });
+
   it("marks an unanswered chargeback urgent within three days of its deadline", () => {
     expect(isUrgent(chargeback({}), NOW)).toBe(true);
     expect(

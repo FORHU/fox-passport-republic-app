@@ -1,5 +1,7 @@
 "use client";
 
+import { eventPriceError } from "@/features/event/lib/packagePricing";
+import { useEventBuilderStore } from "@/features/event/store/useEventBuilderStore";
 import React from "react";
 import { BackButton } from "@/shared/components/ui/BackButton";
 
@@ -24,17 +26,23 @@ export function EventHeader({
   onTogglePalette,
   onToggleBlueprint,
 }: EventHeaderProps) {
+  const billing = useEventBuilderStore((s) => s.billing);
+  const eventPrice = useEventBuilderStore((s) => s.eventPrice);
+  // An auto-save leaves an unfinished per-event price out (api#858).
+  const priceNotSaved = eventPriceError({ billing, eventPrice }) !== null;
   const statusLabel =
     saveStatus === "saving"
       ? "Saving…"
       : saveStatus === "saved"
-        ? "Draft saved"
+        ? priceNotSaved
+          ? "Saved, except the price"
+          : "Draft saved"
         : saveStatus === "error"
           ? "Save failed — retry?"
           : "Draft";
 
   const statusDot =
-    saveStatus === "saving"
+    saveStatus === "saving" || (saveStatus === "saved" && priceNotSaved)
       ? "bg-yellow-400 animate-pulse"
       : saveStatus === "error"
         ? "bg-red-500"

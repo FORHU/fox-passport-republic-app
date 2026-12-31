@@ -1,5 +1,6 @@
 "use client";
 
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -68,10 +69,10 @@ function PackageCard({ pkg, date }: { pkg: LandingEvent; date?: string }) {
         <p className="mt-3 text-sm text-white/65">
           {pkg.estimatedTotal ? (
             <>
-              From{" "}
               <span className="text-lg font-bold text-white">
                 <Money amount={pkg.estimatedTotal} />
-              </span>
+              </span>{" "}
+              {packageBillingLabel(pkg.billing)}
             </>
           ) : (
             "Price on request"
@@ -148,8 +149,8 @@ export default function PackageResults() {
       {/* What this page is, and where to go for one person instead (WUIX-02). */}
       <p className="mb-8 max-w-2xl text-sm leading-relaxed text-white/70">
         Event packages are ready-made events: a venue, gear and crew put
-        together by an Event Foxer, at one price. Need just one photographer,
-        DJ or piece of gear?{" "}
+        together by an Event Foxer, at one price. Need just one photographer, DJ
+        or piece of gear?{" "}
         <Link
           href="/search"
           className="font-bold text-white underline underline-offset-4 hover:text-accent"
@@ -198,6 +199,7 @@ export default function PackageResults() {
       {isPending && (
         <div
           className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          role="status"
           aria-busy="true"
           aria-label="Loading packages"
         >

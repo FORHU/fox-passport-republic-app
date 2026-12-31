@@ -96,7 +96,11 @@ describe("the vocabulary matches the API's", () => {
 
   // Known here before the API has them, so a change to both can merge in either
   // order. Take a name off once the API's `main` has it.
-  const AHEAD_OF_API = ["places:reveal-address"]; // api#840
+  const AHEAD_OF_API = [
+    "places:reveal-address", // api#840
+    "agreements:manage", // api#942
+    "agreements:countersign", // api#942
+  ];
 
   it.runIf(required || existsSync(apiPermissions))(
     "same names, same order",

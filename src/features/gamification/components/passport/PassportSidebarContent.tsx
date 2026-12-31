@@ -177,7 +177,7 @@ export const PassportSidebarContent: React.FC<PassportSidebarContentProps> = ({
                 </p>
                 <span className="text-[9px] font-mono font-bold text-accent">
                   {totalEarned}
-                  <span className="text-white/20">/{totalAll}</span>
+                  <span className="text-white/40">/{totalAll}</span>
                 </span>
               </div>
 
@@ -209,7 +209,7 @@ export const PassportSidebarContent: React.FC<PassportSidebarContentProps> = ({
                           <span className="text-[10px] font-bold text-white/60 flex-1 text-left">
                             {label} Perks
                           </span>
-                          <span className="text-[8px] font-mono text-white/20 mr-1">
+                          <span className="text-[8px] font-mono text-white/40 mr-1">
                             {unlocked.length}/{total}
                           </span>
                           <span
@@ -250,7 +250,7 @@ export const PassportSidebarContent: React.FC<PassportSidebarContentProps> = ({
 
                             <div className="space-y-0.5">
                               {display.length === 0 ? (
-                                <p className="text-center text-[8px] text-white/20 py-3">
+                                <p className="text-center text-[8px] text-white/40 py-3">
                                   {perkTab === "unlocked"
                                     ? "No perks unlocked yet — keep leveling up!"
                                     : "All perks for this path unlocked!"}

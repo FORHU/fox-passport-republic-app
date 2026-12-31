@@ -72,16 +72,22 @@ export function VenueCalendar({
           <span className="font-bold text-white">{monthLabel}</span>
           <div className="flex gap-2">
             <button
+              aria-label="Previous month"
               onClick={prevMonth}
               className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-white/10 text-white"
             >
-              <span className="material-symbols-outlined">chevron_left</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_left
+              </span>
             </button>
             <button
+              aria-label="Next month"
               onClick={nextMonth}
               className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-white/10 text-white"
             >
-              <span className="material-symbols-outlined">chevron_right</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_right
+              </span>
             </button>
           </div>
         </div>
@@ -860,16 +866,14 @@ function describeCancellationRule({
 
 /**
  * What the api refunds (`RefundSvc.computeRefund`): the first matching rule,
- * most hours first, and nothing without a policy or without rules. Never
- * promise more than that here (api#433).
+ * most hours first, and everything before the start without a policy or
+ * without rules (DEC-001). Never promise more than that here (api#433).
  */
 function cancellationLines(
   policy: HouseRulesProps["cancellationPolicy"],
 ): string[] {
-  if (!policy)
-    return [
-      "This venue hasn't set a cancellation policy, so no refund is offered if you cancel.",
-    ];
+  if (!policy || policy.rules?.length === 0)
+    return ["Full refund if cancelled before the start."];
   const rules = [...(policy.rules ?? [])].sort(
     (a, b) => b.hoursBeforeEvent - a.hoursBeforeEvent,
   );

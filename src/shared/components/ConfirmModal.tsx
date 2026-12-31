@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -37,17 +38,12 @@ export function ConfirmModal({
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isPending) onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose, isPending]);
+  }, []);
 
   if (!mounted) return null;
 
@@ -59,7 +55,11 @@ export function ConfirmModal({
       }}
     >
       <div className="w-full max-w-sm bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3">
+        <DialogPanel
+          label={title}
+          onEscape={isPending ? undefined : onClose}
+          className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3"
+        >
           <h2 className="text-sm font-bold text-white">{title}</h2>
           <button
             onClick={onClose}
@@ -69,7 +69,7 @@ export function ConfirmModal({
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        </DialogPanel>
 
         <div className="p-4">
           <p className="text-xs text-zinc-400 leading-relaxed">{description}</p>

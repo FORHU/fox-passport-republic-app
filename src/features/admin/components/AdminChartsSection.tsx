@@ -132,7 +132,7 @@ export const AdminChartsSection: React.FC<Props> = ({
                     </span>
                     <span className="text-sm text-gray-400 group-hover:text-white transition-colors tabular-nums">
                       {pct}%{" "}
-                      <span className="text-xs text-white/20">
+                      <span className="text-xs text-white/60">
                         ({cat.count})
                       </span>
                     </span>

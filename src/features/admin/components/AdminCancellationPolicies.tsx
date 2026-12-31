@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import React, { useEffect, useState, useId } from "react";
 import {
   CancellationPolicy,
   CancellationRule,
@@ -61,6 +62,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: from hours before the start`}
             value={rule.fromHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -99,6 +101,7 @@ function RuleRow({
           <input
             type="text"
             inputMode="numeric"
+            aria-label={`Rule ${index + 1}: to hours before the start`}
             value={rule.toHours ?? ""}
             onChange={(e) => {
               const num = Number(e.target.value);
@@ -121,6 +124,7 @@ function RuleRow({
             <input
               type="text"
               inputMode="numeric"
+              aria-label={`Rule ${index + 1}: refund percent`}
               value={rule.refundPercent ?? ""}
               onChange={(e) => {
                 const num = Number(e.target.value);
@@ -148,6 +152,7 @@ function RuleRow({
       </div>
       <button
         onClick={() => onRemove(index)}
+        aria-label="Remove refund rule"
         className="p-1.5 rounded-lg text-red-400/30 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
       >
         <Trash2 size={14} />
@@ -171,6 +176,7 @@ function PolicyModal({
   }) => void;
   saving: boolean;
 }) {
+  const fieldId = useId();
   const [name, setName] = useState(policy?.name ?? "");
   const [description, setDescription] = useState(policy?.description ?? "");
   const [rules, setRules] = useState<Partial<CancellationRule>[]>(
@@ -222,7 +228,9 @@ function PolicyModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label={policy ? "Edit policy" : "Create policy"}
+        onEscape={onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 sm:p-8 max-w-xl w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -244,18 +252,22 @@ function PolicyModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all shrink-0"
           >
             <X size={16} />
           </button>
         </div>
-
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-policy-name`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Policy Name
             </label>
             <input
+              id={`${fieldId}-policy-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -265,10 +277,14 @@ function PolicyModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+            >
               Description
             </label>
             <textarea
+              id={`${fieldId}-description`}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Full refund within 48h. 75% refund up to 7 days before. 50% refund up to 3 days before. 25% refund up to 24h before. No refund within 24h."
@@ -278,9 +294,12 @@ function PolicyModal({
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-[10px] uppercase font-bold text-white/40 tracking-widest">
+              <span
+                id={`${fieldId}-refund-rules-label`}
+                className="text-[10px] uppercase font-bold text-white/40 tracking-widest"
+              >
                 Refund Rules
-              </label>
+              </span>
               <button
                 type="button"
                 onClick={handleAddRule}
@@ -290,7 +309,11 @@ function PolicyModal({
                 Add Rule
               </button>
             </div>
-            <div className="space-y-2">
+            <div
+              role="group"
+              aria-labelledby={`${fieldId}-refund-rules-label`}
+              className="space-y-2"
+            >
               {rules.map((rule, i) => (
                 <RuleRow
                   key={i}
@@ -336,7 +359,7 @@ function PolicyModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }
@@ -446,7 +469,7 @@ export default function AdminCancellationPolicies() {
           className="px-5 py-2.5 rounded-xl bg-accent text-black font-bold text-sm hover:opacity-90 transition-all flex items-center gap-2 shrink-0 active:scale-[0.97]"
         >
           <Plus size={16} />
-          <span className="hidden sm:inline">New Policy</span>
+          <span className="max-sm:sr-only">New Policy</span>
         </button>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useApplyRole } from "@/features/role-application/hooks/useApplyRole";
 import { Coins, Building2, Wallet, Package, Landmark } from "lucide-react";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import FileUploader from "@/shared/components/layout/FileUploader";
 import { ApplicationWizard, WizardStep } from "./ApplicationWizard";
 import { currencySymbol } from "@/shared/lib/currency";
 import { UPLOAD_ACCEPT } from "@/shared/lib/uploadRules";
+import { roleTextColor } from "@/shared/constants/roles";
 
 // Same vocabulary CreateInvestmentWizard uses for its two investment
 // streams — kept identical here so a declared "interest" always matches the
@@ -37,6 +38,7 @@ const ICON =
   "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-white/40";
 
 export default function InvestorApplicationClient() {
+  const fieldId = useId();
   const { mutate: applyRole, isPending } = useApplyRole();
 
   const [companyName, setCompanyName] = useState("");
@@ -60,7 +62,7 @@ export default function InvestorApplicationClient() {
       icon={<Coins size={32} />}
       title={
         <>
-          Apply to be a <span style={{ color: ACCENT }}>Partner Foxer</span>
+          Apply to be a <span style={{ color: roleTextColor(ACCENT) }}>Partner Foxer</span>
         </>
       }
       subtitle="Register your interest in supplying equipment or capital to the Republic. Once approved, you can register your investment stream and start deploying."
@@ -126,7 +128,7 @@ export default function InvestorApplicationClient() {
         description="Who is investing and roughly how much."
       >
         <div className="space-y-2">
-          <label className={LABEL}>
+          <label htmlFor={`${fieldId}-company`} className={LABEL}>
             Company / Organization Name{" "}
             <span className="font-normal normal-case tracking-normal text-white/30">
               — optional
@@ -136,7 +138,7 @@ export default function InvestorApplicationClient() {
             <div className={ICON}>
               <Building2 size={18} />
             </div>
-            <input
+            <input id={`${fieldId}-company`}
               type="text"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
@@ -147,14 +149,14 @@ export default function InvestorApplicationClient() {
         </div>
 
         <div className="space-y-2">
-          <label className={LABEL}>
+          <label htmlFor={`${fieldId}-range`} className={LABEL}>
             Investment Range ({currencySymbol()}) *
           </label>
           <div className="relative">
             <div className={ICON}>
               <Wallet size={18} />
             </div>
-            <input
+            <input id={`${fieldId}-range`}
               required
               type="number"
               min={0}

@@ -1079,7 +1079,7 @@ export function VenuesMap({
           }
           title={is3D ? "Switch to flat map view" : "Switch to 3D terrain view"}
           // An option, off by default (app#471): labelled so it's found.
-          className={`absolute bottom-4 right-4 z-20 h-9 px-3 flex items-center justify-center gap-1.5 rounded-full backdrop-blur-xl border shadow-2xl transition-colors cursor-pointer ${
+          className={`absolute bottom-12 right-4 z-20 h-9 px-3 flex items-center justify-center gap-1.5 rounded-full backdrop-blur-xl border shadow-2xl transition-colors cursor-pointer ${
             is3D
               ? "bg-accent border-accent text-black"
               : "bg-surface/95 border-white/10 text-white/70 hover:text-white hover:border-accent/50"

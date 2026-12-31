@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
@@ -78,17 +79,12 @@ export function SharePostModal({
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   // Anyone on FoxPassport, not just people you already know: the same user
   // search @mentions use, once the query has settled. Never cached, like the
@@ -275,7 +271,11 @@ export function SharePostModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative flex min-h-screen w-full flex-col bg-zinc-950 sm:min-h-0 sm:max-h-[80vh] sm:w-full sm:max-w-md sm:rounded-2xl sm:border sm:border-zinc-800 sm:shadow-2xl">
+      <DialogPanel
+        label="Send post"
+        onEscape={onClose}
+        className="relative flex min-h-screen w-full flex-col bg-zinc-950 sm:min-h-0 sm:max-h-[80vh] sm:w-full sm:max-w-md sm:rounded-2xl sm:border sm:border-zinc-800 sm:shadow-2xl"
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-800/80 bg-zinc-950/95 px-4 py-3 backdrop-blur sm:rounded-t-2xl sm:px-5">
           <h2 className="text-sm font-bold text-white">Send Post</h2>
           <button
@@ -423,7 +423,7 @@ export function SharePostModal({
                 : "Send"}
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>,
     document.body,
   );

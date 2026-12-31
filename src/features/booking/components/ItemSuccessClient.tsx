@@ -8,7 +8,14 @@ import {
   confirmAssetBooking,
 } from "@/features/booking/api/bookings";
 import { formatCurrency } from "@/shared/lib/currency";
+import { FocusOnMount } from "@/shared/components/ui/FocusOnMount";
 import LandingHeader from "@/shared/components/layout/LandingHeader";
+import PaymentNotComplete, {
+  unfinishedPayment,
+} from "@/features/booking/components/PaymentNotComplete";
+import { isPaymentReturned } from "@/features/booking/lib/payment";
+import { ServiceSessionsList } from "@/features/booking/components/ServiceSessionsList";
+import { shortBookingReference } from "@/features/booking/lib/reference";
 
 export default function ItemSuccessClient() {
   const router = useRouter();
@@ -19,12 +26,15 @@ export default function ItemSuccessClient() {
     itemImage,
     providerName,
     totalAmount,
+    charged,
     scheduledDate,
+    sessions,
     location,
     bookingId,
     reset,
   } = useItemBookingStore();
   const confirmed = useRef(false);
+  const [returned, setReturned] = useState(false);
 
   useEffect(() => {
     if (confirmed.current) return;
@@ -39,7 +49,10 @@ export default function ItemSuccessClient() {
       confirmed.current = true;
       const confirm =
         itemType === "service" ? confirmServiceBooking : confirmAssetBooking;
-      confirm(bookingId, paymentIntentId, totalAmount).catch(() => {});
+      confirm(bookingId, paymentIntentId, totalAmount).catch((err) => {
+        // Anything else is settled by the webhook.
+        if (isPaymentReturned(err)) setReturned(true);
+      });
     }
   }, []);
 
@@ -58,9 +71,12 @@ export default function ItemSuccessClient() {
       })
     : "To be confirmed";
 
-  const [orderRef] = useState(
-    () => `FX-${Math.floor(10000 + Math.random() * 90000)}`,
-  );
+  // Every way here carries Stripe's answer; without one, nothing was paid.
+  const unfinished = searchParams.get("payment_intent")
+    ? unfinishedPayment(searchParams.get("redirect_status") ?? "unknown")
+    : "failed";
+  if (returned) return <PaymentNotComplete status="returned" />;
+  if (unfinished) return <PaymentNotComplete status={unfinished} />;
 
   return (
     <div className="bg-background bg-gradient-dark text-text-main antialiased min-h-screen flex flex-col selection:bg-accent selection:text-black font-body relative overflow-x-hidden">
@@ -78,7 +94,7 @@ export default function ItemSuccessClient() {
               </span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-bold text-white tracking-tight mb-4">
-              {isService ? "Service Booked!" : "Equipment Reserved!"}
+              <FocusOnMount>{isService ? "Service Booked!" : "Equipment Reserved!"}</FocusOnMount>
             </h1>
             <p className="text-lg text-text-muted max-w-lg mx-auto">
               Your request for{" "}
@@ -122,7 +138,7 @@ export default function ItemSuccessClient() {
                   <span
                     className={`h-2 w-2 rounded-full animate-pulse inline-block ${typeBadgeBg}`}
                   />
-                  Confirmed · Order #{orderRef}
+                  Confirmed{bookingId ? ` · Booking ${shortBookingReference(bookingId)}` : ""}
                 </div>
                 <h3 className="font-display font-bold text-white text-3xl leading-tight mb-4">
                   {itemName}
@@ -139,6 +155,7 @@ export default function ItemSuccessClient() {
                       </span>
                       {formattedDate}
                     </p>
+                    <ServiceSessionsList sessions={sessions} className="mt-3" />
                   </div>
                   <div>
                     <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
@@ -190,8 +207,7 @@ export default function ItemSuccessClient() {
                         2
                       </div>
                       <p className="text-sm text-text-muted">
-                        Your payment is held safely — the provider cannot
-                        access it yet.
+                        The provider is paid after the booking is completed, not at checkout.
                       </p>
                     </div>
                     <div className="flex items-start gap-3">
@@ -199,8 +215,7 @@ export default function ItemSuccessClient() {
                         3
                       </div>
                       <p className="text-sm text-text-muted">
-                        On the event day, confirm their arrival to release
-                        payment.
+                        On the event day, confirm their arrival on your booking page.
                       </p>
                     </div>
                   </>
@@ -229,8 +244,7 @@ export default function ItemSuccessClient() {
                         3
                       </div>
                       <p className="text-sm text-text-muted">
-                        Confirm receipt in good condition to release the held
-                        payment.
+                        Confirm on your booking page that you received it in good condition.
                       </p>
                     </div>
                   </>
@@ -243,7 +257,9 @@ export default function ItemSuccessClient() {
                 <div>
                   <p className="text-text-muted text-sm">Amount Paid</p>
                   <span className="text-3xl font-display font-bold text-white">
-                    {formatCurrency(totalAmount)}
+                    {charged
+                      ? formatCurrency(charged.amount, charged.currency)
+                      : formatCurrency(totalAmount)}
                   </span>
                 </div>
                 {bookingId && (

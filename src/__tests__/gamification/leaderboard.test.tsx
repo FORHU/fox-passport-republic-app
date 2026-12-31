@@ -135,4 +135,18 @@ describe("LeaderboardView", () => {
     fireEvent.click(screen.getByText("Retry"));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
+
+  it("names the city and role filters (app#555)", () => {
+    const spy = foxerQuery({ data: mockFoxerData });
+
+    render(<LeaderboardView />);
+    fireEvent.change(screen.getByLabelText("City"), {
+      target: { value: "Cebu" },
+    });
+    fireEvent.change(screen.getByLabelText("Role"), {
+      target: { value: "eventFoxer" },
+    });
+
+    expect(spy).toHaveBeenLastCalledWith("top_rated", "eventFoxer", "Cebu", "");
+  });
 });

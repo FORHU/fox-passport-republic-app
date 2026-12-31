@@ -118,6 +118,8 @@ export default function WriteReviewClient({ booking }: WriteReviewClientProps) {
                   <button
                     key={star}
                     type="button"
+                    aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
+                    aria-pressed={star === rating}
                     onClick={() => setRating(star)}
                     onMouseEnter={() => setHoveredRating(star)}
                     onMouseLeave={() => setHoveredRating(0)}

@@ -104,9 +104,11 @@ function SectionButton({
 }
 
 function ToggleSwitch({
+  label,
   checked,
   onChange,
 }: {
+  label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -114,6 +116,7 @@ function ToggleSwitch({
     <button
       type="button"
       role="switch"
+      aria-label={label}
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
@@ -558,9 +561,11 @@ export default function ProfileSettingsClient({
                   <Field
                     label="Email address"
                     icon="mail"
+                    htmlFor="email"
                     hint="Contact support to change email"
                   >
                     <input
+                      id="email"
                       type="email"
                       value={profile?.email || storeUser?.email || ""}
                       disabled
@@ -638,7 +643,11 @@ export default function ProfileSettingsClient({
                       following lists are hidden from everyone else.
                     </p>
                   </div>
-                  <ToggleSwitch checked={isPrivate} onChange={setIsPrivate} />
+                  <ToggleSwitch
+                    label="Private Profile"
+                    checked={isPrivate}
+                    onChange={setIsPrivate}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3 pt-2">
@@ -744,8 +753,9 @@ export default function ProfileSettingsClient({
                   Delete Account
                 </h2>
                 <p className="text-sm text-white/40">
-                  This is permanent. All your data — bookings, badges, stamps,
-                  and listings — will be erased.
+                  This is permanent. You&apos;ll lose access to your account,
+                  bookings, badges and stamps, and your listings will be taken
+                  down. Some records are kept without your profile.
                 </p>
               </div>
 
@@ -808,7 +818,7 @@ export default function ProfileSettingsClient({
         onConfirm={deleteAccountConfirmed}
         tone="danger"
         title="Delete your account?"
-        description="Your bookings, badges, stamps and listings will be erased. This can't be undone."
+        description="You'll lose access to your account, bookings, badges and stamps, and your listings will be taken down. Some records, such as bookings, payments, reviews and messages, are kept without your profile. This can't be undone."
         confirmLabel="Delete account"
       />
 

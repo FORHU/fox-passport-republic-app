@@ -134,7 +134,7 @@ describe("Onboarding: an application under review", () => {
   it("names each application when one card covers two", async () => {
     myRequests([
       { id: "req-p", roleType: "providerFoxer", status: "pending" },
-      { id: "req-o", roleType: "organizer", status: "pending" },
+      { id: "req-o", roleType: "eventCoordinator", status: "pending" },
     ]);
     render(<OnboardingClient user={USER} />);
 

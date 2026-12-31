@@ -53,6 +53,25 @@ const feed = (title: string, target: Notification["target"]): Notification => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("NotificationListClient routing", () => {
+  it("gives each notification a button, so the keyboard can open it", async () => {
+    h.notifications = [
+      feed("New reply to your comment", {
+        type: "reply",
+        postId: "p1",
+        commentId: "r1",
+        parentCommentId: "c1",
+        available: true,
+      }),
+    ];
+    render(<NotificationListClient />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "New reply to your comment" }),
+    );
+
+    expect(h.push).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the post at the reply", async () => {
     h.notifications = [
       feed("New reply to your comment", {

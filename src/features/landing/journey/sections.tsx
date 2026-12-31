@@ -78,7 +78,7 @@ export function EarnBlock({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }
                 to={foxers}
                 className="font-bold tabular-nums text-(--accent-text)"
               />{" "}
-              verified Foxers already get booked here
+              verified Foxers are already here
             </p>
           )}
         </div>

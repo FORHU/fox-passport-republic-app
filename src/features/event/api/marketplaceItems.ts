@@ -22,7 +22,11 @@ export interface EventLineItem {
   name: string;
   providerId: string;
   providerName?: string;
+  /** The Supplier's own price. */
   agreedPrice: number;
+  /** What the customer pays for it, every fee included. Null for a line
+   * booked before fees were stored on it. */
+  chargedAmount?: number | null;
   status: LineItemStatus;
   confirmationDeadline?: string | null;
   rejectionReason?: string | null;
@@ -38,6 +42,19 @@ export interface EventLineItemsResult {
    * public template (or an event they have no access to), where there are
    * no booked items or payment to show. */
   isEvent?: boolean;
+}
+
+function chargedAmount(line: any): number | null {
+  const parts = [
+    line.agreedPrice,
+    line.commissionAmount,
+    line.platformFeeAmount,
+    line.processingFeeAmount,
+  ];
+  if (parts.some((part) => part == null)) return null;
+  return (
+    parts.reduce((sum, part) => sum + Math.round(Number(part) * 100), 0) / 100
+  );
 }
 
 /**
@@ -75,6 +92,7 @@ export async function fetchEventLineItems(
       providerId: t.providerId,
       providerName: t.provider?.name,
       agreedPrice: Number(t.agreedPrice ?? 0),
+      chargedAmount: chargedAmount(t),
       status: t.status,
       confirmationDeadline: t.confirmationDeadline ?? null,
       rejectionReason: t.rejectionReason ?? null,
@@ -88,6 +106,7 @@ export async function fetchEventLineItems(
       providerId: t.providerId,
       providerName: t.provider?.name,
       agreedPrice: Number(t.agreedPrice ?? 0),
+      chargedAmount: chargedAmount(t),
       status: t.status,
       confirmationDeadline: t.confirmationDeadline ?? null,
       rejectionReason: t.rejectionReason ?? null,
@@ -101,6 +120,7 @@ export async function fetchEventLineItems(
       providerId: t.providerId,
       providerName: t.provider?.name,
       agreedPrice: Number(t.agreedPrice ?? 0),
+      chargedAmount: chargedAmount(t),
       status: t.status,
       confirmationDeadline: null,
       rejectionReason: null,
@@ -145,6 +165,62 @@ export async function addAdHocItem(
     confirmationDeadline: t.confirmationDeadline ?? null,
     rejectionReason: t.rejectionReason ?? null,
   };
+}
+
+/** What a listing would add to this booking's total, every fee included. */
+export interface AddedItemPrice {
+  itemId: string;
+  currency: string;
+  amount: number;
+  newTotalAmount: number;
+}
+
+/** The API prices at most this many listings in one request. */
+const PRICES_PER_REQUEST = 100;
+
+export function fetchAddedItemPrices(
+  bookingId: Id,
+  kind: "asset" | "service",
+  itemIds: string[],
+): Promise<Map<string, AddedItemPrice>> {
+  return pricesOf(`/bookings/${bookingId}/items/prices`, { kind }, itemIds);
+}
+
+/**
+ * What each listing would add to a package that isn't booked yet, every fee
+ * included, for one of its own units (a day, an hour, or once).
+ */
+export function fetchPackageExtraPrices(
+  templateId: string,
+  kind: "asset" | "service",
+  itemIds: string[],
+): Promise<Map<string, { itemId: string; currency: string; amount: number }>> {
+  return pricesOf(
+    "/bookings/package-extra-prices",
+    { templateId, kind },
+    itemIds,
+  );
+}
+
+async function pricesOf<T extends { itemId: string }>(
+  path: string,
+  params: Record<string, string>,
+  itemIds: string[],
+): Promise<Map<string, T>> {
+  const pages: string[][] = [];
+  for (let i = 0; i < itemIds.length; i += PRICES_PER_REQUEST) {
+    pages.push(itemIds.slice(i, i + PRICES_PER_REQUEST));
+  }
+  const answers = await Promise.all(
+    pages.map((ids) =>
+      api.get(path, { params: { ...params, itemIds: ids.join(",") } }),
+    ),
+  );
+  return new Map(
+    answers
+      .flatMap((r) => (r.data?.data?.items ?? []) as T[])
+      .map((price) => [price.itemId, price]),
+  );
 }
 
 export type { SupplierDeclineReason };

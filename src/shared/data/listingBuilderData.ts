@@ -25,6 +25,31 @@ export const INVENTORY_UNITS = [
   "Flat Rate",
 ] as const;
 
+/**
+ * Gear's unit labels to the API's BillingRate. Gear listed elsewhere can have
+ * a rate the Studio doesn't offer; its label keeps that rate when the owner
+ * saves another change, instead of turning it into a price per day.
+ * "Flat Rate" is one price whatever the quantity (api#859); gear saved as Flat
+ * Rate before it was stored as `one_time`, and still shows "Per Item / Event".
+ */
+export const INVENTORY_RATE_MAP: Record<string, string> = {
+  "Per Item / Day": "daily",
+  "Per Item / Event": "one_time",
+  "Flat Rate": "flat",
+  "Per Item / Hour": "hourly",
+  "Per Item / Week": "weekly",
+  "Per Item / Month": "monthly",
+  "Per Item / Year": "yearly",
+};
+
+/** The unit label for a stored gear rate. */
+export function inventoryUnitFor(billingRate?: string | null): string {
+  const entry = Object.entries(INVENTORY_RATE_MAP).find(
+    ([, rate]) => rate === billingRate,
+  );
+  return entry?.[0] ?? "Per Item / Day";
+}
+
 export type ListingType = "inventory" | "service";
 export type InventoryStatus = (typeof STATUSES.inventory)[number];
 export type Condition = (typeof CONDITIONS)[number];
@@ -59,6 +84,7 @@ export const PERFORMER_SERVICE_CATEGORIES: ServiceCategoryItem[] = [
 ];
 
 export const SERVICE_STATUSES = ["active", "paused", "unavailable"] as const;
+// Only the API's BillingRate values (app#620): it refuses anything else.
 export const SERVICE_UNITS = [
   "Per Hour",
   "Per Day",
@@ -66,7 +92,6 @@ export const SERVICE_UNITS = [
   "Per Month",
   "Per Year",
   "One Time",
-  "Other",
 ] as const;
 
 export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
@@ -92,5 +117,4 @@ export const BILLING_RATE_MAP: Record<ServiceUnit, string> = {
   "Per Month": "monthly",
   "Per Year": "yearly",
   "One Time": "one_time",
-  Other: "other",
 };

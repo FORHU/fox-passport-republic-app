@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import React from "react";
 import { X, Star } from "lucide-react";
 import type { ReviewReply } from "@/shared/types/review";
 
@@ -25,16 +26,6 @@ export default function ReviewReplyModal({
   review,
   reply,
 }: ReviewReplyModalProps) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
-    }
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   if (reply) {
@@ -46,9 +37,14 @@ export default function ReviewReplyModal({
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center">
         <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-        <div className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto">
+        <DialogPanel
+          label="Owner reply"
+          onEscape={onClose}
+          className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto"
+        >
           <button
             onClick={onClose}
+            aria-label="Close"
             className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors"
           >
             <X className="w-5 h-5" />
@@ -82,7 +78,7 @@ export default function ReviewReplyModal({
               {reply.text}
             </p>
           </div>
-        </div>
+        </DialogPanel>
       </div>
     );
   }
@@ -98,9 +94,14 @@ export default function ReviewReplyModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto">
+      <DialogPanel
+        label="Review"
+        onEscape={onClose}
+        className="relative glass-panel rounded-2xl border border-white/10 p-6 max-w-lg w-full mx-4 shadow-2xl max-h-[80vh] overflow-y-auto"
+      >
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors"
         >
           <X className="w-5 h-5" />
@@ -185,7 +186,7 @@ export default function ReviewReplyModal({
             })}
           </div>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

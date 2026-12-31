@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/shared/lib/axios";
@@ -13,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Money } from "@/shared/components/ui/Money";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { hasPermission } from "@/shared/lib/permissions";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 interface ServicesTableProps {
   services: any[];
@@ -135,7 +137,9 @@ export const AdminServicesTable: React.FC<ServicesTableProps> = ({
           className="fixed inset-0 z-999 flex items-center justify-center bg-black/70 backdrop-blur-sm"
           onClick={closeRejectDialog}
         >
-          <div
+          <DialogPanel
+            label={`Reject ${rejectingService.name}`}
+            onEscape={closeRejectDialog}
             className="bg-surface border border-white/10 rounded-2xl p-8 max-w-sm w-full mx-4 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -185,10 +189,9 @@ export const AdminServicesTable: React.FC<ServicesTableProps> = ({
                 Cancel
               </button>
             </div>
-          </div>
+          </DialogPanel>
         </div>
       )}
-
       <div className="glass-panel rounded-[2rem] overflow-hidden border border-white/5 shadow-2xl">
         <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/2">
           <h3 className="text-xl font-display font-bold text-white flex items-center gap-2">
@@ -282,7 +285,7 @@ export const AdminServicesTable: React.FC<ServicesTableProps> = ({
                       <td className="p-6 text-green-400 font-bold">
                         <Money amount={service.price || 0} />
                         <span className="text-white/30 font-normal text-[10px] ml-1">
-                          /{service.billingRate || "event"}
+                          /{rateUnit(service.billingRate)}
                         </span>
                       </td>
                       <td className="p-6">

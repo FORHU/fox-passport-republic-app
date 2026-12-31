@@ -12,6 +12,7 @@ import {
 } from "@/features/booking/api/bookings";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { pollWhileVisible } from "@/shared/lib/realtime";
+import BookingProblemCard from "./BookingProblemCard";
 import CancelBookingModal from "./CancelBookingModal";
 import RequestBookingEditModal from "./RequestBookingEditModal";
 import BookingEditRequestStatusCard from "./BookingEditRequestStatusCard";
@@ -23,8 +24,11 @@ import { BookingGuestsCard } from "./guests/BookingGuestsCard";
 import { GuestPassCard } from "./guests/GuestPassCard";
 import { BookingVisibilityCard } from "./visibility/BookingVisibilityCard";
 import { publicEventsOn } from "@/features/booking/lib/publicEvents";
+import { isVenueBookedDirectly } from "@/features/booking/lib/directVenue";
 import { getDashboardPath } from "@/shared/lib/dashboard-path";
+import { isMidnight, lastDayOf } from "@/shared/lib/bookingDates";
 import { formatCurrency } from "@/shared/lib/currency";
+import { invoiceLines } from "@/features/booking/lib/invoiceLines";
 import { shortBookingReference } from "@/features/booking/lib/reference";
 import { LOGO_SRC } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
@@ -66,14 +70,24 @@ export interface BookingMessageContext {
   contextLabel: string;
 }
 
-function ClockTime({ at }: { at: string | null | undefined }) {
+function ClockTime({
+  at,
+  isEnd = false,
+}: {
+  at: string | null | undefined;
+  /** Under the last day, "12:00 AM" would read as that morning. */
+  isEnd?: boolean;
+}) {
   if (!at) return null;
+  const time = new Date(at);
   return (
     <p className="text-sm text-text-muted">
-      {new Date(at).toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      })}
+      {isEnd && isMidnight(time)
+        ? "Midnight"
+        : time.toLocaleTimeString(undefined, {
+            hour: "numeric",
+            minute: "2-digit",
+          })}
     </p>
   );
 }
@@ -83,6 +97,7 @@ export default function BookingDetailClient({
   messageAction,
   groupChat,
   personalQr,
+  bookedItems,
 }: {
   bookingId: string;
   /** Composed at the app layer: this feature doesn't import `messages`. */
@@ -91,6 +106,8 @@ export default function BookingDetailClient({
   groupChat?: React.ReactNode;
   /** The viewer's own QR, for a guest who is going (app#607). */
   personalQr?: (userId: string) => React.ReactNode;
+  /** The items of an unpaid event booking, to add to or take from. */
+  bookedItems?: (eventId: string) => React.ReactNode;
 }) {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -250,6 +267,7 @@ export default function BookingDetailClient({
   const subtotalAmount = Number(booking.event?.itemsTotal ?? 0);
   const hostMarkupAmount = Number(booking.event?.hostMarkupAmount ?? 0);
   const platformFeeAmount = Number(booking.event?.platformFeeAmount ?? 0);
+  const processingFeeAmount = Number(booking.event?.processingFeeAmount ?? 0);
   const hasBreakdown = subtotalAmount > 0;
 
   // `booking.totalAmount` is the server-computed Event total (items ×
@@ -260,24 +278,11 @@ export default function BookingDetailClient({
   const displayTotal =
     totalPaid > 0 ? totalPaid : Number(booking.totalAmount) || 0;
 
-  const invoiceLineItems = [
-    ...(booking.venueTransactions ?? []).map((tx: any) => ({
-      label: tx.venue?.name || "Venue Reservation",
-      amount: Number(tx.agreedPrice),
-    })),
-    ...(booking.assetTransactions ?? []).map((tx: any) => ({
-      label: tx.asset?.name || "Gear Rental",
-      amount: Number(tx.agreedPrice),
-    })),
-    ...(booking.serviceTransactions ?? []).map((tx: any) => ({
-      label: tx.service?.name || "Talent Service",
-      amount: Number(tx.agreedPrice),
-    })),
-  ];
-
   // Only the citizen who made the booking can cancel it — the host/organizer
   // viewing the same booking gets "Unauthorized" from the API if they try.
   const isOwner = !!user?.id && user.id === booking.userId;
+  // Whole prices for the customer; the event's side sees the split.
+  const invoice = invoiceLines(booking, displayTotal, isOwner);
   // Invited to it, not running it: what it cost is the booker's business, and
   // the event's inbox isn't theirs to write from.
   const isInvitedGuest =
@@ -308,10 +313,7 @@ export default function BookingDetailClient({
   // (asset/service items) attached to it via the ad-hoc marketplace — the
   // one case with a real per-booking price formula to reprice against. See
   // the API repo's booking-edit-request service.
-  const isDirectVenueBooking =
-    (booking.venueTransactions?.length ?? 0) === 1 &&
-    !(booking.assetTransactions?.length ?? 0) &&
-    !(booking.serviceTransactions?.length ?? 0);
+  const isDirectVenueBooking = isVenueBookedDirectly(booking);
   const hasActiveEditRequest =
     editRequest &&
     ["pending", "approved"].includes(editRequest.status) &&
@@ -496,14 +498,17 @@ export default function BookingDetailClient({
                 </p>
                 <p className="text-white font-semibold">
                   {booking.endAt
-                    ? new Date(booking.endAt).toLocaleDateString(undefined, {
+                    ? lastDayOf(
+                        booking.startAt ?? booking.endAt,
+                        booking.endAt,
+                      ).toLocaleDateString(undefined, {
                         month: "long",
                         day: "numeric",
                         year: "numeric",
                       })
                     : "—"}
                 </p>
-                {isAtPlace && <ClockTime at={booking.endAt} />}
+                {isAtPlace && <ClockTime at={booking.endAt} isEnd />}
               </div>
               <div>
                 <p className="text-text-muted text-xs uppercase tracking-wider mb-1">
@@ -597,6 +602,13 @@ export default function BookingDetailClient({
 
           {groupChat}
 
+          {isOwner && (
+            <BookingProblemCard
+              bookingId={booking.id}
+              status={booking.status}
+            />
+          )}
+
           {isOwner && publicEventsOn() && (
             <BookingVisibilityCard
               bookingId={booking.id}
@@ -680,8 +692,8 @@ export default function BookingDetailClient({
               </div>
 
               <div className="space-y-3 border-t border-white/10 pt-4">
-                {(invoiceLineItems.length > 0
-                  ? invoiceLineItems
+                {(invoice.lines.length > 0
+                  ? invoice.lines
                   : [
                       {
                         label: eventName,
@@ -698,32 +710,46 @@ export default function BookingDetailClient({
                 ))}
               </div>
 
-              <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
-                {hasBreakdown && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Subtotal</span>
-                    <span className="text-white">
-                      {formatCurrency(subtotalAmount)}
-                    </span>
-                  </div>
-                )}
-                {hostMarkupAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Host Markup</span>
-                    <span className="text-white">
-                      {formatCurrency(hostMarkupAmount)}
-                    </span>
-                  </div>
-                )}
-                {platformFeeAmount > 0 && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-text-muted">Platform Fee</span>
-                    <span className="text-white">
-                      {formatCurrency(platformFeeAmount)}
-                    </span>
-                  </div>
-                )}
-              </div>
+              {invoice.allIncluded ? (
+                <p className="mt-4 text-xs text-text-muted">
+                  All fees are included.
+                </p>
+              ) : (
+                <div className="border-t border-white/10 mt-4 pt-4 space-y-2">
+                  {hasBreakdown && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Subtotal</span>
+                      <span className="text-white">
+                        {formatCurrency(subtotalAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {hostMarkupAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Host Markup</span>
+                      <span className="text-white">
+                        {formatCurrency(hostMarkupAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {platformFeeAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Platform Fee</span>
+                      <span className="text-white">
+                        {formatCurrency(platformFeeAmount)}
+                      </span>
+                    </div>
+                  )}
+                  {processingFeeAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-text-muted">Processing Fee</span>
+                      <span className="text-white">
+                        {formatCurrency(processingFeeAmount)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="border-t border-dashed border-white/20 mt-4 pt-4 flex justify-between items-end">
                 <div>
@@ -745,6 +771,14 @@ export default function BookingDetailClient({
           {isOwner && booking.status === "pending" && (
             <SupplierWithdrawalPriceReviewCard bookingId={booking.id} />
           )}
+          {isOwner &&
+            booking.status === "pending" &&
+            !isDirectVenueBooking &&
+            !hasStarted &&
+            booking.event?.id &&
+            bookedItems && (
+              <div className="mt-6">{bookedItems(booking.event.id)}</div>
+            )}
           {isOwner && booking.status === "pending" && (
             <BookingBalanceCard
               booking={booking}
@@ -833,9 +867,15 @@ export default function BookingDetailClient({
           <div className="max-w-4xl mx-auto px-4 mt-6">
             <BookingEditRequestStatusCard
               request={editRequest}
-              onChanged={(updated) =>
-                queryClient.setQueryData(editRequestQueryKey, updated)
-              }
+              onChanged={(updated) => {
+                queryClient.setQueryData(editRequestQueryKey, updated);
+                // The booking has its new dates, guests and total.
+                if (updated.appliedAt) {
+                  queryClient.invalidateQueries({
+                    queryKey: ["user-bookings"],
+                  });
+                }
+              }}
             />
           </div>
         )}

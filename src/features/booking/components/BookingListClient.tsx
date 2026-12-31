@@ -28,6 +28,7 @@ import { MonthStrip } from "@/features/booking/components/bookings/MonthStrip";
 import { ProductTour } from "@/shared/components/ui/ProductTour";
 import { BOOKINGS_TOUR, BOOKINGS_TOUR_KEY } from "./bookingsTour";
 import { InvitedSection } from "@/features/booking/components/bookings/InvitedSection";
+import { ItemBookingsSection } from "@/features/booking/components/bookings/ItemBookingsSection";
 import { SheetPager } from "@/features/booking/components/bookings/SheetPager";
 import {
   Arrow,
@@ -231,8 +232,9 @@ export default function BookingListClient({
                     <span className="font-bold tabular-nums text-white">
                       {total}
                     </span>{" "}
+                    {viewerIsHost ? "" : "event and venue "}
                     {total === 1 ? "booking" : "bookings"}
-                    {viewerIsHost ? " for your events" : " in total"}
+                    {viewerIsHost ? " for your events" : ""}
                   </>
                 ) : (
                   " "
@@ -268,6 +270,11 @@ export default function BookingListClient({
             <InvitedSection userId={userId} when="upcoming" />
           </div>
         )}
+        {!viewerIsHost && (
+          <div className="mt-10 empty:hidden">
+            <ItemBookingsSection userId={userId} />
+          </div>
+        )}
 
         {loading ? (
           <SkeletonPages />
@@ -293,7 +300,7 @@ export default function BookingListClient({
             />
           ) : (
             <Notice
-              title="No bookings yet"
+              title="No event or venue bookings yet"
               body="Start by exploring events and booking your next one."
               action={
                 <Link
@@ -363,7 +370,7 @@ export default function BookingListClient({
                   }
                 />
                 {upcomingLoading ? (
-                  <div aria-busy="true" aria-label="Loading upcoming bookings">
+                  <div role="status" aria-busy="true" aria-label="Loading upcoming bookings">
                     {[0, 1].map((i) => (
                       <div
                         key={i}
@@ -438,7 +445,7 @@ export default function BookingListClient({
           onSuccess={() => {
             setCancelTargetId(null);
             toast.success(
-              "Booking cancelled. Refund (if any) will appear in 5–10 business days.",
+              "Booking cancelled. Any refund goes back to the way you paid.",
             );
             refetch();
             if (!viewerIsHost) upcomingQuery.refetch();
@@ -476,7 +483,7 @@ function Notice({
 /** The strip and the first agenda rows, drawn in outline while the first page loads. */
 function SkeletonPages() {
   return (
-    <div className="mt-10" aria-busy="true" aria-label="Loading bookings">
+    <div className="mt-10" role="status" aria-busy="true" aria-label="Loading bookings">
       <div className="mb-3 h-8 w-48 animate-pulse rounded bg-white/6 motion-reduce:animate-none" />
       <div className="h-20 animate-pulse border-y border-white/15 bg-white/3 motion-reduce:animate-none" />
       <div className="mt-14 mb-5 h-8 w-56 animate-pulse rounded bg-white/6 motion-reduce:animate-none" />

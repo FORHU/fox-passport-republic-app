@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import type { Photo } from "./data";
 
 /**
@@ -27,8 +27,7 @@ export function Lightbox({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") onIndex((index + 1) % count);
+      if (e.key === "ArrowRight") onIndex((index + 1) % count);
       else if (e.key === "ArrowLeft") onIndex((index - 1 + count) % count);
     };
     window.addEventListener("keydown", onKey);
@@ -46,9 +45,8 @@ export function Lightbox({
     "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#fff]/10 text-xl text-[#fff] backdrop-blur transition-colors hover:bg-[#fff]/25";
 
   return createPortal(
-    <motion.div
-      role="dialog"
-      aria-modal="true"
+    <MotionDialogPanel
+      onEscape={onClose}
       aria-label={`${title} photos`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -113,7 +111,7 @@ export function Lightbox({
           Photo: {photo.credit.author} ({photo.credit.license})
         </a>
       </div>
-    </motion.div>,
+    </MotionDialogPanel>,
     document.body,
   );
 }

@@ -1,4 +1,8 @@
-import type { Permission } from "@/shared/lib/permissions";
+import {
+  hasPermission,
+  type Permission,
+  type PermissionBearer,
+} from "@/shared/lib/permissions";
 
 /**
  * Every admin console section, in sidebar order: the single source for the
@@ -110,9 +114,10 @@ export const ADMIN_SECTIONS = [
     permission: "disputes:resolve",
   },
   {
-    // Foxer payouts that didn't go through, with a retry (payments:manage).
+    // Foxer payouts that didn't go through, with a retry (payments:manage),
+    // refunds they haven't returned, and what Stripe charged.
     label: "Payouts",
-    title: "Failed Payouts",
+    title: "Payouts & Stripe",
     icon: "account_balance",
     id: "payouts",
     permission: "payments:read:all",
@@ -146,6 +151,16 @@ export const ADMIN_SECTIONS = [
     permission: "fees:manage",
   },
   {
+    // Foxer agreements (api#943). Someone who may only countersign opens it
+    // too: they have to read what they sign.
+    label: "Agreements",
+    title: "Foxer Agreements",
+    icon: "contract",
+    id: "agreements",
+    permission: "agreements:manage",
+    orPermission: "agreements:countersign",
+  },
+  {
     label: "Promotions",
     title: "Promotions",
     icon: "sell",
@@ -166,6 +181,8 @@ export const ADMIN_SECTIONS = [
   id: string;
   group?: string;
   permission: Permission;
+  /** Opens the section as well, on its own. */
+  orPermission?: Permission;
 }[];
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
@@ -179,6 +196,17 @@ export function isAdminSection(id: unknown): id is AdminSectionId {
 
 export function getAdminSection(id: string): AdminSection | undefined {
   return ADMIN_SECTIONS.find((s) => s.id === id);
+}
+
+/** Whether this person may open the section; the sidebar and the route ask this. */
+export function canOpenSection(
+  user: PermissionBearer | null | undefined,
+  section: AdminSection,
+): boolean {
+  return (
+    hasPermission(user, section.permission) ||
+    ("orPermission" in section && hasPermission(user, section.orPermission))
+  );
 }
 
 /** The dashboard lives at `/admin`; every other section at `/admin/<id>`. */

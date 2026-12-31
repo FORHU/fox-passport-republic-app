@@ -103,7 +103,7 @@ export function PostShareMenu({
         ) : (
           <Share2 className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
         )}
-        <span className="hidden sm:inline">
+        <span className="max-sm:sr-only">
           {copied ? "Copied!" : sharing ? "Sharing…" : "Share"}
         </span>
         <ActionCount n={sharesCount} />

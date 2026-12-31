@@ -58,7 +58,7 @@ function getRoleMeta(foxer: Foxer) {
   return (
     ROLE_META[getPrimaryRole(foxer)] ?? {
       label: "Foxer",
-      description: "FoxPassport verified professional",
+      description: "Offers services on FoxPassport.",
     }
   );
 }
@@ -79,6 +79,10 @@ function VenueCarousel({ images, name }: { images: string[]; name: string }) {
     <div className="relative">
       <div
         ref={scrollRef}
+        role="group"
+        aria-label={`${name}'s venue photos`}
+        // Lets arrow keys scroll the strip; not every browser does it unasked.
+        tabIndex={0}
         className="flex gap-3 overflow-x-auto snap-x snap-mandatory hide-scrollbar motion-safe:scroll-smooth"
       >
         {images.map((img, idx) => (
@@ -167,6 +171,12 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
           ]),
         ].slice(0, 4);
 
+  // The real average, from 5 reviews up as on the profile; else no rating.
+  const rating =
+    foxer.avgRating != null && (foxer.reviewCount ?? 0) >= 5
+      ? foxer.avgRating.toFixed(1)
+      : null;
+
   const roleMeta = getRoleMeta(foxer);
   const primaryRole = getPrimaryRole(foxer);
   const specs = (foxer.foxerSpecializations ?? []).filter(
@@ -213,16 +223,18 @@ function FoxerCard({ foxer }: { foxer: Foxer }) {
               </span>
               <span className="sr-only">(verified)</span>
             </h3>
-            <p className="flex shrink-0 items-center gap-1 pt-0.5 text-base font-bold text-white">
-              5.0
-              <span
-                aria-hidden
-                className="material-symbols-outlined fill-current text-[16px] gold-foil"
-              >
-                star
-              </span>
-              <span className="sr-only">rating</span>
-            </p>
+            {rating && (
+              <p className="flex shrink-0 items-center gap-1 pt-0.5 text-base font-bold text-white">
+                {rating}
+                <span
+                  aria-hidden
+                  className="material-symbols-outlined fill-current text-[16px] gold-foil"
+                >
+                  star
+                </span>
+                <span className="sr-only">rating</span>
+              </p>
+            )}
           </div>
           <p className="text-sm font-semibold text-(--accent-text)">
             {roleMeta.label}

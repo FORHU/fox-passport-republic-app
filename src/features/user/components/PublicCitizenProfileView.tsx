@@ -24,6 +24,7 @@ import { ProfilePostViewer, type CitizenPost } from "./ProfilePostViewer";
 import FoxStamp, {
   formatStampDate,
 } from "@/shared/components/FoxStamp/FoxStamp";
+import { rateUnit } from "@/shared/lib/rateUnit";
 
 /** A tile shows only media, so its label carries the text and the counts
  * that sighted mouse users see on hover. */
@@ -919,7 +920,7 @@ export default function PublicCitizenProfileView({
                           </h4>
                           <p className="text-xs text-zinc-400">{v.city}</p>
                           <p className="text-xs font-bold text-lime-400 mt-1">
-                            <Money amount={v.price} /> / {v.billingRate}
+                            <Money amount={v.price} /> / {rateUnit(v.billingRate)}
                           </p>
                         </div>
                       </Link>
@@ -967,7 +968,7 @@ export default function PublicCitizenProfileView({
                             {s.category.replace(/_/g, " ")}
                           </p>
                           <p className="text-xs font-bold text-lime-400 mt-1">
-                            <Money amount={s.price} /> / {s.billingRate}
+                            <Money amount={s.price} /> / {rateUnit(s.billingRate)}
                           </p>
                         </div>
                       </Link>
@@ -1015,7 +1016,7 @@ export default function PublicCitizenProfileView({
                             {a.category.replace(/_/g, " ")}
                           </p>
                           <p className="text-xs font-bold text-lime-400 mt-1">
-                            <Money amount={a.price} /> / {a.billingRate}
+                            <Money amount={a.price} /> / {rateUnit(a.billingRate)}
                           </p>
                         </div>
                       </Link>

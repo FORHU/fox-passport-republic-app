@@ -3,11 +3,11 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { BlockRangeForm } from "../BlockRangeForm";
 
 const NOW = new Date("2026-11-16T04:00:00Z");
-const day = (n: number) => screen.getByRole("button", { name: String(n) });
+const day = (n: number) => screen.getByText(String(n), { selector: "button" });
 const openStart = () =>
-  fireEvent.click(screen.getAllByRole("button", { name: "Open calendar" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Open calendar/ })[0]);
 const openEnd = () =>
-  fireEvent.click(screen.getAllByRole("button", { name: "Open calendar" })[1]);
+  fireEvent.click(screen.getAllByRole("button", { name: /^Open calendar/ })[1]);
 
 describe("BlockRangeForm", () => {
   beforeEach(() => {
@@ -25,7 +25,11 @@ describe("BlockRangeForm", () => {
     fireEvent.click(day(20));
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(onBlock).toHaveBeenCalledWith("2026-11-20", "2026-11-20", undefined),
+      expect(onBlock).toHaveBeenCalledWith(
+        "2026-11-20",
+        "2026-11-20",
+        undefined,
+      ),
     );
   });
 
@@ -41,14 +45,20 @@ describe("BlockRangeForm", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Block these days" }));
     await waitFor(() =>
-      expect(onBlock).toHaveBeenCalledWith("2026-11-20", "2026-11-26", "Holiday"),
+      expect(onBlock).toHaveBeenCalledWith(
+        "2026-11-20",
+        "2026-11-26",
+        "Holiday",
+      ),
     );
   });
 
   it("offers unblocking only when asked to", async () => {
     const onUnblock = vi.fn(async () => {});
     const { rerender } = render(<BlockRangeForm onBlock={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Unblock these days" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Unblock these days" }),
+    ).toBeNull();
     rerender(<BlockRangeForm onBlock={vi.fn()} onUnblock={onUnblock} />);
     openStart();
     fireEvent.click(day(20));

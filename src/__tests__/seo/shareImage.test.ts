@@ -35,7 +35,7 @@ afterEach(() => {
 describe("renderShareImage", () => {
   it("draws the branded card as a 1200x630 PNG", async () => {
     const bytes = await renderToBytes({
-      title: "Book any event, anywhere",
+      title: "Discover events and experiences near you",
       subtitle: "The venue, the gear and the crew for any event, in one booking.",
     });
     expect([...bytes.slice(0, 8)]).toEqual(PNG_SIGNATURE);
@@ -44,7 +44,7 @@ describe("renderShareImage", () => {
 
   it("draws a photo card with a long title and a price", async () => {
     const jpeg = await readFile(
-      join(process.cwd(), "public", "destinations", "manila-1.jpg"),
+      join(process.cwd(), "public", "features", "gear.jpg"),
     );
     const bytes = await renderToBytes({
       kicker: "Event",

@@ -1,11 +1,9 @@
-﻿export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 
-import { getVenues } from "@/shared/lib/server/data";
-import ReviewSelectClient from "@/features/review/components/ReviewSelectClient";
-
-export default async function ReviewSelectPage() {
-  const venues = await getVenues();
-  const recentVenues = venues.slice(0, 4);
-
-  return <ReviewSelectClient recentVenues={recentVenues} />;
+/**
+ * Reviews start from a completed booking, so there is nothing to pick here.
+ * Kept for old links (app#662).
+ */
+export default function ReviewSelectPage() {
+  redirect("/booking");
 }

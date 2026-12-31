@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import { useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { X, ArrowUpRight } from "lucide-react";
@@ -26,14 +27,6 @@ export function FollowListModal({
 }: FollowListModalProps) {
   const [tab, setTab] = useState<FollowTab>(initialTab);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
     useInfiniteQuery<FollowListPage>({
       queryKey: ["followList", tab, userId],
@@ -51,7 +44,11 @@ export function FollowListModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-md mx-4 max-h-[80vh] flex flex-col shadow-2xl">
+      <DialogPanel
+        label="Followers and following"
+        onEscape={onClose}
+        className="relative bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-md mx-4 max-h-[80vh] flex flex-col shadow-2xl"
+      >
         <div className="flex items-center justify-between p-4 border-b border-zinc-800 shrink-0">
           <div className="flex gap-1 bg-zinc-900 rounded-full p-1">
             <button
@@ -86,6 +83,7 @@ export function FollowListModal({
             </Link>
             <button
               onClick={onClose}
+              aria-label="Close"
               className="text-zinc-500 hover:text-white transition-colors"
             >
               <X className="w-5 h-5" />
@@ -126,7 +124,7 @@ export function FollowListModal({
             </button>
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

@@ -89,3 +89,32 @@ describe("Foxer card ♥", () => {
     ).toBeInTheDocument();
   });
 });
+
+/** app#642: every card said "5.0", whatever the Foxer's reviews. */
+describe("Foxer card rating", () => {
+  it("shows no rating when the API sends none", () => {
+    render(<EventFoxerList items={[foxer()]} loading={false} />);
+    expect(screen.queryByText("5.0")).toBeNull();
+    expect(screen.queryByText("rating")).toBeNull();
+  });
+
+  it("shows no rating under 5 reviews, as on the profile", () => {
+    render(
+      <EventFoxerList
+        items={[foxer({ avgRating: 5, reviewCount: 4 })]}
+        loading={false}
+      />,
+    );
+    expect(screen.queryByText("rating")).toBeNull();
+  });
+
+  it("shows the real average from 5 reviews", () => {
+    render(
+      <EventFoxerList
+        items={[foxer({ avgRating: 4.26, reviewCount: 5 })]}
+        loading={false}
+      />,
+    );
+    expect(screen.getByText("rating").parentElement).toHaveTextContent("4.3");
+  });
+});

@@ -50,10 +50,17 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
+        aria-label={
+          unreadCount > 0
+            ? `Notifications, ${unreadCount} unread`
+            : "Notifications"
+        }
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="relative hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-white hover:bg-white hover:text-black transition-all"
       >
-        <Bell size={18} />
+        <Bell size={18} aria-hidden />
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-black">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -93,8 +100,7 @@ export default function NotificationBell() {
                 return (
                   <li
                     key={n.id}
-                    onClick={() => handleItemClick(n)}
-                    className={`px-4 py-3 cursor-pointer hover:bg-white/5 transition-all duration-200 ${
+                    className={`relative px-4 py-3 cursor-pointer hover:bg-white/5 transition-all duration-200 ${
                       !n.isRead ? "bg-white/3" : ""
                     } ${isExpanded ? "bg-accent/5 ring-1 ring-inset ring-accent/40" : ""}`}
                   >
@@ -105,7 +111,14 @@ export default function NotificationBell() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-bold text-white truncate">
-                            {n.title}
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() => handleItemClick(n)}
+                              className="block w-full truncate text-left focus-visible:outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-accent"
+                            >
+                              {n.title}
+                            </button>
                           </p>
                           <ChevronDown
                             size={14}

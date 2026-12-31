@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import { useEffect } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
@@ -36,17 +37,12 @@ export function MessageRequestsModal({
   const declineRequest = useDeclineConversationRequest();
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   const handleAccept = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -71,7 +67,11 @@ export function MessageRequestsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative min-h-screen w-full bg-zinc-950 sm:min-h-0 sm:max-h-[80vh] sm:w-full sm:max-w-md sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-zinc-800 sm:shadow-2xl">
+      <DialogPanel
+        label="Message requests"
+        onEscape={onClose}
+        className="relative min-h-screen w-full bg-zinc-950 sm:min-h-0 sm:max-h-[80vh] sm:w-full sm:max-w-md sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-zinc-800 sm:shadow-2xl"
+      >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-800/80 bg-zinc-950/95 px-4 py-3 backdrop-blur sm:rounded-t-2xl sm:px-5">
           <h2 className="text-sm font-bold text-white">Message Requests</h2>
           <button
@@ -142,7 +142,7 @@ export function MessageRequestsModal({
             ))
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

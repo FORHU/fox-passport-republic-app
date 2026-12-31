@@ -43,7 +43,7 @@ export default function JourneyFooter() {
             FoxPassport
           </p>
           <p className="mt-3 max-w-xs text-sm text-white/70">
-            Book the venue, the gear and the people for any event, anywhere.
+            Your marketplace for events and experiences.
           </p>
         </div>
         {COLUMNS.map((c) => (

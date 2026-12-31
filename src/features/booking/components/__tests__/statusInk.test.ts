@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
+import { dayKey } from "@/shared/lib/bookingDates";
 import {
   bookingDays,
   canCancel,
   canReview,
-  dayKey,
   displayTotal,
   groupBookings,
   mergeUpcoming,

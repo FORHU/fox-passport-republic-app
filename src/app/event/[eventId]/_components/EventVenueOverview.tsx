@@ -155,8 +155,8 @@ export function EventVenueOverview({
                 <p>Loading policy…</p>
               ) : (
                 <p>
-                  Default policy: full refund if cancelled within 48 hours of
-                  booking.
+                  This package has no policy of its own. You&apos;ll see the
+                  one that applies to your booking before you pay.
                 </p>
               )}
             </div>

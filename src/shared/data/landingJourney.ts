@@ -33,6 +33,8 @@ export interface LandingEvent {
   description?: string;
   images?: { url: string }[];
   estimatedTotal?: number;
+  /** Per day (also when missing) or per event (api#858). */
+  billing?: "per_day" | "per_event";
   templateVenues?: {
     venue?: {
       city?: string;
@@ -66,9 +68,7 @@ export function filterLandingVenues(list: any[]): LandingVenue[] {
       lat: v.lat,
       lng: v.lng,
       image:
-        typeof v.images?.[0] === "string"
-          ? v.images[0]
-          : v.images?.[0]?.url,
+        typeof v.images?.[0] === "string" ? v.images[0] : v.images?.[0]?.url,
     }));
 
   // A stray bad coordinate would send the whole map to the wrong country,

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
+import React, { useState, useId } from "react";
 import { X } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -37,6 +38,7 @@ export default function ProposePartnershipModal({
   fundingRequestId,
   onClose,
 }: ProposePartnershipModalProps) {
+  const fieldId = useId();
   const { mutateAsync: createProposal, isPending } =
     useCreatePartnershipProposal();
   // Shown under the buttons when sending fails, so the reason stays next to
@@ -101,7 +103,9 @@ export default function ProposePartnershipModal({
       className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
+      <DialogPanel
+        label="Propose partnership"
+        onEscape={isPending ? undefined : onClose}
         className="bg-surface border border-white/10 rounded-2xl p-6 max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -109,6 +113,7 @@ export default function ProposePartnershipModal({
           <h2 className="text-xl font-bold text-white">Propose Partnership</h2>
           <button
             onClick={onClose}
+            aria-label="Close"
             className="p-2 text-white/50 hover:text-white rounded-full hover:bg-white/5"
           >
             <X className="w-5 h-5" />
@@ -130,10 +135,16 @@ export default function ProposePartnershipModal({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              id={`${fieldId}-partnership-type-label`}
+              htmlFor={`${fieldId}-partnership-type`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Partnership Type
             </label>
             <StyledSelect
+              id={`${fieldId}-partnership-type`}
+              labelledBy={`${fieldId}-partnership-type-label`}
               value={selectedType}
               onChange={(v) =>
                 setValue("partnershipType", v as PartnershipType)
@@ -149,10 +160,14 @@ export default function ProposePartnershipModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-title`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Title
             </label>
             <input
+              id={`${fieldId}-title`}
               {...register("title", { required: "Title is required" })}
               type="text"
               placeholder="e.g. Stage Sponsorship"
@@ -167,10 +182,14 @@ export default function ProposePartnershipModal({
 
           {showAmountField && (
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label
+                htmlFor={`${fieldId}-amount`}
+                className="block text-sm font-medium text-white mb-1"
+              >
                 Amount (PHP) {requireAmountField ? "*" : "(Optional)"}
               </label>
               <input
+                id={`${fieldId}-amount`}
                 {...register("proposedAmount", {
                   required: requireAmountField
                     ? "Amount is required for investments"
@@ -229,10 +248,14 @@ export default function ProposePartnershipModal({
           )}
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-description`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Description
             </label>
             <textarea
+              id={`${fieldId}-description`}
               {...register("description", {
                 required: "Description is required",
               })}
@@ -248,10 +271,14 @@ export default function ProposePartnershipModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
+            <label
+              htmlFor={`${fieldId}-proposed-benefits`}
+              className="block text-sm font-medium text-white mb-1"
+            >
               Proposed Benefits (Optional)
             </label>
             <textarea
+              id={`${fieldId}-proposed-benefits`}
               {...register("proposedBenefits")}
               placeholder="What benefits do you expect or offer?"
               rows={3}
@@ -286,7 +313,7 @@ export default function ProposePartnershipModal({
             </button>
           </div>
         </form>
-      </div>
+      </DialogPanel>
     </div>
   );
 }

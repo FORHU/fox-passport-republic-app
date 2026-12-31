@@ -6,6 +6,7 @@ import {
   canReview,
   categoryLabel,
   dateParts,
+  bookingDays,
   dateRange,
   displayTotal,
   eventName,
@@ -34,9 +35,7 @@ export function AgendaRow({
 }) {
   const { day, month, weekday } = dateParts(booking);
   const pastDue = isPastDueUnpaid(booking);
-  const start = booking.startAt ? new Date(booking.startAt) : null;
-  const end = booking.endAt ? new Date(booking.endAt) : null;
-  const spansDays = start && end && start.toDateString() !== end.toDateString();
+  const spansDays = bookingDays(booking).length > 1;
   const review = canReview(booking, viewerIsHost);
   const cancellable = canCancel(booking, viewerIsHost);
   const href = `/booking/${booking.id}`;

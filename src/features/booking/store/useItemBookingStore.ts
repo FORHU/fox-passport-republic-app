@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { onAccountChange } from "@/shared/auth/useAuthStore";
+import type { ServiceSession } from "@/features/booking/lib/serviceSessions";
 
 export type ItemBookingType = "service" | "asset";
 
@@ -13,9 +14,13 @@ interface ItemBookingState {
   billingRate: string;
   pricePerUnit: number;
   totalAmount: number;
+  /** What the server charges, and in which currency, once it has said so. */
+  charged: { amount: number; currency: string } | null;
   bookingId: string | null;
   clientSecret: string | null;
   scheduledDate: string | null;
+  /** A service's separate sessions, when it has more than one (api#857). */
+  sessions: ServiceSession[] | null;
   location: string | null;
 
   setBookingDetails: (details: {
@@ -28,6 +33,7 @@ interface ItemBookingState {
     pricePerUnit: number;
     totalAmount: number;
     scheduledDate?: string;
+    sessions?: ServiceSession[] | null;
     location?: string;
   }) => void;
   setBookingId: (id: string) => void;
@@ -46,9 +52,11 @@ export const useItemBookingStore = create<ItemBookingState>()(
       billingRate: "",
       pricePerUnit: 0,
       totalAmount: 0,
+      charged: null,
       bookingId: null,
       clientSecret: null,
       scheduledDate: null,
+      sessions: null,
       location: null,
 
       setBookingDetails: (details) =>
@@ -61,7 +69,9 @@ export const useItemBookingStore = create<ItemBookingState>()(
           billingRate: details.billingRate,
           pricePerUnit: details.pricePerUnit,
           totalAmount: details.totalAmount,
+          charged: null,
           scheduledDate: details.scheduledDate ?? null,
+          sessions: details.sessions ?? null,
           location: details.location ?? null,
           bookingId: null,
           clientSecret: null,
@@ -80,9 +90,11 @@ export const useItemBookingStore = create<ItemBookingState>()(
           billingRate: "",
           pricePerUnit: 0,
           totalAmount: 0,
+          charged: null,
           bookingId: null,
           clientSecret: null,
           scheduledDate: null,
+          sessions: null,
           location: null,
         }),
     }),

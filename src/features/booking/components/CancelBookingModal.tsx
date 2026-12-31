@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useEffect, useState } from "react";
 import {
   checkCancelEligibility,
@@ -23,6 +24,7 @@ type ModalState =
       eligibleData: {
         refundPercent: number;
         totalPaid: number;
+        stillBooked?: number;
         estimatedRefund: number;
         message: string;
         hoursUntilStart: number;
@@ -87,9 +89,14 @@ export default function CancelBookingModal({
       className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-surface border border-white/10 rounded-2xl p-8 max-w-lg w-full mx-4 space-y-5 relative max-h-[90vh] overflow-y-auto">
+      <DialogPanel
+        label="Cancel booking"
+        onEscape={state.phase === "confirming" ? undefined : onClose}
+        className="bg-surface border border-white/10 rounded-2xl p-8 max-w-lg w-full mx-4 space-y-5 relative max-h-[90vh] overflow-y-auto"
+      >
         <button
           onClick={onClose}
+          aria-label="Close"
           disabled={state.phase === "confirming"}
           className="absolute top-4 right-4 h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all disabled:opacity-30"
         >
@@ -182,6 +189,19 @@ export default function CancelBookingModal({
                   {formatCurrency(state.eligibleData.totalPaid)}
                 </span>
               </div>
+              {/* Something was taken off since: the refund is of what is left. */}
+              {state.eligibleData.stillBooked !== undefined &&
+                state.eligibleData.stillBooked <
+                  Number(state.eligibleData.totalPaid) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-text-muted text-sm">
+                      Still booked, after your changes
+                    </span>
+                    <span className="text-white font-bold">
+                      {formatCurrency(state.eligibleData.stillBooked)}
+                    </span>
+                  </div>
+                )}
               <div className="flex items-center justify-between">
                 <span className="text-text-muted text-sm">
                   Refund Percentage
@@ -313,9 +333,8 @@ export default function CancelBookingModal({
                         Refund encountered an issue
                       </p>
                       <p className="text-orange-400/80 text-xs mt-0.5">
-                        Our support team has been notified and will resolve this
-                        within 3-5 business days. You don&apos;t need to do
-                        anything.
+                        Our support team has been notified and will resolve
+                        this. You don&apos;t need to do anything.
                       </p>
                     </div>
                   </div>
@@ -339,7 +358,7 @@ export default function CancelBookingModal({
             </button>
           </div>
         )}
-      </div>
+      </DialogPanel>
     </div>
   );
 }

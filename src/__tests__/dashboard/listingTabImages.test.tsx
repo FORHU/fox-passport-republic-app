@@ -132,7 +132,7 @@ describe("Services tab (app#437)", () => {
     getServicesByHostId.mockResolvedValue([RAW.withPicture]);
     await renderPage(load);
 
-    expect(screen.getByText(/daily/)).toBeInTheDocument();
+    expect(screen.getByText(/\/ day/)).toBeInTheDocument();
   });
 });
 

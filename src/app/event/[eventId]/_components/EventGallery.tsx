@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogPanel } from "@/shared/components/ui/DialogPanel";
 import React, { useState } from "react";
 
 export interface EventGalleryProps {
@@ -31,14 +32,21 @@ export function EventGallery({
     <>
       {/* Fullscreen Lightbox Modal */}
       {galleryOpen && hasImages && (
-        <div className="fixed inset-0 z-100 bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200">
+        <DialogPanel
+          label={`${eventName} photos`}
+          onEscape={() => setGalleryOpen(false)}
+          className="fixed inset-0 z-100 bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
+        >
           <div className="flex justify-between items-center px-6 py-4 border-b border-white/10 bg-black/50">
             <h3 className="font-display font-bold text-white">{eventName}</h3>
             <button
+              aria-label="Close photos"
               onClick={() => setGalleryOpen(false)}
               className="p-2 hover:bg-white/10 rounded-full text-white cursor-pointer"
             >
-              <span className="material-symbols-outlined">close</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                close
+              </span>
             </button>
           </div>
           <div className="flex-1 relative flex items-center justify-center p-4">
@@ -48,6 +56,7 @@ export function EventGallery({
               className="max-h-[80vh] max-w-full object-contain shadow-2xl rounded-lg"
             />
             <button
+              aria-label="Previous photo"
               onClick={() =>
                 setActiveImageIndex(
                   (activeImageIndex - 1 + images.length) % images.length,
@@ -55,20 +64,24 @@ export function EventGallery({
               }
               className="absolute left-4 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white border border-white/10 cursor-pointer"
             >
-              <span className="material-symbols-outlined">chevron_left</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_left
+              </span>
             </button>
             <button
+              aria-label="Next photo"
               onClick={() =>
                 setActiveImageIndex((activeImageIndex + 1) % images.length)
               }
               className="absolute right-4 p-4 rounded-full bg-black/50 hover:bg-white/20 text-white border border-white/10 cursor-pointer"
             >
-              <span className="material-symbols-outlined">chevron_right</span>
+              <span aria-hidden="true" className="material-symbols-outlined">
+                chevron_right
+              </span>
             </button>
           </div>
-        </div>
+        </DialogPanel>
       )}
-
       {/* Grid Layout */}
       {hasImages ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 grid-rows-2 gap-2 sm:gap-3 h-52 sm:h-80 md:h-125 rounded-2xl overflow-hidden mb-8 sm:mb-12 relative">

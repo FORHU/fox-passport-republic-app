@@ -1,3 +1,4 @@
+import { packageBillingLabel } from "@/shared/lib/packageBilling";
 import { getPublicEventTemplateById } from "@/shared/lib/server/data";
 import { heldVenue } from "./_hooks/packageContents";
 import {
@@ -18,7 +19,7 @@ export default async function Image({
   const { eventId } = await params;
   const template = await getPublicEventTemplateById(eventId);
   if (!template) {
-    return renderShareImage({ title: "Book any event, anywhere" });
+    return renderShareImage({ title: "Discover events and experiences near you" });
   }
 
   const first = template.images?.[0];
@@ -31,7 +32,12 @@ export default async function Image({
   return renderShareImage({
     kicker: "Event",
     title: template.name || "Event",
-    subtitle: [place, price && `From ${price}`].filter(Boolean).join(" · "),
+    subtitle: [
+      place,
+      price && `${price} ${packageBillingLabel(template.billing)}`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     photo,
   });
 }

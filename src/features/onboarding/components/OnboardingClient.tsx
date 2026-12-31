@@ -531,7 +531,7 @@ export default function OnboardingClient({ user: serverUser }: { user: any }) {
                 {ROLES.map((role) => {
                   const coveredRoles =
                     role.roleType === "providerFoxer"
-                      ? ["providerFoxer", "organizer"]
+                      ? ["providerFoxer", "eventCoordinator"]
                       : [role.roleType];
                   const isActive = existingRoles.includes(role.roleType);
                   const isPending =
@@ -545,11 +545,11 @@ export default function OnboardingClient({ user: serverUser }: { user: any }) {
                       : undefined;
                   const orgRevision =
                     role.roleType === "providerFoxer"
-                      ? revisionRequests.find((r) => r.roleType === "organizer")
+                      ? revisionRequests.find((r) => r.roleType === "eventCoordinator")
                       : undefined;
                   const orgPending =
                     role.roleType === "providerFoxer" &&
-                    pendingRoles.includes("organizer");
+                    pendingRoles.includes("eventCoordinator");
                   // A Provider with the event_coordinators specialty (api#527).
                   const orgActive =
                     role.roleType === "providerFoxer" &&
@@ -635,7 +635,7 @@ export default function OnboardingClient({ user: serverUser }: { user: any }) {
                       coveredRoles.includes(r.roleType),
                     );
                     const requestTitle = (roleType: string) =>
-                      roleType === "organizer"
+                      roleType === "eventCoordinator"
                         ? (role.subsections?.find(
                             (s) => s.key === "coordinator",
                           )?.title ?? "Event Coordinator")

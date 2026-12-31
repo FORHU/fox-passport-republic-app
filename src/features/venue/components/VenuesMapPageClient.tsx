@@ -29,7 +29,7 @@ import {
   ViewportBounds,
 } from "@/features/venue/api/venues";
 import { Money } from "@/shared/components/ui/Money";
-import { venueRateUnit } from "@/features/venue/helpers/rateUnit";
+import { rateUnit } from "@/shared/lib/rateUnit";
 import { assetUrl } from "@/shared/lib/assets";
 import { BackButton } from "@/shared/components/ui/BackButton";
 import { ProductTour } from "@/shared/components/ui/ProductTour";
@@ -195,7 +195,7 @@ function VenueListCard({
             <p className="text-sm font-bold text-white">
               <Money amount={venue.price} />
               <span className="text-xs font-normal text-white/60">
-                /{venueRateUnit(venue.billingRate)}
+                /{rateUnit(venue.billingRate)}
               </span>
             </p>
             <Link
@@ -329,7 +329,7 @@ function VenueDetailCard({
           <p className="text-base font-bold text-white">
             <Money amount={venue.price} />
             <span className="text-xs font-normal text-white/60">
-              /{venueRateUnit(venue.billingRate)}
+              /{rateUnit(venue.billingRate)}
             </span>
           </p>
           <Link

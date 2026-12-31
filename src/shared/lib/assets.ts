@@ -1,5 +1,5 @@
 /**
- * Static brand and marketing images (logos, hero photos, destination photos).
+ * Static brand and marketing images (logos, landing page photos).
  *
  * They are served from the object store (S3 + CDN in production, MinIO in
  * development) rather than from `public/`, so the web app and the mobile app
@@ -8,7 +8,7 @@
  * `NEXT_PUBLIC_ASSETS_URL` is the base the bucket's keys hang off, with no
  * trailing slash — e.g. `https://cdn.example.com/static` or
  * `http://localhost:9000/foxpassport/static`. Keys mirror the old `public/`
- * paths: `public/destinations/paris.jpg` is `<base>/destinations/paris.jpg`.
+ * paths: `public/features/gear.jpg` is `<base>/features/gear.jpg`.
  *
  * Unset, this falls back to the same-origin path so a checkout without a
  * bucket still renders (while the files remain in `public/`).

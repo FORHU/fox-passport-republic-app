@@ -1,13 +1,30 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /** After api#559 the server decides what a booking payment charges. */
 
-const h = vi.hoisted(() => ({ createIntent: vi.fn() }));
+const h = vi.hoisted(() => ({
+  createIntent: vi.fn(),
+  fetchAssetBooking: vi.fn(),
+  acceptPolicy: vi.fn(),
+}));
 
 vi.mock("@/features/booking/api/bookings", () => ({
   createPaymentIntent: h.createIntent,
+  fetchAssetBooking: h.fetchAssetBooking,
+  fetchServiceBooking: vi.fn(),
+  fetchBookingById: vi.fn(),
+}));
+vi.mock("@/features/booking/api/consent", () => ({
+  fetchPolicyToAccept: () =>
+    Promise.resolve({
+      version: "v",
+      sha256: "s",
+      snapshot: { name: null, rules: [] },
+    }),
+  acceptPolicy: h.acceptPolicy,
+  isPolicyOutdated: () => false,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -20,13 +37,21 @@ vi.mock("../StripePaymentForm", () => ({
   default: ({
     totalAmount,
     currency,
+    beforePay,
+    payDisabled,
   }: {
     totalAmount: number;
     currency?: string;
+    beforePay?: React.ReactNode;
+    payDisabled?: boolean;
   }) => (
-    <p>
-      Pay form {totalAmount} {currency}
-    </p>
+    <>
+      <p>
+        Pay form {totalAmount} {currency}
+      </p>
+      {beforePay}
+      <button disabled={payDisabled}>Pay</button>
+    </>
   ),
 }));
 vi.mock("@/shared/components/layout/LandingHeader", () => ({
@@ -48,6 +73,9 @@ import { useItemBookingStore } from "@/features/booking/store/useItemBookingStor
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.fetchAssetBooking.mockResolvedValue({
+    cancellationPolicySnapshot: { name: null, rules: [] },
+  });
   useItemBookingStore.setState({
     itemType: "asset",
     itemName: "Speaker",
@@ -79,6 +107,31 @@ describe("item checkout", () => {
     });
     expect(h.createIntent.mock.calls[0][0]).not.toHaveProperty("amount");
     expect(h.createIntent.mock.calls[0][0]).not.toHaveProperty("currency");
+  });
+
+  it("holds payment until the terms are agreed to (app#642)", async () => {
+    h.createIntent.mockResolvedValue({
+      clientSecret: "cs_1",
+      paymentIntentId: "pi_1",
+      amount: 1500,
+      currency: "PHP",
+    });
+
+    render(<ItemCheckoutClient />);
+
+    const pay = await screen.findByRole("button", { name: "Pay" });
+    expect(pay).toBeDisabled();
+
+    const box = screen.getByRole("checkbox");
+    await waitFor(() => expect(box).toBeEnabled());
+    fireEvent.click(box);
+    // Only once the API has saved the agreement (api#982).
+    await waitFor(() => expect(pay).toBeEnabled());
+    expect(h.acceptPolicy).toHaveBeenCalledWith(
+      "asset",
+      "bk-1",
+      expect.objectContaining({ sha256: "s" }),
+    );
   });
 
   it("shows the server's refusal as it comes, with no retry when it can't help", async () => {

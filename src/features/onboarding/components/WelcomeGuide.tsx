@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { MotionDialogPanel } from "@/shared/components/ui/MotionDialogPanel";
 import { useAuthStore } from "@/shared/auth/useAuthStore";
 import { LOGO_SRC } from "@/shared/lib/assets";
 
@@ -119,8 +120,7 @@ export default function WelcomeGuide() {
     document.body.style.overflow = "hidden";
     nextRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
-      else if (e.key === "ArrowRight") go(index + 1);
+      if (e.key === "ArrowRight") go(index + 1);
       else if (e.key === "ArrowLeft") go(index - 1);
     };
     window.addEventListener("keydown", onKey);
@@ -138,11 +138,10 @@ export default function WelcomeGuide() {
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <MotionDialogPanel
+          onEscape={dismiss}
           key="welcome-guide"
           className="fixed inset-0 z-100 flex items-end sm:items-center justify-center sm:px-4"
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="welcome-guide-title"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -321,7 +320,7 @@ export default function WelcomeGuide() {
               )}
             </div>
           </motion.div>
-        </motion.div>
+        </MotionDialogPanel>
       )}
     </AnimatePresence>
   );
