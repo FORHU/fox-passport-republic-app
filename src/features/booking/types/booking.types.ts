@@ -18,6 +18,7 @@ export interface ItemBookingPayment {
 export interface ItemBookingRefund {
   id: string;
   amount: number | string;
+  currency?: string;
   reason: string | null;
   providerReference: string | null;
   status: string;

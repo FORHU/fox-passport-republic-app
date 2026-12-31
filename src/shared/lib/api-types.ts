@@ -25,6 +25,7 @@ export type BackendAsset = {
   price?: number | string | null;
   billingRate?: string | null;
   ownerId?: Id | null;
+  owner?: { id: Id; name?: string | null } | null;
   category?: string | null;
   images?: BackendImage[] | null;
   rejectionReason?: string | null;
@@ -38,6 +39,7 @@ export type BackendService = {
   price?: number | string | null;
   billingRate?: string | null;
   ownerId?: Id | null;
+  owner?: { id: Id; name?: string | null } | null;
   category?: string | null;
   city?: string | null;
   country?: string | null;

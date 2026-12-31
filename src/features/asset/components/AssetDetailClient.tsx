@@ -81,9 +81,7 @@ export default function AssetDetailClient({ assetId }: { assetId: string }) {
   const price = Number(asset.price ?? 0);
   const billingUnit = rateUnit(asset.billingRate);
   const features = getFeatures(asset);
-  const ownerName = asset.ownerId
-    ? `Provider #${asset.ownerId}`
-    : "Fox Provider";
+  const ownerName = asset.owner?.name || "Fox Provider";
 
   return (
     <div className="min-h-screen bg-background bg-gradient-dark text-text-main pb-32">
