@@ -45,6 +45,10 @@ export interface Payout extends PayoutTiming {
   payoutAmount: number;
   /** Taken back from it by refunds after it was sent. */
   reversedAmount?: number | string | null;
+  currency?: string;
+  /** What was really sent, when Stripe settled the payment in another currency. */
+  settledAmount?: number | string | null;
+  settledCurrency?: string | null;
   status: PayoutStatus;
   providerReference: string | null;
   paidAt: string | null;
@@ -70,6 +74,19 @@ export interface MyPayoutsResponse {
 export const keptAmount = (
   p: Pick<Payout, "payoutAmount" | "reversedAmount">,
 ): number => Number(p.payoutAmount) - Number(p.reversedAmount ?? 0);
+
+/** What a converted payout was sent as, and the rate; null for the others. */
+export function sentAsText(
+  p: Pick<
+    Payout,
+    "status" | "payoutAmount" | "currency" | "settledAmount" | "settledCurrency"
+  >,
+): string | null {
+  const sent = Number(p.settledAmount ?? 0);
+  if (p.status !== "paid" || !p.settledCurrency || !(sent > 0)) return null;
+  const rate = (Number(p.payoutAmount) / sent).toFixed(2);
+  return `Sent as ${p.settledCurrency} ${sent.toFixed(2)} (1 ${p.settledCurrency} = ${rate} ${p.currency ?? "PHP"})`;
+}
 
 export async function fetchMyPayouts(
   page = 1,
