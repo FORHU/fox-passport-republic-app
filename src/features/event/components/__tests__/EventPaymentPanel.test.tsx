@@ -38,11 +38,6 @@ describe("EventPaymentPanel", () => {
       mutate: mockCancelEvent,
       isPending: false,
     });
-
-    (eventHooks.useAvailableCoinVouchers as any).mockReturnValue({
-      codes: ["RWD-COIN20-XYZ"],
-      isLoading: false,
-    });
   });
 
   it("loads and displays payment summary", () => {
@@ -98,10 +93,16 @@ describe("EventPaymentPanel", () => {
     render(<EventPaymentPanel eventId="event-123" />);
     const button = screen.getByText("Pay Now");
     fireEvent.click(button);
-    expect(mockCheckout).toHaveBeenCalledWith({
-      eventId: "event-123",
-      voucherCodes: [],
-    });
+    expect(mockCheckout).toHaveBeenCalledWith({ eventId: "event-123" });
+  });
+
+  it("asks for no voucher code, which the API would refuse", () => {
+    render(<EventPaymentPanel eventId="event-123" />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText("Apply")).toBeNull();
+    expect(
+      screen.getByText(/Vouchers can't be used on events yet/),
+    ).toBeDefined();
   });
 
   it("disables button while loading", () => {
