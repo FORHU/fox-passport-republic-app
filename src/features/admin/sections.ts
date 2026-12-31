@@ -114,9 +114,10 @@ export const ADMIN_SECTIONS = [
     permission: "disputes:resolve",
   },
   {
-    // Foxer payouts that didn't go through, with a retry (payments:manage).
+    // Foxer payouts that didn't go through, with a retry (payments:manage),
+    // refunds they haven't returned, and what Stripe charged.
     label: "Payouts",
-    title: "Failed Payouts",
+    title: "Payouts & Stripe",
     icon: "account_balance",
     id: "payouts",
     permission: "payments:read:all",
